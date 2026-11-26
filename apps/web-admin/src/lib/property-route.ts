@@ -26,9 +26,7 @@ export function firstParam(value: string | string[] | undefined): string | undef
  * untrusted lookup key that each API call re-resolves through the caller's own
  * grants (CLAUDE.md section 3.2).
  */
-export function requireHotelId(
-  params: Record<string, string | string[] | undefined>,
-): string {
+export function requireHotelId(params: Record<string, string | string[] | undefined>): string {
   const hotelId = firstParam(params['hotelId']);
   if (hotelId === undefined || hotelId.trim().length === 0) {
     redirect('/group-dashboard');

@@ -29,7 +29,7 @@ import {
 } from '@/lib/properties-client';
 
 const FIELD =
-  'rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-xs text-zinc-200 focus:border-white/20 focus:outline-none';
+  'rounded-lg border border-border bg-foreground/[0.03] px-2.5 py-1.5 text-xs text-foreground focus:border-foreground/20 focus:outline-none';
 
 function messageOf(cause: unknown): string {
   if (cause instanceof ApiRequestError) {
@@ -104,8 +104,8 @@ export function PaymentsScreen({
         className={cn(
           'flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 text-xs',
           gateway.canSendLinks
-            ? 'border-emerald-400/20 bg-emerald-500/[0.06] text-emerald-200'
-            : 'border-white/[0.08] bg-white/[0.03] text-zinc-300',
+            ? 'border-success/20 bg-success/[0.06] text-success'
+            : 'border-border bg-foreground/[0.03] text-foreground/80',
         )}
       >
         <span className="font-semibold">
@@ -117,7 +117,7 @@ export function PaymentsScreen({
             : gateway.reason}
         </span>
         {gateway.configured && !gateway.webhookConfigured ? (
-          <span className="text-amber-300">
+          <span className="text-warning">
             No webhook secret: payments post only when someone presses &ldquo;Check payment&rdquo;.
           </span>
         ) : null}
@@ -134,7 +134,7 @@ export function PaymentsScreen({
                 setData({ ...data, gateway: next });
               })
             }
-            className="ml-auto rounded-lg border border-white/15 px-3 py-1.5 text-zinc-100 hover:border-white/30 disabled:opacity-60"
+            className="ml-auto rounded-lg border border-foreground/15 px-3 py-1.5 text-foreground hover:border-foreground/30 disabled:opacity-60"
           >
             {gateway.status === 'ACTIVE' ? 'Switch off' : 'Switch on for this property'}
           </button>
@@ -144,7 +144,7 @@ export function PaymentsScreen({
       {error === null ? null : (
         <p
           role="alert"
-          className="rounded-lg border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
+          className="rounded-lg border border-destructive/25 bg-destructive/10 px-3 py-2 text-xs text-destructive"
         >
           {error}
         </p>
@@ -158,7 +158,7 @@ export function PaymentsScreen({
           void reload({ from, to });
         }}
       >
-        <label className="flex flex-col gap-1 text-[11px] text-zinc-500">
+        <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
           From
           <input
             type="date"
@@ -168,7 +168,7 @@ export function PaymentsScreen({
             required
           />
         </label>
-        <label className="flex flex-col gap-1 text-[11px] text-zinc-500">
+        <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
           To
           <input
             type="date"
@@ -181,7 +181,7 @@ export function PaymentsScreen({
         <button
           type="submit"
           disabled={busy === 'load'}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-500 disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-primary/90 px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary disabled:opacity-60"
         >
           {busy === 'load' ? (
             <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
@@ -198,19 +198,25 @@ export function PaymentsScreen({
         ].map(([label, value]) => (
           <div
             key={String(label)}
-            className="flex flex-col gap-1 rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3"
+            className="flex flex-col gap-1 rounded-xl border border-border bg-foreground/[0.03] px-4 py-3"
           >
-            <span className="text-[11px] tracking-wide text-zinc-500 uppercase">{label}</span>
-            <span className="tabular text-lg font-semibold text-white">{money(Number(value))}</span>
+            <span className="text-[11px] tracking-wide text-muted-foreground uppercase">
+              {label}
+            </span>
+            <span className="tabular text-lg font-semibold text-foreground">
+              {money(Number(value))}
+            </span>
           </div>
         ))}
-        <div className="flex flex-col gap-1 rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-xs">
-          <span className="text-[11px] tracking-wide text-zinc-500 uppercase">By method (net)</span>
+        <div className="flex flex-col gap-1 rounded-xl border border-border bg-foreground/[0.03] px-4 py-3 text-xs">
+          <span className="text-[11px] tracking-wide text-muted-foreground uppercase">
+            By method (net)
+          </span>
           {Object.keys(data.totals.byMethod).length === 0 ? (
-            <span className="text-zinc-500">—</span>
+            <span className="text-muted-foreground">—</span>
           ) : (
             Object.entries(data.totals.byMethod).map(([method, value]) => (
-              <span key={method} className="tabular flex justify-between gap-3 text-zinc-300">
+              <span key={method} className="tabular flex justify-between gap-3 text-foreground/80">
                 <span>{methodLabel(method)}</span>
                 <span>{money(value)}</span>
               </span>
@@ -220,9 +226,9 @@ export function PaymentsScreen({
       </section>
 
       {/* ---- Entries ------------------------------------------------------ */}
-      <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
+      <div className="overflow-x-auto rounded-xl border border-border">
         <table className="w-full min-w-[48rem] text-left text-xs">
-          <thead className="bg-white/[0.03] text-[11px] tracking-wide text-zinc-500 uppercase">
+          <thead className="bg-foreground/[0.03] text-[11px] tracking-wide text-muted-foreground uppercase">
             <tr>
               <th className="px-3 py-2 font-medium">Date</th>
               <th className="px-3 py-2 font-medium">Booking</th>
@@ -232,34 +238,34 @@ export function PaymentsScreen({
               <th className="px-3 py-2 font-medium">Detail</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/[0.05]">
+          <tbody className="divide-y divide-border">
             {data.entries.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-3 py-6 text-center text-zinc-500">
+                <td colSpan={6} className="px-3 py-6 text-center text-muted-foreground">
                   No payments or refunds in this window.
                 </td>
               </tr>
             ) : (
               data.entries.map((entry) => (
-                <tr key={entry.lineId} className="tabular text-zinc-300">
+                <tr key={entry.lineId} className="tabular text-foreground/80">
                   <td className="px-3 py-2">{entry.date}</td>
-                  <td className="px-3 py-2 font-mono text-zinc-200">{entry.bookingCode}</td>
+                  <td className="px-3 py-2 font-mono text-foreground">{entry.bookingCode}</td>
                   <td className="px-3 py-2">{entry.kind === 'PAYMENT' ? 'Payment' : 'Refund'}</td>
                   <td className="px-3 py-2">
                     {entry.method === null ? '—' : methodLabel(entry.method)}
                     {entry.viaGateway ? (
-                      <span className="ml-1.5 text-[10px] text-sky-300">online</span>
+                      <span className="ml-1.5 text-[10px] text-chart-2">online</span>
                     ) : null}
                   </td>
                   <td
                     className={cn(
                       'px-3 py-2 text-right',
-                      entry.amountMinor < 0 ? 'text-rose-300' : 'text-white',
+                      entry.amountMinor < 0 ? 'text-destructive' : 'text-foreground',
                     )}
                   >
                     {money(entry.amountMinor)}
                   </td>
-                  <td className="px-3 py-2 text-zinc-500">
+                  <td className="px-3 py-2 text-muted-foreground">
                     {[entry.cardLast4 === null ? null : `•••• ${entry.cardLast4}`, entry.remark]
                       .filter((part) => part !== null && part !== '')
                       .join(' · ')}
@@ -273,34 +279,36 @@ export function PaymentsScreen({
 
       {/* ---- Links -------------------------------------------------------- */}
       <section aria-label="Payment links" className="flex flex-col gap-2">
-        <h2 className="text-sm font-semibold text-white">Recent payment links</h2>
+        <h2 className="text-sm font-semibold text-foreground">Recent payment links</h2>
         {data.links.length === 0 ? (
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-muted-foreground">
             None yet. Send one from a folio (&ldquo;Payment link&rdquo;).
           </p>
         ) : (
-          <ul className="flex flex-col divide-y divide-white/[0.05] rounded-xl border border-white/[0.08]">
+          <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
             {data.links.map((link) => (
               <li
                 key={link.id}
                 className="tabular flex flex-wrap items-center gap-3 px-3 py-2 text-xs"
               >
-                <span className="font-mono text-zinc-200">{link.bookingCode}</span>
-                <span className="text-white">{formatMoney(link.amountMinor, link.currency)}</span>
+                <span className="font-mono text-foreground">{link.bookingCode}</span>
+                <span className="text-foreground">
+                  {formatMoney(link.amountMinor, link.currency)}
+                </span>
                 <span
                   className={
                     link.status === 'PAID'
-                      ? 'text-emerald-300'
+                      ? 'text-success'
                       : link.status === 'NEEDS_ATTENTION' || link.status === 'FAILED'
-                        ? 'text-rose-300'
-                        : 'text-zinc-400'
+                        ? 'text-destructive'
+                        : 'text-muted-foreground'
                   }
                 >
                   {LINK_STATUS[link.status]}
                 </span>
-                <span className="text-zinc-500">{link.createdAt.slice(0, 10)}</span>
+                <span className="text-muted-foreground">{link.createdAt.slice(0, 10)}</span>
                 {link.lastError === null ? null : (
-                  <span className="w-full text-rose-300">{link.lastError}</span>
+                  <span className="w-full text-destructive">{link.lastError}</span>
                 )}
                 {link.providerLinkId === null ? null : (
                   <button
@@ -317,7 +325,7 @@ export function PaymentsScreen({
                         setData(next);
                       })
                     }
-                    className="ml-auto inline-flex items-center gap-1 rounded-md border border-white/10 px-2 py-1 text-[11px] text-zinc-300 hover:border-white/25 disabled:opacity-60"
+                    className="ml-auto inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] text-foreground/80 hover:border-foreground/25 disabled:opacity-60"
                   >
                     <RefreshCw
                       className={`size-3 ${busy === link.id ? 'animate-spin' : ''}`}

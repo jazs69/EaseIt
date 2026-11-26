@@ -38,19 +38,19 @@ const NIGHTS = DAYS.length;
 
 const STATUS_STYLES: Record<StayStatus, { bar: string; label: string }> = {
   'checked-in': {
-    bar: 'border-emerald-400/30 bg-emerald-500/15 text-emerald-200',
+    bar: 'border-success/30 bg-success/15 text-success',
     label: 'Checked In',
   },
   reserved: {
-    bar: 'border-blue-400/30 bg-blue-500/15 text-blue-200',
+    bar: 'border-primary/30 bg-primary/15 text-primary',
     label: 'Reserved',
   },
   housekeeping: {
-    bar: 'border-amber-400/30 bg-amber-500/15 text-amber-200',
+    bar: 'border-warning/30 bg-warning/15 text-warning',
     label: 'Housekeeping',
   },
   'out-of-order': {
-    bar: 'border-rose-400/30 bg-rose-500/15 text-rose-200',
+    bar: 'border-destructive/30 bg-destructive/15 text-destructive',
     label: 'Out of Order',
   },
 };
@@ -103,19 +103,19 @@ const ROWS: readonly RoomRow[] = [
 
 function WindowBar() {
   return (
-    <div className="flex items-center gap-3 border-b border-white/[0.08] bg-white/[0.02] px-4 py-3">
+    <div className="flex items-center gap-3 border-b border-border bg-foreground/[0.02] px-4 py-3">
       <div className="flex items-center gap-1.5" aria-hidden="true">
-        <span className="size-2.5 rounded-full bg-white/15" />
-        <span className="size-2.5 rounded-full bg-white/15" />
-        <span className="size-2.5 rounded-full bg-white/15" />
+        <span className="size-2.5 rounded-full bg-foreground/15" />
+        <span className="size-2.5 rounded-full bg-foreground/15" />
+        <span className="size-2.5 rounded-full bg-foreground/15" />
       </div>
-      <span className="ml-1 rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 text-[11px] font-medium text-zinc-400">
+      <span className="ml-1 rounded-md border border-border bg-foreground/[0.03] px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
         Reservation Calendar
       </span>
-      <span className="ml-auto hidden items-center gap-2 text-[11px] text-zinc-500 sm:flex">
+      <span className="ml-auto hidden items-center gap-2 text-[11px] text-muted-foreground sm:flex">
         <span className="tabular">Business date 2026-10-15</span>
-        <span className="text-zinc-700">/</span>
-        <span className="text-zinc-400">Grand Marine Goa</span>
+        <span className="text-muted-foreground/60">/</span>
+        <span className="text-muted-foreground">Grand Marine Goa</span>
       </span>
     </div>
   );
@@ -127,10 +127,10 @@ function WindowBar() {
 
 function TimelineRow({ row }: { row: RoomRow }) {
   return (
-    <div className="flex items-stretch border-b border-white/[0.05] last:border-b-0">
-      <div className="w-20 shrink-0 border-r border-white/[0.05] px-3 py-2.5 sm:w-28">
-        <div className="tabular text-xs font-semibold text-white">{row.room}</div>
-        <div className="truncate text-[10px] text-zinc-500">{row.type}</div>
+    <div className="flex items-stretch border-b border-border last:border-b-0">
+      <div className="w-20 shrink-0 border-r border-border px-3 py-2.5 sm:w-28">
+        <div className="tabular text-xs font-semibold text-foreground">{row.room}</div>
+        <div className="truncate text-[10px] text-muted-foreground">{row.type}</div>
       </div>
 
       {/* Track. Bars are absolutely positioned as a percentage of the week so
@@ -138,7 +138,7 @@ function TimelineRow({ row }: { row: RoomRow }) {
       <div className="relative h-12 flex-1">
         <div className="absolute inset-0 flex" aria-hidden="true">
           {DAYS.map((day) => (
-            <div key={day} className="flex-1 border-r border-white/[0.04] last:border-r-0" />
+            <div key={day} className="flex-1 border-r border-border last:border-r-0" />
           ))}
         </div>
 
@@ -165,9 +165,12 @@ function TimelineRow({ row }: { row: RoomRow }) {
 function Legend() {
   const shown: readonly StayStatus[] = ['checked-in', 'reserved', 'housekeeping'];
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/[0.08] px-4 py-3">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-4 py-3">
       {shown.map((status) => (
-        <span key={status} className="inline-flex items-center gap-1.5 text-[11px] text-zinc-400">
+        <span
+          key={status}
+          className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"
+        >
           <span
             className={cn('size-2 rounded-full border', STATUS_STYLES[status].bar)}
             aria-hidden="true"
@@ -175,7 +178,7 @@ function Legend() {
           {STATUS_STYLES[status].label}
         </span>
       ))}
-      <span className="ml-auto hidden items-center gap-1.5 text-[11px] text-zinc-500 sm:inline-flex">
+      <span className="ml-auto hidden items-center gap-1.5 text-[11px] text-muted-foreground sm:inline-flex">
         <BedDouble className="size-3.5" aria-hidden="true" />
         <span className="tabular">84% occupancy</span>
       </span>
@@ -199,48 +202,55 @@ const AGENT_STEPS: readonly AgentStep[] = [
 
 function AgentCard() {
   return (
-    <div className="w-full overflow-hidden rounded-xl border border-white/[0.12] bg-zinc-950/80 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.9)] backdrop-blur-xl lg:w-80">
-      <div className="flex items-center gap-2.5 border-b border-white/[0.08] px-4 py-3">
-        <span className="grid size-7 place-items-center rounded-lg bg-gradient-to-br from-sky-400 to-indigo-600">
-          <Bot className="size-4 text-white" aria-hidden="true" />
+    <div className="w-full overflow-hidden rounded-xl border border-border bg-background/80 shadow-2xl backdrop-blur-xl lg:w-80">
+      <div className="flex items-center gap-2.5 border-b border-border px-4 py-3">
+        <span className="grid size-7 place-items-center rounded-lg bg-primary">
+          <Bot className="size-4 text-primary-foreground" aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <div className="truncate text-xs font-semibold text-white">EaseIt AI — Guest Agent</div>
-          <div className="flex items-center gap-1 text-[10px] text-zinc-500">
+          <div className="truncate text-xs font-semibold text-foreground">
+            EaseIt AI — Guest Agent
+          </div>
+          <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
             <MessageSquare className="size-2.5" aria-hidden="true" />
             WhatsApp
           </div>
         </div>
-        <span className="ml-auto inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
-          <span className="size-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+        <span className="ml-auto inline-flex items-center gap-1 rounded-full border border-success/30 bg-success/10 px-2 py-0.5 text-[10px] font-medium text-success">
+          <span className="size-1.5 rounded-full bg-success" aria-hidden="true" />
           Live
         </span>
       </div>
 
       <div className="flex flex-col gap-3 p-4">
-        <div className="max-w-[85%] self-start rounded-2xl rounded-bl-sm border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-[11px] leading-relaxed text-zinc-200">
+        <div className="max-w-[85%] self-start rounded-2xl rounded-bl-sm border border-border bg-foreground/[0.04] px-3 py-2 text-[11px] leading-relaxed text-foreground">
           Any chance of an upgrade for tonight?
-          <span className="mt-1 block text-[10px] text-zinc-500">Jayesh · Res #GM-10428</span>
+          <span className="mt-1 block text-[10px] text-muted-foreground">
+            Jayesh · Res #GM-10428
+          </span>
         </div>
 
-        <ul className="flex flex-col gap-1.5 rounded-lg border border-white/[0.06] bg-white/[0.02] p-2.5">
+        <ul className="flex flex-col gap-1.5 rounded-lg border border-border bg-foreground/[0.02] p-2.5">
           {AGENT_STEPS.map((step) => (
-            <li key={step.label} className="flex items-start gap-2 text-[10px] text-zinc-400">
-              <Check className="mt-0.5 size-3 shrink-0 text-emerald-400" aria-hidden="true" />
+            <li
+              key={step.label}
+              className="flex items-start gap-2 text-[10px] text-muted-foreground"
+            >
+              <Check className="mt-0.5 size-3 shrink-0 text-success" aria-hidden="true" />
               <span>{step.label}</span>
             </li>
           ))}
         </ul>
 
-        <div className="max-w-[90%] self-end rounded-2xl rounded-br-sm border border-blue-400/20 bg-blue-500/15 px-3 py-2 text-[11px] leading-relaxed text-blue-50">
+        <div className="max-w-[90%] self-end rounded-2xl rounded-br-sm border border-primary/20 bg-primary/15 px-3 py-2 text-[11px] leading-relaxed text-primary">
           You&apos;re upgraded to Room 304, a Deluxe King. Your digital key is on its way.
         </div>
       </div>
 
-      <div className="flex items-center gap-2 border-t border-white/[0.08] bg-white/[0.02] px-4 py-2.5 text-[10px] text-zinc-500">
-        <Zap className="size-3 text-blue-400" aria-hidden="true" />
+      <div className="flex items-center gap-2 border-t border-border bg-foreground/[0.02] px-4 py-2.5 text-[10px] text-muted-foreground">
+        <Zap className="size-3 text-primary" aria-hidden="true" />
         <span className="tabular">Resolved in 1.8s</span>
-        <span className="text-zinc-700">·</span>
+        <span className="text-muted-foreground/60">·</span>
         <span>no front-desk action</span>
         <KeyRound className="ml-auto size-3" aria-hidden="true" />
       </div>
@@ -255,23 +265,23 @@ function AgentCard() {
 export function PmsShowcase() {
   return (
     <section id="demo" className="relative isolate px-4 pb-20 sm:px-6 lg:px-8">
-      <AmbientGlow at="50% 30%" rgb="59 130 246" opacity={0.18} />
+      <AmbientGlow at="50% 30%" color="var(--primary)" opacity={0.18} />
 
       <div className="mx-auto max-w-6xl">
-        <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-b from-zinc-900/60 to-zinc-950/90 backdrop-blur-md">
+        <div className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-b from-card/60 to-background/90 backdrop-blur-md">
           <WindowBar />
 
           <div className="relative">
             {/* Day header */}
-            <div className="flex border-b border-white/[0.08] bg-white/[0.01]">
-              <div className="w-20 shrink-0 border-r border-white/[0.05] px-3 py-2 text-[10px] font-medium tracking-wider text-zinc-500 uppercase sm:w-28">
+            <div className="flex border-b border-border bg-foreground/[0.01]">
+              <div className="w-20 shrink-0 border-r border-border px-3 py-2 text-[10px] font-medium tracking-wider text-muted-foreground uppercase sm:w-28">
                 Room
               </div>
               <div className="flex flex-1">
                 {DAYS.map((day) => (
                   <div
                     key={day}
-                    className="tabular flex-1 border-r border-white/[0.04] px-1 py-2 text-center text-[10px] text-zinc-500 last:border-r-0"
+                    className="tabular flex-1 border-r border-border px-1 py-2 text-center text-[10px] text-muted-foreground last:border-r-0"
                   >
                     {day}
                   </div>
@@ -299,8 +309,8 @@ export function PmsShowcase() {
           <AgentCard />
         </div>
 
-        <p className="mt-6 flex items-center justify-center gap-2 text-center text-xs text-zinc-500">
-          <Sparkles className="size-3.5 shrink-0 text-blue-400" aria-hidden="true" />
+        <p className="mt-6 flex items-center justify-center gap-2 text-center text-xs text-muted-foreground">
+          <Sparkles className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
           Every allocation above is written inside one transaction — the database rejects a double
           booking rather than trusting the app layer.
         </p>

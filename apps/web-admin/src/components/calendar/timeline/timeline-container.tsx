@@ -20,10 +20,7 @@ import { BookingModals } from './booking-modals';
 import { CheckInModal } from './check-in-modal';
 import type { BookingModal } from './create-menu';
 import { ReservationDrawer } from './reservation-drawer';
-import {
-  CreateReservationModal,
-  type CreateReservationSeed,
-} from '../create-reservation-modal';
+import { CreateReservationModal, type CreateReservationSeed } from '../create-reservation-modal';
 import { TimelineGrid } from './timeline-grid';
 import { TimelineToolbar } from './timeline-toolbar';
 import { UnassignedDrawer } from './unassigned-drawer';
@@ -50,19 +47,13 @@ export function TimelineContainer({ calendar, hotelId }: TimelineContainerProps)
    * heading cannot disagree with the grid's grouping.
    */
   const openCreateAt = useCallback(
-    (cell: {
-      roomId: string;
-      roomNumber: string;
-      roomTypeId: string;
-      arrivalDate: string;
-    }) => {
+    (cell: { roomId: string; roomNumber: string; roomTypeId: string; arrivalDate: string }) => {
       setCreateSeed({
         roomId: cell.roomId,
         roomNumber: cell.roomNumber,
         roomTypeId: cell.roomTypeId,
         roomTypeName:
-          calendar.categories.find((category) => category.id === cell.roomTypeId)?.name ??
-          'Room',
+          calendar.categories.find((category) => category.id === cell.roomTypeId)?.name ?? 'Room',
         arrivalDate: cell.arrivalDate,
       });
     },

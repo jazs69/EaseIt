@@ -197,30 +197,30 @@ export function FolioView({ folio: initial, hotelId }: FolioViewProps) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* ---- Header ribbon ------------------------------------------- */}
-      <header className="flex flex-col gap-4 border-b border-white/[0.08] bg-[#0b0b0d] px-4 py-4">
+      <header className="flex flex-col gap-4 border-b border-border bg-card px-4 py-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex min-w-0 items-start gap-3">
             <Link
               href={`/calendar?hotelId=${encodeURIComponent(hotelId)}`}
               aria-label="Back to the reservation calendar"
-              className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border border-white/[0.08] text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white"
+              className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
             >
               <ArrowLeft className="size-4" aria-hidden="true" />
             </Link>
 
             <div className="min-w-0">
-              <h1 className="truncate text-lg font-bold tracking-tight text-white uppercase">
+              <h1 className="truncate text-lg font-bold tracking-tight text-foreground uppercase">
                 {reservation.guestName}
               </h1>
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                 <CopyChip label={`#${reservation.bookingCode}`} value={reservation.bookingCode} />
                 <StatusPill status={reservation.status} />
                 {reservation.isWalkIn ? (
-                  <span className="rounded border border-white/[0.1] bg-black/40 px-2 py-0.5 text-[10px] font-bold tracking-wider text-zinc-300 uppercase">
+                  <span className="rounded border border-border bg-muted/40 px-2 py-0.5 text-[10px] font-bold tracking-wider text-foreground/80 uppercase">
                     Walk-in
                   </span>
                 ) : (
-                  <span className="rounded border border-slate-400/20 bg-slate-500/[0.14] px-2 py-0.5 text-[10px] font-bold tracking-wider text-slate-300 uppercase">
+                  <span className="rounded border border-muted-foreground/20 bg-muted-foreground/[0.14] px-2 py-0.5 text-[10px] font-bold tracking-wider text-foreground/80 uppercase">
                     {reservation.source.replace(/_/g, ' ')}
                   </span>
                 )}
@@ -234,19 +234,19 @@ export function FolioView({ folio: initial, hotelId }: FolioViewProps) {
             <Kpi
               label="Due"
               value={money(totals.balanceDueMinor, currency)}
-              tone={settled ? 'text-emerald-400' : 'text-rose-400'}
+              tone={settled ? 'text-success' : 'text-destructive'}
             />
             <Kpi
               label="Payments"
               value={money(totals.paidMinor, currency)}
-              tone={totals.paidMinor > 0 ? 'text-emerald-400' : undefined}
+              tone={totals.paidMinor > 0 ? 'text-success' : undefined}
             />
             {reservation.canCheckOut ? (
               <button
                 type="button"
                 disabled
                 title="Needs the frontdesk module's check-out path (CLAUDE.md section 2)"
-                className="cursor-not-allowed rounded-lg border border-white/[0.08] px-3 py-2 text-xs font-semibold text-zinc-500 opacity-60"
+                className="cursor-not-allowed rounded-lg border border-border px-3 py-2 text-xs font-semibold text-muted-foreground opacity-60"
               >
                 Check out →
               </button>
@@ -255,7 +255,7 @@ export function FolioView({ folio: initial, hotelId }: FolioViewProps) {
         </div>
 
         {/* Stay metadata */}
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-3 border-t border-white/[0.06] pt-3 sm:grid-cols-4 lg:grid-cols-7">
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-3 border-t border-border pt-3 sm:grid-cols-4 lg:grid-cols-7">
           <Meta label="Booked" value={formatInstant(reservation.bookedAt)} />
           <Meta
             label="Stay"
@@ -418,7 +418,7 @@ export function FolioView({ folio: initial, hotelId }: FolioViewProps) {
               });
               setSheet('payment');
             }}
-            className="flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-[11px] font-bold tracking-wider text-emerald-950 uppercase transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex shrink-0 items-center gap-1.5 rounded-lg bg-success px-3 py-1.5 text-[11px] font-bold tracking-wider text-success-foreground uppercase transition-colors hover:bg-success disabled:cursor-not-allowed disabled:opacity-40"
           >
             <CreditCard className="size-3.5" aria-hidden="true" />
             Collect payment
@@ -428,7 +428,7 @@ export function FolioView({ folio: initial, hotelId }: FolioViewProps) {
 
       {/* ---- Tabs ------------------------------------------------------ */}
       <nav
-        className="flex gap-1 overflow-x-auto border-b border-white/[0.08] px-4"
+        className="flex gap-1 overflow-x-auto border-b border-border px-4"
         aria-label="Folio views"
       >
         {TABS.map((entry) => (
@@ -444,10 +444,10 @@ export function FolioView({ folio: initial, hotelId }: FolioViewProps) {
             className={cn(
               'shrink-0 border-b-2 px-3 py-2.5 text-xs font-medium transition-colors',
               tab === entry.id
-                ? 'border-blue-500 text-white'
+                ? 'border-primary text-foreground'
                 : entry.ready
-                  ? 'border-transparent text-zinc-400 hover:text-zinc-200'
-                  : 'cursor-not-allowed border-transparent text-zinc-600 opacity-60',
+                  ? 'border-transparent text-muted-foreground hover:text-foreground'
+                  : 'cursor-not-allowed border-transparent text-muted-foreground/80 opacity-60',
             )}
           >
             {entry.label}
@@ -473,9 +473,9 @@ export function FolioView({ folio: initial, hotelId }: FolioViewProps) {
       </div>
 
       {/* ---- Folio summary --------------------------------------------- */}
-      <footer className="grid shrink-0 gap-4 border-t border-white/[0.08] bg-[#0e0e11] px-4 py-3.5 lg:grid-cols-3">
+      <footer className="grid shrink-0 gap-4 border-t border-border bg-card px-4 py-3.5 lg:grid-cols-3">
         <section>
-          <h2 className="mb-1.5 text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+          <h2 className="mb-1.5 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
             Charges
           </h2>
           <SummaryRow label="Subtotal (ex. tax)" value={money(breakdown.subtotalMinor, currency)} />
@@ -499,7 +499,7 @@ export function FolioView({ folio: initial, hotelId }: FolioViewProps) {
         </section>
 
         <section>
-          <h2 className="mb-1.5 text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+          <h2 className="mb-1.5 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
             Payments &amp; deposits
           </h2>
           <SummaryRow
@@ -519,17 +519,17 @@ export function FolioView({ folio: initial, hotelId }: FolioViewProps) {
           />
         </section>
 
-        <section className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3.5 py-2.5 lg:justify-end">
-          <span className="flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+        <section className="flex items-center justify-between gap-3 rounded-xl border border-border bg-foreground/[0.02] px-3.5 py-2.5 lg:justify-end">
+          <span className="flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
             {settled ? null : (
-              <TriangleAlert className="size-3.5 text-rose-400" aria-hidden="true" />
+              <TriangleAlert className="size-3.5 text-destructive" aria-hidden="true" />
             )}
             Balance due
           </span>
           <span
             className={cn(
               'tabular text-xl font-bold',
-              settled ? 'text-emerald-400' : 'text-rose-400',
+              settled ? 'text-success' : 'text-destructive',
             )}
           >
             {money(totals.balanceDueMinor, currency)}
@@ -626,16 +626,16 @@ function TransactionTable({
   });
 
   return (
-    <div className="overflow-hidden rounded-xl border border-white/[0.06]">
-      <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] bg-white/[0.02] px-3 py-2">
-        <h2 className="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+    <div className="overflow-hidden rounded-xl border border-border">
+      <div className="flex items-center justify-between gap-3 border-b border-border bg-foreground/[0.02] px-3 py-2">
+        <h2 className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
           {tab === 'summary' ? 'Summary details' : 'Transactions'}
         </h2>
         {tab === 'summary' ? (
           <button
             type="button"
             onClick={onOpenItemized}
-            className="text-[10px] font-medium text-blue-400 transition-colors hover:text-blue-300"
+            className="text-[10px] font-medium text-primary transition-colors hover:text-primary"
           >
             Open transactions
           </button>
@@ -643,7 +643,7 @@ function TransactionTable({
       </div>
       <table className="w-full text-xs">
         <thead>
-          <tr className="border-b border-white/[0.06] bg-white/[0.02] text-[10px] tracking-wider text-zinc-500 uppercase">
+          <tr className="border-b border-border bg-foreground/[0.02] text-[10px] tracking-wider text-muted-foreground uppercase">
             <th scope="col" className="px-3 py-2 text-left font-semibold">
               Date
             </th>
@@ -673,7 +673,7 @@ function TransactionTable({
               explicit row says which of the two situations this is. */}
           {rows.length === 0 ? (
             <tr>
-              <td colSpan={7} className="px-3 py-8 text-center text-[11px] text-zinc-500">
+              <td colSpan={7} className="px-3 py-8 text-center text-[11px] text-muted-foreground">
                 {transactions.length === 0
                   ? 'No charges on this stay yet.'
                   : 'No rows in this view.'}
@@ -685,17 +685,17 @@ function TransactionTable({
             <tr
               key={entry.id}
               className={cn(
-                'border-b border-white/[0.04] last:border-0',
+                'border-b border-border last:border-0',
                 // Dimmed, because a scheduled charge is a forecast and a
                 // posted one is a fact.
-                !entry.isPosted && 'bg-white/[0.015]',
+                !entry.isPosted && 'bg-foreground/[0.015]',
               )}
             >
-              <td className="tabular px-3 py-2 whitespace-nowrap text-zinc-400">
+              <td className="tabular px-3 py-2 whitespace-nowrap text-muted-foreground">
                 {formatDate(entry.date)}
               </td>
-              <td className="tabular px-3 py-2 text-zinc-400">{entry.room ?? '—'}</td>
-              <td className="px-3 py-2 text-zinc-200">
+              <td className="tabular px-3 py-2 text-muted-foreground">{entry.room ?? '—'}</td>
+              <td className="px-3 py-2 text-foreground">
                 {entry.description}
                 {entry.rolledUpCount > 1 ? (
                   <span
@@ -704,7 +704,7 @@ function TransactionTable({
                         ? `${String(entry.rolledUpCount)} nights, all posted`
                         : `${String(entry.rolledUpCount)} nights · ${money(entry.postedGrossMinor, currency)} posted, the rest scheduled`
                     }
-                    className="ml-2 rounded bg-white/[0.07] px-1.5 py-px text-[9px] font-semibold tracking-wider text-zinc-400 uppercase"
+                    className="ml-2 rounded bg-foreground/[0.07] px-1.5 py-px text-[9px] font-semibold tracking-wider text-muted-foreground uppercase"
                   >
                     {entry.rolledUpCount} nights
                   </span>
@@ -712,7 +712,7 @@ function TransactionTable({
                 {entry.isPosted ? null : (
                   <span
                     title="Agreed but not yet charged. A night posts at check-in or by the night audit; an invoice may only be raised from posted lines."
-                    className="ml-2 rounded bg-amber-500/15 px-1.5 py-px text-[9px] font-semibold tracking-wider text-amber-300 uppercase"
+                    className="ml-2 rounded bg-warning/15 px-1.5 py-px text-[9px] font-semibold tracking-wider text-warning uppercase"
                   >
                     Scheduled
                   </span>
@@ -723,8 +723,8 @@ function TransactionTable({
                   className={cn(
                     'rounded px-1.5 py-0.5 text-[9px] font-bold tracking-wider uppercase',
                     entry.direction === 'CREDIT'
-                      ? 'bg-emerald-500/15 text-emerald-300'
-                      : 'bg-white/[0.06] text-zinc-400',
+                      ? 'bg-success/15 text-success'
+                      : 'bg-foreground/[0.06] text-muted-foreground',
                   )}
                 >
                   {entry.direction}
@@ -759,7 +759,7 @@ function TransactionTable({
                   );
                 }}
               />
-              <td className="tabular px-3 py-2 text-right text-zinc-400">
+              <td className="tabular px-3 py-2 text-right text-muted-foreground">
                 {entry.taxMinor === 0 ? '—' : money(entry.taxMinor, currency)}
               </td>
               <EditableFolioCell
@@ -791,7 +791,7 @@ function TransactionTable({
                   entry.correctionCount > 0 ? (
                     <span
                       title={`Originally posted at ${money(entry.originalGrossMinor, currency)}`}
-                      className="ml-1.5 text-[9px] font-normal text-amber-400/80"
+                      className="ml-1.5 text-[9px] font-normal text-warning/80"
                     >
                       corrected
                     </span>
@@ -1116,13 +1116,13 @@ function PostingSheet({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="fixed top-1/2 left-1/2 z-50 flex w-[min(26rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 rounded-2xl border border-white/[0.08] bg-[#0f141f] p-5 shadow-2xl"
+        className="fixed top-1/2 left-1/2 z-50 flex w-[min(26rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-2xl"
       >
-        <h2 className="text-sm font-semibold text-zinc-100">{title}</h2>
+        <h2 className="text-sm font-semibold text-foreground">{title}</h2>
 
         {kind === 'payment' ? (
           <label className="flex flex-col gap-1.5">
-            <span className="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+            <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
               Method
             </span>
             <select
@@ -1132,10 +1132,10 @@ function PostingSheet({
               onChange={(event) => {
                 setMethod(event.target.value as PaymentMethod);
               }}
-              className="h-10 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 text-xs text-zinc-200 outline-none focus:border-blue-500/50 disabled:cursor-not-allowed disabled:opacity-60"
+              className="h-10 rounded-lg border border-border bg-foreground/[0.03] px-2.5 text-xs text-foreground outline-none focus:border-primary/50 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {paymentMethodSchema.options.map((option) => (
-                <option key={option} value={option} className="bg-zinc-900">
+                <option key={option} value={option} className="bg-card">
                   {PAYMENT_METHOD_LABELS[option]}
                 </option>
               ))}
@@ -1143,7 +1143,7 @@ function PostingSheet({
           </label>
         ) : (
           <label className="flex flex-col gap-1.5">
-            <span className="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+            <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
               {kind === 'charge' ? 'Description' : 'Reason'}
             </span>
             <input
@@ -1152,14 +1152,14 @@ function PostingSheet({
                 setDescription(event.target.value);
               }}
               placeholder={kind === 'charge' ? 'Laundry, minibar, spa…' : 'Goodwill, rate match…'}
-              className="h-10 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 text-xs text-zinc-200 outline-none placeholder:text-zinc-600 focus:border-blue-500/50"
+              className="h-10 rounded-lg border border-border bg-foreground/[0.03] px-3 text-xs text-foreground outline-none placeholder:text-muted-foreground/80 focus:border-primary/50"
             />
           </label>
         )}
 
         <div className={cn('grid gap-3', kind === 'charge' && 'grid-cols-2')}>
           <label className="flex flex-col gap-1.5">
-            <span className="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+            <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
               {kind === 'charge' ? 'Net amount' : 'Amount'}
             </span>
             <input
@@ -1171,13 +1171,13 @@ function PostingSheet({
                 setAmount(event.target.value);
               }}
               placeholder={currency}
-              className="tabular h-10 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 text-xs text-zinc-200 outline-none placeholder:text-zinc-600 focus:border-blue-500/50 disabled:cursor-not-allowed disabled:opacity-60"
+              className="tabular h-10 rounded-lg border border-border bg-foreground/[0.03] px-3 text-xs text-foreground outline-none placeholder:text-muted-foreground/80 focus:border-primary/50 disabled:cursor-not-allowed disabled:opacity-60"
             />
           </label>
 
           {kind === 'charge' ? (
             <label className="flex flex-col gap-1.5">
-              <span className="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+              <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                 Tax
               </span>
               <input
@@ -1188,7 +1188,7 @@ function PostingSheet({
                 }}
                 placeholder="0.00"
                 title="Supplied explicitly: an outlet item may be zero-rated or sit in a different slab from the room tariff."
-                className="tabular h-10 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 text-xs text-zinc-200 outline-none placeholder:text-zinc-600 focus:border-blue-500/50"
+                className="tabular h-10 rounded-lg border border-border bg-foreground/[0.03] px-3 text-xs text-foreground outline-none placeholder:text-muted-foreground/80 focus:border-primary/50"
               />
             </label>
           ) : null}
@@ -1201,29 +1201,29 @@ function PostingSheet({
               setRemark(event.target.value);
             }}
             placeholder="Reference or remark (optional)"
-            className="h-9 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 text-xs text-zinc-200 outline-none placeholder:text-zinc-600 focus:border-blue-500/50"
+            className="h-9 rounded-lg border border-border bg-foreground/[0.03] px-3 text-xs text-foreground outline-none placeholder:text-muted-foreground/80 focus:border-primary/50"
           />
         ) : null}
 
         {quarantined ? (
           <div
             role="alert"
-            className="flex flex-col gap-2 rounded-lg border border-rose-500/30 bg-rose-500/[0.07] px-3 py-2.5 text-[11px] leading-relaxed text-rose-200"
+            className="flex flex-col gap-2 rounded-lg border border-destructive/30 bg-destructive/[0.07] px-3 py-2.5 text-[11px] leading-relaxed text-destructive"
           >
             <span className="font-semibold">
               A payment reference for this booking could not be read. An earlier payment attempt may
               have succeeded, but we cannot verify it using the missing reference.
             </span>
-            <span className="text-rose-300/80">
+            <span className="text-destructive/80">
               {intent?.quarantine === 'unidentified'
                 ? 'The saved value is unreadable and does not identify a booking, so we have to treat it as this one.'
                 : 'The saved value names this booking but is unreadable.'}{' '}
               No payment can be taken here until you check the ledger.
             </span>
 
-            <ol className="flex flex-col gap-2 text-rose-300/90">
+            <ol className="flex flex-col gap-2 text-destructive/90">
               <li className="flex flex-col gap-1">
-                <span className="font-semibold text-rose-200">1. Review the folio ledger</span>
+                <span className="font-semibold text-destructive">1. Review the folio ledger</span>
                 <Link
                   href={`/folio/${encodeURIComponent(bookingCode)}?hotelId=${encodeURIComponent(hotelId)}`}
                   onClick={() => {
@@ -1231,20 +1231,20 @@ function PostingSheet({
                     // reducer refuses to acknowledge until this has run.
                     dispatch({ type: 'OPEN_LEDGER', now: new Date().toISOString() });
                   }}
-                  className="self-start rounded-lg border border-rose-400/30 px-3 py-1.5 font-semibold text-rose-100"
+                  className="self-start rounded-lg border border-destructive/30 px-3 py-1.5 font-semibold text-destructive"
                 >
                   Open the ledger
                 </Link>
                 {intent?.ledgerOpenedAt !== null && intent?.ledgerOpenedAt !== undefined ? (
-                  <span className="text-rose-300/70">
+                  <span className="text-destructive/70">
                     Opened at {formatInstant(intent.ledgerOpenedAt)}
                   </span>
                 ) : null}
               </li>
 
               <li className="flex flex-col gap-1.5">
-                <span className="font-semibold text-rose-200">2. Accept the risk</span>
-                <label className="flex items-start gap-2 text-rose-300/90">
+                <span className="font-semibold text-destructive">2. Accept the risk</span>
+                <label className="flex items-start gap-2 text-destructive/90">
                   <input
                     type="checkbox"
                     checked={riskAccepted}
@@ -1252,7 +1252,7 @@ function PostingSheet({
                     onChange={(event) => {
                       setRiskAccepted(event.target.checked);
                     }}
-                    className="mt-0.5 size-3.5 shrink-0 accent-rose-400 disabled:opacity-40"
+                    className="mt-0.5 size-3.5 shrink-0 accent-destructive disabled:opacity-40"
                   />
                   <span>
                     I have reviewed the folio ledger and understand that an earlier payment attempt
@@ -1268,12 +1268,12 @@ function PostingSheet({
               onClick={() => {
                 dispatch({ type: 'ACKNOWLEDGE_UNREADABLE', now: new Date().toISOString() });
               }}
-              className="self-start rounded-lg bg-rose-400 px-3 py-1.5 text-[11px] font-semibold text-rose-950 transition-colors hover:bg-rose-300 disabled:cursor-not-allowed disabled:opacity-40"
+              className="self-start rounded-lg bg-destructive px-3 py-1.5 text-[11px] font-semibold text-destructive-foreground transition-colors hover:bg-destructive disabled:cursor-not-allowed disabled:opacity-40"
             >
               Start a new payment
             </button>
 
-            <span className="break-all text-rose-300/60">
+            <span className="break-all text-destructive/60">
               The unreadable value is kept untouched for support. Booking {bookingCode}.
             </span>
           </div>
@@ -1282,11 +1282,11 @@ function PostingSheet({
         {unresolved || reconciling ? (
           <div
             role="alert"
-            className="flex flex-col gap-1.5 rounded-lg border border-amber-400/25 bg-amber-500/[0.07] px-3 py-2.5 text-[11px] leading-relaxed text-amber-200"
+            className="flex flex-col gap-1.5 rounded-lg border border-warning/25 bg-warning/[0.07] px-3 py-2.5 text-[11px] leading-relaxed text-warning"
           >
             <span className="font-semibold">This payment may already have been recorded.</span>
             {shown !== null ? (
-              <span className="tabular text-amber-300/90">
+              <span className="tabular text-warning/90">
                 {money(shown.amountMinor, currency)} · {PAYMENT_METHOD_LABELS[shown.method]}
                 {/*
                   `attempts` counts how many times the clerk asked to send —
@@ -1302,7 +1302,7 @@ function PostingSheet({
                   : null}
               </span>
             ) : null}
-            <span className="text-amber-300/80">
+            <span className="text-warning/80">
               {reconciling
                 ? 'Checking the ledger…'
                 : intent?.lastReconcile === 'not-found'
@@ -1315,7 +1315,7 @@ function PostingSheet({
                     : 'We did not get a reply from the server, so we cannot tell whether it went through. Confirming is safe: it cannot take the money twice.'}
             </span>
             {intent?.lastFailure !== null && intent?.lastFailure !== undefined ? (
-              <span className="text-amber-300/80">
+              <span className="text-warning/80">
                 Last reply from the server: {intent.lastFailure.message}
               </span>
             ) : null}
@@ -1326,7 +1326,7 @@ function PostingSheet({
                 onClick={() => {
                   void confirmPayment();
                 }}
-                className="rounded-lg bg-amber-400 px-3 py-1.5 text-[11px] font-semibold text-amber-950 transition-colors hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-40"
+                className="rounded-lg bg-warning px-3 py-1.5 text-[11px] font-semibold text-warning-foreground transition-colors hover:bg-warning disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Confirm this payment
               </button>
@@ -1336,24 +1336,24 @@ function PostingSheet({
                 onClick={() => {
                   void reconcile();
                 }}
-                className="rounded-lg border border-amber-400/30 px-3 py-1.5 text-[11px] text-amber-100 disabled:opacity-40"
+                className="rounded-lg border border-warning/30 px-3 py-1.5 text-[11px] text-warning disabled:opacity-40"
               >
                 Check again
               </button>
               <Link
                 href={`/folio/${encodeURIComponent(bookingCode)}?hotelId=${encodeURIComponent(hotelId)}`}
                 onClick={onClose}
-                className="text-[11px] font-semibold text-amber-100 underline decoration-amber-400/40 underline-offset-2"
+                className="text-[11px] font-semibold text-warning underline decoration-warning/40 underline-offset-2"
               >
                 Open the ledger
               </Link>
             </div>
-            <span id="payment-intent-frozen" className="text-amber-300/70">
+            <span id="payment-intent-frozen" className="text-warning/70">
               A new payment cannot be started until this one is resolved, so the amount and method
               are locked to what was sent.
             </span>
             {intent?.durability === 'memory-only' ? (
-              <span className="text-amber-300/70">
+              <span className="text-warning/70">
                 This reference is not saved in this browser — if you reload before confirming, check
                 the ledger.
               </span>
@@ -1364,13 +1364,13 @@ function PostingSheet({
         {conflicted ? (
           <div
             role="alert"
-            className="flex flex-col gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/[0.07] px-3 py-2.5 text-[11px] leading-relaxed text-rose-200"
+            className="flex flex-col gap-1.5 rounded-lg border border-destructive/30 bg-destructive/[0.07] px-3 py-2.5 text-[11px] leading-relaxed text-destructive"
           >
             <span className="font-semibold">
               This payment reference is already attached to a different payment.
             </span>
             {shown !== null ? (
-              <span className="tabular text-rose-300/90">
+              <span className="tabular text-destructive/90">
                 Your attempt: {money(shown.amountMinor, currency)} ·{' '}
                 {PAYMENT_METHOD_LABELS[shown.method]}
               </span>
@@ -1378,11 +1378,11 @@ function PostingSheet({
             {intent?.lastConflictFields !== null &&
             intent?.lastConflictFields !== undefined &&
             intent.lastConflictFields.length > 0 ? (
-              <span className="text-rose-300/80">
+              <span className="text-destructive/80">
                 Differs in: {intent.lastConflictFields.join(', ')}
               </span>
             ) : null}
-            <span className="text-rose-300/80">
+            <span className="text-destructive/80">
               This needs a supervisor. Confirming cannot help, and a new payment cannot be started
               on this booking until it is resolved.
             </span>
@@ -1393,21 +1393,21 @@ function PostingSheet({
                 onClick={() => {
                   void reconcile();
                 }}
-                className="rounded-lg border border-rose-400/30 px-3 py-1.5 text-[11px] text-rose-100 disabled:opacity-40"
+                className="rounded-lg border border-destructive/30 px-3 py-1.5 text-[11px] text-destructive disabled:opacity-40"
               >
                 Check again
               </button>
               <Link
                 href={`/folio/${encodeURIComponent(bookingCode)}?hotelId=${encodeURIComponent(hotelId)}`}
                 onClick={onClose}
-                className="text-[11px] font-semibold text-rose-100 underline decoration-rose-400/40 underline-offset-2"
+                className="text-[11px] font-semibold text-destructive underline decoration-destructive/40 underline-offset-2"
               >
                 Open the ledger
               </Link>
             </div>
             {/* Everything a supervisor needs to chase it, and nothing a
                 shoulder-surfer can read as a guest's detail. */}
-            <span className="break-all text-rose-300/60">
+            <span className="break-all text-destructive/60">
               Reference {intent?.key ?? '—'} · booking {bookingCode}
             </span>
           </div>
@@ -1419,14 +1419,14 @@ function PostingSheet({
         {intent?.lastFailure?.code === 'STORAGE_NOT_DURABLE' ? (
           <p
             role="alert"
-            className="rounded-lg border border-amber-500/30 bg-amber-500/[0.07] px-3 py-2 text-[11px] leading-relaxed text-amber-200"
+            className="rounded-lg border border-warning/30 bg-warning/[0.07] px-3 py-2 text-[11px] leading-relaxed text-warning"
           >
             {intent.lastFailure.message}
           </p>
         ) : null}
 
         {error !== null && !unresolved && !conflicted && !reconciling ? (
-          <p className="rounded-lg border border-rose-500/25 bg-rose-500/[0.07] px-3 py-2 text-[11px] text-rose-200">
+          <p className="rounded-lg border border-destructive/25 bg-destructive/[0.07] px-3 py-2 text-[11px] text-destructive">
             {error}
           </p>
         ) : null}
@@ -1436,7 +1436,7 @@ function PostingSheet({
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="rounded-lg border border-white/[0.08] px-3 py-2 text-xs text-zinc-300 disabled:opacity-50"
+            className="rounded-lg border border-border px-3 py-2 text-xs text-foreground/80 disabled:opacity-50"
           >
             Cancel
           </button>
@@ -1451,7 +1451,7 @@ function PostingSheet({
               onClick={() => {
                 void submit();
               }}
-              className="flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-emerald-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex items-center gap-1.5 rounded-lg bg-success px-4 py-2 text-xs font-semibold text-success-foreground transition-colors hover:bg-success disabled:cursor-not-allowed disabled:opacity-40"
             >
               {saving ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : null}
               Post
@@ -1559,14 +1559,14 @@ function SettleSheet({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="fixed top-1/2 left-1/2 z-50 flex w-[min(26rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 rounded-2xl border border-white/[0.08] bg-[#0f141f] p-5 shadow-2xl"
+        className="fixed top-1/2 left-1/2 z-50 flex w-[min(26rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-2xl"
       >
-        <h2 className="text-sm font-semibold text-zinc-100">{title}</h2>
+        <h2 className="text-sm font-semibold text-foreground">{title}</h2>
 
         {kind === 'refund' ? (
           <>
             <label className="flex flex-col gap-1.5">
-              <span className="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+              <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                 Payment
               </span>
               <select
@@ -1574,10 +1574,10 @@ function SettleSheet({
                 onChange={(event) => {
                   setPaymentId(event.target.value);
                 }}
-                className="h-10 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 text-xs text-zinc-200 outline-none focus:border-blue-500/50"
+                className="h-10 rounded-lg border border-border bg-foreground/[0.03] px-2.5 text-xs text-foreground outline-none focus:border-primary/50"
               >
                 {payments.map((entry) => (
-                  <option key={entry.id} value={entry.id} className="bg-zinc-900">
+                  <option key={entry.id} value={entry.id} className="bg-card">
                     {`${formatDate(entry.date)} · ${
                       entry.paymentMethod === null
                         ? 'Payment'
@@ -1588,7 +1588,7 @@ function SettleSheet({
               </select>
             </label>
             <label className="flex flex-col gap-1.5">
-              <span className="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+              <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                 Amount (returned by the same method)
               </span>
               <input
@@ -1598,12 +1598,12 @@ function SettleSheet({
                   setAmount(event.target.value);
                 }}
                 placeholder={currency}
-                className="tabular h-10 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 text-xs text-zinc-200 outline-none placeholder:text-zinc-600 focus:border-blue-500/50"
+                className="tabular h-10 rounded-lg border border-border bg-foreground/[0.03] px-3 text-xs text-foreground outline-none placeholder:text-muted-foreground/80 focus:border-primary/50"
               />
             </label>
           </>
         ) : (
-          <p className="text-[11px] leading-relaxed text-zinc-400">
+          <p className="text-[11px] leading-relaxed text-muted-foreground">
             {balanceDueMinor === 0
               ? 'The folio sums to zero. Closing it is final: nothing more can be posted to it.'
               : `The folio is not settled (${money(balanceDueMinor, currency)} due). It can only be closed at exactly zero.`}
@@ -1616,13 +1616,13 @@ function SettleSheet({
             setReason(event.target.value);
           }}
           placeholder={kind === 'refund' ? 'Reason (required)' : 'Note (optional)'}
-          className="h-9 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 text-xs text-zinc-200 outline-none placeholder:text-zinc-600 focus:border-blue-500/50"
+          className="h-9 rounded-lg border border-border bg-foreground/[0.03] px-3 text-xs text-foreground outline-none placeholder:text-muted-foreground/80 focus:border-primary/50"
         />
 
         {error !== null ? (
           <p
             role="alert"
-            className="rounded-lg border border-rose-500/25 bg-rose-500/[0.07] px-3 py-2 text-[11px] text-rose-200"
+            className="rounded-lg border border-destructive/25 bg-destructive/[0.07] px-3 py-2 text-[11px] text-destructive"
           >
             {error}
           </p>
@@ -1633,7 +1633,7 @@ function SettleSheet({
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="rounded-lg border border-white/[0.08] px-3 py-2 text-xs text-zinc-300 disabled:opacity-50"
+            className="rounded-lg border border-border px-3 py-2 text-xs text-foreground/80 disabled:opacity-50"
           >
             Cancel
           </button>
@@ -1643,7 +1643,7 @@ function SettleSheet({
             onClick={() => {
               void submit();
             }}
-            className="flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-emerald-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex items-center gap-1.5 rounded-lg bg-success px-4 py-2 text-xs font-semibold text-success-foreground transition-colors hover:bg-success disabled:cursor-not-allowed disabled:opacity-40"
           >
             {saving ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : null}
             {kind === 'refund' ? 'Refund' : 'Close folio'}
@@ -1672,10 +1672,10 @@ function CopyChip({ label, value }: { label: string; value: string }) {
         });
       }}
       title={`Copy ${value}`}
-      className="flex items-center gap-1 rounded border border-white/[0.08] bg-black/30 px-2 py-0.5 font-mono text-[10px] text-zinc-400 transition-colors hover:text-white"
+      className="flex items-center gap-1 rounded border border-border bg-muted/30 px-2 py-0.5 font-mono text-[10px] text-muted-foreground transition-colors hover:text-foreground"
     >
       {copied ? (
-        <Check className="size-2.5 text-emerald-400" aria-hidden="true" />
+        <Check className="size-2.5 text-success" aria-hidden="true" />
       ) : (
         <Copy className="size-2.5" aria-hidden="true" />
       )}
@@ -1687,10 +1687,10 @@ function CopyChip({ label, value }: { label: string; value: string }) {
 function StatusPill({ status }: { status: string }) {
   const tone =
     status === 'CHECKED_IN'
-      ? 'border-emerald-400/30 bg-emerald-500/[0.14] text-emerald-300'
+      ? 'border-success/30 bg-success/[0.14] text-success'
       : status === 'CONFIRMED'
-        ? 'border-amber-400/30 bg-amber-500/[0.14] text-amber-300'
-        : 'border-white/[0.1] bg-white/[0.04] text-zinc-300';
+        ? 'border-warning/30 bg-warning/[0.14] text-warning'
+        : 'border-border bg-foreground/[0.04] text-foreground/80';
 
   return (
     <span
@@ -1707,8 +1707,10 @@ function StatusPill({ status }: { status: string }) {
 function Kpi({ label, value, tone }: { label: string; value: string; tone?: string | undefined }) {
   return (
     <div className="text-right">
-      <p className="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">{label}</p>
-      <p className={cn('tabular text-sm font-bold', tone ?? 'text-zinc-100')}>{value}</p>
+      <p className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+        {label}
+      </p>
+      <p className={cn('tabular text-sm font-bold', tone ?? 'text-foreground')}>{value}</p>
     </div>
   );
 }
@@ -1716,8 +1718,10 @@ function Kpi({ label, value, tone }: { label: string; value: string; tone?: stri
 function Meta({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[9px] font-semibold tracking-wider text-zinc-600 uppercase">{label}</dt>
-      <dd className="mt-0.5 truncate text-[11px] text-zinc-300" title={value}>
+      <dt className="text-[9px] font-semibold tracking-wider text-muted-foreground/80 uppercase">
+        {label}
+      </dt>
+      <dd className="mt-0.5 truncate text-[11px] text-foreground/80" title={value}>
         {value}
       </dd>
     </div>
@@ -1735,10 +1739,10 @@ function SummaryRow({
 }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <span className="text-[11px] text-zinc-500" title={hint}>
+      <span className="text-[11px] text-muted-foreground" title={hint}>
         {label}
       </span>
-      <span className="tabular text-xs text-zinc-200">{value}</span>
+      <span className="tabular text-xs text-foreground">{value}</span>
     </div>
   );
 }
@@ -1770,11 +1774,11 @@ function ActionPill({
           : (disabledReason ?? label)
       }
       className={cn(
-        'flex shrink-0 items-center gap-1.5 rounded-lg border border-white/[0.08] px-2.5 py-1.5',
+        'flex shrink-0 items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5',
         'text-[11px] font-semibold tracking-wider uppercase transition-colors',
         inert
-          ? 'cursor-not-allowed text-zinc-500 opacity-60'
-          : 'text-zinc-200 hover:border-white/25 hover:bg-white/[0.04]',
+          ? 'cursor-not-allowed text-muted-foreground opacity-60'
+          : 'text-foreground hover:border-foreground/25 hover:bg-foreground/[0.04]',
       )}
     >
       <Icon className="size-3.5" aria-hidden="true" />

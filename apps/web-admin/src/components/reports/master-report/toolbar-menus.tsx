@@ -23,10 +23,7 @@ import {
   Share2,
 } from 'lucide-react';
 import type { MasterReportDimension } from '@repo/types';
-import {
-  MASTER_REPORT_DIMENSION_LABELS,
-  MASTER_REPORT_DIMENSION_ORDER,
-} from '@repo/types';
+import { MASTER_REPORT_DIMENSION_LABELS, MASTER_REPORT_DIMENSION_ORDER } from '@repo/types';
 
 import { ActionMenu } from '@/components/common/action-menu';
 
@@ -35,12 +32,7 @@ import { ActionMenu } from '@/components/common/action-menu';
 /* -------------------------------------------------------------------------- */
 
 export type DateRangePreset =
-  | 'today'
-  | 'yesterday'
-  | 'this-week'
-  | 'this-month'
-  | 'last-30'
-  | 'custom';
+  'today' | 'yesterday' | 'this-week' | 'this-month' | 'last-30' | 'custom';
 
 const PRESET_LABELS: Record<DateRangePreset, string> = {
   today: 'Today',
@@ -89,9 +81,7 @@ export function resolvePreset(
       return { startDate: toIso(monday), endDate: businessDate };
     }
     case 'this-month': {
-      const first = new Date(
-        Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1),
-      );
+      const first = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
       return { startDate: toIso(first), endDate: businessDate };
     }
     case 'last-30':
@@ -155,7 +145,7 @@ export function DateRangeMenu({
                 onChange(range);
                 close();
               }}
-              className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs text-zinc-300 transition-colors hover:bg-white/[0.06] hover:text-white"
+              className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs text-foreground/80 transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
             >
               {PRESET_LABELS[preset]}
               {preset === 'custom' ? (
@@ -165,8 +155,8 @@ export function DateRangeMenu({
           ))}
 
           {custom === null ? null : (
-            <div className="mt-1 space-y-2 border-t border-white/[0.08] p-2">
-              <label className="block text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+            <div className="mt-1 space-y-2 border-t border-border p-2">
+              <label className="block text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                 From
                 <input
                   type="date"
@@ -174,10 +164,10 @@ export function DateRangeMenu({
                   onChange={(event) => {
                     setCustom({ ...custom, start: event.target.value });
                   }}
-                  className="mt-1 w-full rounded-md border border-white/[0.1] bg-white/[0.04] px-2 py-1.5 text-xs text-white outline-none focus:border-blue-500/60"
+                  className="mt-1 w-full rounded-md border border-border bg-foreground/[0.04] px-2 py-1.5 text-xs text-foreground outline-none focus:border-primary/60"
                 />
               </label>
-              <label className="block text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+              <label className="block text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                 To
                 <input
                   type="date"
@@ -185,7 +175,7 @@ export function DateRangeMenu({
                   onChange={(event) => {
                     setCustom({ ...custom, end: event.target.value });
                   }}
-                  className="mt-1 w-full rounded-md border border-white/[0.1] bg-white/[0.04] px-2 py-1.5 text-xs text-white outline-none focus:border-blue-500/60"
+                  className="mt-1 w-full rounded-md border border-border bg-foreground/[0.04] px-2 py-1.5 text-xs text-foreground outline-none focus:border-primary/60"
                 />
               </label>
               <button
@@ -199,7 +189,7 @@ export function DateRangeMenu({
                   setCustom(null);
                   close();
                 }}
-                className="w-full rounded-md bg-blue-500 px-2 py-1.5 text-[11px] font-bold tracking-wider text-white uppercase transition-colors hover:bg-blue-400 disabled:cursor-not-allowed disabled:opacity-40"
+                className="w-full rounded-md bg-primary px-2 py-1.5 text-[11px] font-bold tracking-wider text-primary-foreground uppercase transition-colors hover:bg-primary disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Apply
               </button>
@@ -235,7 +225,7 @@ export function DimensionMenu({
     >
       {(close) => (
         <div className="w-56 p-1">
-          <p className="px-2.5 pt-1 pb-1.5 text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+          <p className="px-2.5 pt-1 pb-1.5 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
             Filter by date
           </p>
           {MASTER_REPORT_DIMENSION_ORDER.map((dimension) => (
@@ -246,17 +236,17 @@ export function DimensionMenu({
                 onChange(dimension);
                 close();
               }}
-              className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs text-zinc-300 transition-colors hover:bg-white/[0.06] hover:text-white"
+              className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs text-foreground/80 transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
             >
               {MASTER_REPORT_DIMENSION_LABELS[dimension]}
               {dimension === value ? (
-                <Check className="size-3.5 text-blue-400" aria-hidden="true" />
+                <Check className="size-3.5 text-primary" aria-hidden="true" />
               ) : null}
             </button>
           ))}
-          <p className="border-t border-white/[0.08] px-2.5 py-2 text-[10px] leading-relaxed text-zinc-500">
-            Decides which date column the range filters. Checkout is settled
-            revenue; stay dates match anything overlapping the window.
+          <p className="border-t border-border px-2.5 py-2 text-[10px] leading-relaxed text-muted-foreground">
+            Decides which date column the range filters. Checkout is settled revenue; stay dates
+            match anything overlapping the window.
           </p>
         </div>
       )}
@@ -282,7 +272,7 @@ export function ExportMenu({ csvUrl }: { csvUrl: string }) {
     >
       {(close) => (
         <div className="w-72 p-1">
-          <p className="px-2.5 pt-1 pb-1.5 text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+          <p className="px-2.5 pt-1 pb-1.5 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
             Download as
           </p>
 
@@ -296,7 +286,7 @@ export function ExportMenu({ csvUrl }: { csvUrl: string }) {
           <a
             href={csvUrl}
             onClick={close}
-            className="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs text-zinc-300 transition-colors hover:bg-white/[0.06] hover:text-white"
+            className="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs text-foreground/80 transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
           >
             <FileText className="size-3.5" aria-hidden="true" />
             CSV (.csv)
@@ -312,13 +302,13 @@ export function ExportMenu({ csvUrl }: { csvUrl: string }) {
                 window.print();
               }, 50);
             }}
-            className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-zinc-300 transition-colors hover:bg-white/[0.06] hover:text-white"
+            className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-foreground/80 transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
           >
             <Printer className="size-3.5" aria-hidden="true" />
             Print
           </button>
 
-          <div className="mt-1 border-t border-white/[0.08] pt-1">
+          <div className="mt-1 border-t border-border pt-1">
             {/*
               Three formats the brief asked for, each needing something this
               repository has not taken on. Shown rather than omitted: an
@@ -367,12 +357,14 @@ function Unavailable({
     <span
       title={reason}
       aria-disabled="true"
-      className="flex cursor-not-allowed items-start gap-2 px-2.5 py-1.5 text-xs text-zinc-600"
+      className="flex cursor-not-allowed items-start gap-2 px-2.5 py-1.5 text-xs text-muted-foreground/80"
     >
       <Icon className="mt-0.5 size-3.5 shrink-0" aria-hidden={true} />
       <span>
         {label}
-        <span className="mt-0.5 block text-[10px] leading-snug text-zinc-700">{reason}</span>
+        <span className="mt-0.5 block text-[10px] leading-snug text-muted-foreground/60">
+          {reason}
+        </span>
       </span>
     </span>
   );

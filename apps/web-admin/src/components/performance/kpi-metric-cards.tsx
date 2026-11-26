@@ -24,10 +24,10 @@ import { formatMoney, formatMoneyRounded } from '@/lib/money';
 
 /** Same hues as the chart, one per measure. */
 const METRIC_COLOUR = {
-  revenue: '#3987e5',
-  occupancy: '#199e70',
-  adr: '#c98500',
-  revpar: '#d55181',
+  revenue: 'var(--chart-1)',
+  occupancy: 'var(--chart-2)',
+  adr: 'var(--chart-3)',
+  revpar: 'var(--chart-4)',
 } as const;
 
 interface CardProps {
@@ -60,27 +60,27 @@ function MetricCard({
   const TrendIcon = up ? TrendingUp : TrendingDown;
 
   return (
-    <article className="flex flex-col gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4">
-      <span className="flex items-center gap-1.5 text-sm text-zinc-400">
+    <article className="flex flex-col gap-1.5 rounded-xl border border-border bg-foreground/[0.02] p-4">
+      <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
         <span
           aria-hidden="true"
           className="size-2 shrink-0 rounded-full"
           style={{ backgroundColor: colour }}
         />
-        <Icon className="size-3.5 text-zinc-600" aria-hidden="true" />
+        <Icon className="size-3.5 text-muted-foreground/80" aria-hidden="true" />
         {label}
       </span>
 
-      <span className="tabular text-3xl font-bold text-white">{value}</span>
+      <span className="tabular text-3xl font-bold text-foreground">{value}</span>
 
       {compared && delta !== null ? (
         <span
           className={
             flat
-              ? 'flex items-center gap-1 text-xs text-zinc-400'
+              ? 'flex items-center gap-1 text-xs text-muted-foreground'
               : up
-                ? 'flex items-center gap-1 text-xs text-emerald-400'
-                : 'flex items-center gap-1 text-xs text-rose-400'
+                ? 'flex items-center gap-1 text-xs text-success'
+                : 'flex items-center gap-1 text-xs text-destructive'
           }
         >
           {flat ? null : <TrendIcon className="size-3" aria-hidden="true" />}
@@ -91,9 +91,9 @@ function MetricCard({
       ) : compared ? (
         // A prior period with nothing in it. "+∞%" and "+100%" are both lies;
         // saying there was no base is the only honest option.
-        <span className="text-xs text-zinc-500">No prior-year base</span>
+        <span className="text-xs text-muted-foreground">No prior-year base</span>
       ) : (
-        <span className="text-xs text-zinc-400">{footnote}</span>
+        <span className="text-xs text-muted-foreground">{footnote}</span>
       )}
     </article>
   );

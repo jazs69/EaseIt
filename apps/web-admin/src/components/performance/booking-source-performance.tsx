@@ -39,8 +39,8 @@ import { useState } from 'react';
 import { formatMoney, formatMoneyCompact, formatMoneyRounded } from '@/lib/money';
 
 /** The fill from the spec. See the contrast note above. */
-const BAR_FILL = '#3b4758';
-const BAR_FILL_HOVER = '#55657a';
+const BAR_FILL = 'color-mix(in oklch, var(--muted-foreground) 45%, transparent)';
+const BAR_FILL_HOVER = 'var(--muted-foreground)';
 
 const MODES: readonly { value: BookingSourceMetricType; label: string }[] = [
   { value: 'revenue', label: 'Revenue' },
@@ -62,8 +62,15 @@ function niceTicks(max: number, count = 4): number[] {
   const magnitude = 10 ** Math.floor(Math.log10(rawStep));
   const normalised = rawStep / magnitude;
   const step =
-    (normalised <= 1 ? 1 : normalised <= 2 ? 2 : normalised <= 2.5 ? 2.5 : normalised <= 5 ? 5 : 10) *
-    magnitude;
+    (normalised <= 1
+      ? 1
+      : normalised <= 2
+        ? 2
+        : normalised <= 2.5
+          ? 2.5
+          : normalised <= 5
+            ? 5
+            : 10) * magnitude;
 
   // Runs until a tick is at or past the maximum, so the top tick always
   // covers the longest bar. Stopping at `value <= max` instead leaves the axis
@@ -112,11 +119,11 @@ export function BookingSourcePerformance({
   const axisMax = ticks[ticks.length - 1] ?? 1;
 
   return (
-    <section className="flex flex-col gap-5 rounded-2xl border border-white/[0.08] bg-[#0f141f]/70 p-6">
+    <section className="flex flex-col gap-5 rounded-2xl border border-border bg-card/70 p-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-0.5">
-          <h2 className="text-lg font-semibold text-white">Booking Source Performance</h2>
-          <p className="text-[11px] text-zinc-500">
+          <h2 className="text-lg font-semibold text-foreground">Booking Source Performance</h2>
+          <p className="text-[11px] text-muted-foreground">
             {isRevenue ? 'Revenue' : 'Room-nights'} by sales channel · {periodLabel}
           </p>
         </div>
@@ -126,7 +133,7 @@ export function BookingSourcePerformance({
         <div
           role="group"
           aria-label="Measure"
-          className="flex items-center gap-0.5 rounded-full border border-white/10 bg-zinc-900/60 p-0.5"
+          className="flex items-center gap-0.5 rounded-full border border-border bg-card/60 p-0.5"
         >
           {MODES.map((option) => (
             <button
@@ -140,8 +147,8 @@ export function BookingSourcePerformance({
               className={cn(
                 'rounded-full px-3 py-1 text-xs font-medium transition-colors',
                 mode === option.value
-                  ? 'bg-white/[0.1] text-white'
-                  : 'text-zinc-400 hover:bg-white/[0.05] hover:text-white',
+                  ? 'bg-foreground/[0.1] text-foreground'
+                  : 'text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground',
               )}
             >
               {option.label}
@@ -151,7 +158,7 @@ export function BookingSourcePerformance({
       </header>
 
       {bookingSources.isEmpty ? (
-        <p className="py-6 text-center text-sm text-zinc-500">
+        <p className="py-6 text-center text-sm text-muted-foreground">
           No channel recorded a booking in this period.
         </p>
       ) : (
@@ -173,19 +180,19 @@ export function BookingSourcePerformance({
                   onMouseLeave={() => {
                     setHovered(null);
                   }}
-                  className="relative grid grid-cols-[7.5rem_1fr_5.5rem] items-center gap-3 rounded-lg px-1 py-0.5 transition-colors hover:bg-white/[0.02]"
+                  className="relative grid grid-cols-[7.5rem_1fr_5.5rem] items-center gap-3 rounded-lg px-1 py-0.5 transition-colors hover:bg-foreground/[0.02]"
                 >
-                  <span className="truncate text-xs font-medium tracking-wide text-zinc-400 uppercase">
+                  <span className="truncate text-xs font-medium tracking-wide text-muted-foreground uppercase">
                     {row.label}
                   </span>
 
                   {/* Track, then fill. The track makes an empty row read as
                       empty rather than as a row that failed to draw. */}
-                  <span className="relative block h-7 w-full overflow-hidden rounded-r-lg bg-white/[0.03]">
+                  <span className="relative block h-7 w-full overflow-hidden rounded-r-lg bg-foreground/[0.03]">
                     {value === 0 ? (
                       <span
                         aria-hidden="true"
-                        className="absolute inset-y-0 left-0 w-[2px] rounded-full bg-white/[0.12]"
+                        className="absolute inset-y-0 left-0 w-[2px] rounded-full bg-foreground/[0.12]"
                       />
                     ) : (
                       <span
@@ -201,31 +208,31 @@ export function BookingSourcePerformance({
 
                   {/* The obligated relief: the value in ink, always, in a
                       fixed column that does not depend on the fill. */}
-                  <span className="tabular text-right text-xs font-semibold text-zinc-200">
+                  <span className="tabular text-right text-xs font-semibold text-foreground">
                     {formatValue(value)}
                   </span>
 
                   {active ? (
-                    <div className="pointer-events-none absolute top-full left-28 z-20 mt-0.5 w-56 rounded-lg border border-white/[0.12] bg-[#0b0e16] px-3 py-2 shadow-xl">
-                      <p className="text-[11px] font-semibold text-white">{row.label}</p>
+                    <div className="pointer-events-none absolute top-full left-28 z-20 mt-0.5 w-56 rounded-lg border border-border bg-popover px-3 py-2 shadow-xl">
+                      <p className="text-[11px] font-semibold text-foreground">{row.label}</p>
                       <dl className="mt-1 flex flex-col gap-0.5">
                         <div className="flex items-baseline justify-between gap-2">
-                          <dt className="text-[10px] text-zinc-500">Revenue</dt>
-                          <dd className="tabular text-[11px] text-zinc-200">
+                          <dt className="text-[10px] text-muted-foreground">Revenue</dt>
+                          <dd className="tabular text-[11px] text-foreground">
                             {formatMoney(row.revenueMinor, currency)}
                           </dd>
                         </div>
                         <div className="flex items-baseline justify-between gap-2">
-                          <dt className="text-[10px] text-zinc-500">Room-nights</dt>
-                          <dd className="tabular text-[11px] text-zinc-200">
+                          <dt className="text-[10px] text-muted-foreground">Room-nights</dt>
+                          <dd className="tabular text-[11px] text-foreground">
                             {row.roomNightsSold}
                           </dd>
                         </div>
                         <div className="flex items-baseline justify-between gap-2">
-                          <dt className="text-[10px] text-zinc-500">
+                          <dt className="text-[10px] text-muted-foreground">
                             Share of {isRevenue ? 'revenue' : 'room-nights'}
                           </dt>
-                          <dd className="tabular text-[11px] text-zinc-200">{share}%</dd>
+                          <dd className="tabular text-[11px] text-foreground">{share}%</dd>
                         </div>
                       </dl>
                     </div>
@@ -238,11 +245,11 @@ export function BookingSourcePerformance({
           {/* X axis, aligned to the plot column by the same grid as the rows. */}
           <div className="grid grid-cols-[7.5rem_1fr_5.5rem] gap-3 px-1">
             <span />
-            <span className="relative block h-4 border-t border-white/[0.06]">
+            <span className="relative block h-4 border-t border-border">
               {ticks.map((tick, index) => (
                 <span
                   key={tick}
-                  className="tabular absolute top-1 text-[9px] text-zinc-600"
+                  className="tabular absolute top-1 text-[9px] text-muted-foreground/80"
                   style={{
                     left: `${String(axisMax === 0 ? 0 : (tick / axisMax) * 100)}%`,
                     // The last tick sits on the right edge and would overflow.
@@ -257,11 +264,11 @@ export function BookingSourcePerformance({
             <span />
           </div>
 
-          <footer className="flex flex-wrap items-baseline justify-between gap-2 border-t border-white/[0.06] pt-3">
-            <span className="text-[11px] text-zinc-500">
+          <footer className="flex flex-wrap items-baseline justify-between gap-2 border-t border-border pt-3">
+            <span className="text-[11px] text-muted-foreground">
               {isRevenue ? 'Total revenue' : 'Total room-nights'} across all channels
             </span>
-            <span className="tabular text-sm font-semibold text-white">
+            <span className="tabular text-sm font-semibold text-foreground">
               {isRevenue
                 ? formatMoneyRounded(bookingSources.totalRevenueMinor, currency)
                 : bookingSources.totalRoomNightsSold}
@@ -272,7 +279,7 @@ export function BookingSourcePerformance({
               low-contrast fill obligates. Canonical order, not ranked, so the
               rows stay put between measures. */}
           <details>
-            <summary className="cursor-pointer text-[10px] text-zinc-600 transition-colors hover:text-zinc-400">
+            <summary className="cursor-pointer text-[10px] text-muted-foreground/80 transition-colors hover:text-muted-foreground">
               Show as a table
             </summary>
             <div className="mt-2 overflow-x-auto">
@@ -281,28 +288,28 @@ export function BookingSourcePerformance({
                   Revenue, room-nights and share of total for each booking source.
                 </caption>
                 <thead>
-                  <tr className="border-b border-white/[0.08]">
+                  <tr className="border-b border-border">
                     <th
                       scope="col"
-                      className="py-1 pr-3 text-[9px] font-semibold tracking-wider text-zinc-600 uppercase"
+                      className="py-1 pr-3 text-[9px] font-semibold tracking-wider text-muted-foreground/80 uppercase"
                     >
                       Source
                     </th>
                     <th
                       scope="col"
-                      className="py-1 pr-3 text-right text-[9px] font-semibold tracking-wider text-zinc-600 uppercase"
+                      className="py-1 pr-3 text-right text-[9px] font-semibold tracking-wider text-muted-foreground/80 uppercase"
                     >
                       Revenue
                     </th>
                     <th
                       scope="col"
-                      className="py-1 pr-3 text-right text-[9px] font-semibold tracking-wider text-zinc-600 uppercase"
+                      className="py-1 pr-3 text-right text-[9px] font-semibold tracking-wider text-muted-foreground/80 uppercase"
                     >
                       Room-nights
                     </th>
                     <th
                       scope="col"
-                      className="py-1 text-right text-[9px] font-semibold tracking-wider text-zinc-600 uppercase"
+                      className="py-1 text-right text-[9px] font-semibold tracking-wider text-muted-foreground/80 uppercase"
                     >
                       Share
                     </th>
@@ -310,18 +317,15 @@ export function BookingSourcePerformance({
                 </thead>
                 <tbody>
                   {bookingSources.sources.map((row) => (
-                    <tr
-                      key={row.source}
-                      className="border-b border-white/[0.04] last:border-b-0"
-                    >
-                      <td className="py-1 pr-3 text-[10px] text-zinc-400">{row.label}</td>
-                      <td className="tabular py-1 pr-3 text-right text-[10px] text-zinc-200">
+                    <tr key={row.source} className="border-b border-border last:border-b-0">
+                      <td className="py-1 pr-3 text-[10px] text-muted-foreground">{row.label}</td>
+                      <td className="tabular py-1 pr-3 text-right text-[10px] text-foreground">
                         {formatMoney(row.revenueMinor, currency)}
                       </td>
-                      <td className="tabular py-1 pr-3 text-right text-[10px] text-zinc-200">
+                      <td className="tabular py-1 pr-3 text-right text-[10px] text-foreground">
                         {row.roomNightsSold}
                       </td>
-                      <td className="tabular py-1 text-right text-[10px] text-zinc-200">
+                      <td className="tabular py-1 text-right text-[10px] text-foreground">
                         {isRevenue ? row.revenueSharePercent : row.roomNightsSharePercent}%
                       </td>
                     </tr>

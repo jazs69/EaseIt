@@ -57,11 +57,7 @@ export default async function MasterReportPage({
       startDate: first('startDate'),
       endDate: first('endDate'),
       dateDimension: first('dateDimension') as
-        | 'CHECKOUT'
-        | 'CHECKIN'
-        | 'BOOKED'
-        | 'STAY'
-        | undefined,
+        'CHECKOUT' | 'CHECKIN' | 'BOOKED' | 'STAY' | undefined,
       page: first('page') === undefined ? undefined : Number(first('page')),
       limit: first('limit') === undefined ? undefined : Number(first('limit')),
       bookingId: first('bookingId'),

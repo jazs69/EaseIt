@@ -28,23 +28,23 @@ export function Field({
 }) {
   return (
     <label className="flex flex-col gap-1.5" htmlFor={htmlFor}>
-      <span className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
+      <span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
         {label}
       </span>
       {children}
       {error !== undefined && error !== '' ? (
-        <span className="text-[11px] text-rose-400">{error}</span>
+        <span className="text-[11px] text-destructive">{error}</span>
       ) : hint === undefined ? null : (
-        <span className="text-[11px] leading-relaxed text-zinc-500">{hint}</span>
+        <span className="text-[11px] leading-relaxed text-muted-foreground">{hint}</span>
       )}
     </label>
   );
 }
 
 const inputClass =
-  'w-full rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-sm ' +
-  'text-white outline-none transition-colors placeholder:text-zinc-600 ' +
-  'focus:border-blue-500/60 focus:bg-white/[0.05] disabled:cursor-not-allowed ' +
+  'w-full rounded-lg border border-border bg-foreground/[0.03] px-3 py-2 text-sm ' +
+  'text-foreground outline-none transition-colors placeholder:text-muted-foreground/80 ' +
+  'focus:border-primary/60 focus:bg-foreground/[0.05] disabled:cursor-not-allowed ' +
   'disabled:opacity-50';
 
 export function TextInput({
@@ -84,7 +84,7 @@ export function TextInput({
       onChange={(event) => {
         onChange(event.target.value);
       }}
-      className={cn(inputClass, invalid === true && 'border-rose-500/60')}
+      className={cn(inputClass, invalid === true && 'border-destructive/60')}
     />
   );
 }
@@ -140,7 +140,7 @@ export function Select<T extends string>({
       className={cn(inputClass, 'appearance-none')}
     >
       {options.map((option) => (
-        <option key={option.value} value={option.value} className="bg-zinc-900">
+        <option key={option.value} value={option.value} className="bg-card">
           {option.label}
         </option>
       ))}
@@ -173,17 +173,17 @@ export function Toggle({
       <span
         className={cn(
           'relative h-5 w-9 shrink-0 rounded-full transition-colors',
-          checked ? 'bg-blue-500' : 'bg-white/[0.12]',
+          checked ? 'bg-primary' : 'bg-foreground/[0.12]',
         )}
       >
         <span
           className={cn(
-            'absolute top-0.5 size-4 rounded-full bg-white transition-all',
+            'absolute top-0.5 size-4 rounded-full bg-foreground transition-all',
             checked ? 'left-[18px]' : 'left-0.5',
           )}
         />
       </span>
-      <span className="text-sm text-zinc-300">{label}</span>
+      <span className="text-sm text-foreground/80">{label}</span>
     </button>
   );
 }
@@ -201,12 +201,12 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-white/[0.08] bg-white/[0.02]">
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.06] px-4 py-3">
+    <section className="rounded-xl border border-border bg-foreground/[0.02]">
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3">
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold text-white">{title}</h2>
+          <h2 className="text-sm font-semibold text-foreground">{title}</h2>
           {description === undefined ? null : (
-            <p className="mt-0.5 max-w-2xl text-xs leading-relaxed text-zinc-500">
+            <p className="mt-0.5 max-w-2xl text-xs leading-relaxed text-muted-foreground">
               {description}
             </p>
           )}
@@ -227,7 +227,7 @@ export function Section({
  */
 export function NotWiredNotice({ children }: { children: ReactNode }) {
   return (
-    <p className="rounded-lg border border-amber-500/20 bg-amber-500/[0.06] px-3 py-2 text-xs leading-relaxed text-amber-200/90">
+    <p className="rounded-lg border border-warning/20 bg-warning/[0.06] px-3 py-2 text-xs leading-relaxed text-warning/90">
       {children}
     </p>
   );
@@ -249,15 +249,15 @@ export function SaveBar({
   return (
     <div className="flex items-center justify-end gap-2">
       {saved && !dirty ? (
-        <span className="mr-auto text-xs text-emerald-400">Saved.</span>
+        <span className="mr-auto text-xs text-success">Saved.</span>
       ) : dirty ? (
-        <span className="mr-auto text-xs text-amber-300/90">Unsaved changes.</span>
+        <span className="mr-auto text-xs text-warning/90">Unsaved changes.</span>
       ) : null}
       <button
         type="button"
         onClick={onReset}
         disabled={!dirty || saving}
-        className="rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-400 transition-colors hover:text-zinc-200 disabled:cursor-not-allowed disabled:opacity-40"
+        className="rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
       >
         Discard
       </button>
@@ -265,7 +265,7 @@ export function SaveBar({
         type="button"
         onClick={onSave}
         disabled={!dirty || saving}
-        className="rounded-lg bg-blue-500 px-4 py-1.5 text-xs font-bold tracking-wider text-white uppercase transition-colors hover:bg-blue-400 disabled:cursor-not-allowed disabled:opacity-40"
+        className="rounded-lg bg-primary px-4 py-1.5 text-xs font-bold tracking-wider text-primary-foreground uppercase transition-colors hover:bg-primary disabled:cursor-not-allowed disabled:opacity-40"
       >
         {saving ? 'Saving…' : 'Save'}
       </button>

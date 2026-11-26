@@ -38,9 +38,7 @@ interface LinkDraft {
 export function AmenitiesTab({ state }: { state: PropertySettingsState }) {
   const { setup, saving, savedTab, saveAmenities } = state;
 
-  const [draft, setDraft] = useState<{ from: PropertySetup; value: LinkDraft[] } | null>(
-    null,
-  );
+  const [draft, setDraft] = useState<{ from: PropertySetup; value: LinkDraft[] } | null>(null);
   const links = draft !== null && draft.from === setup ? draft.value : toDrafts(setup.amenities);
   const dirty = JSON.stringify(links) !== JSON.stringify(toDrafts(setup.amenities));
 
@@ -50,9 +48,7 @@ export function AmenitiesTab({ state }: { state: PropertySettingsState }) {
   const patch = (amenityId: string, change: Partial<LinkDraft>) => {
     setDraft({
       from: setup,
-      value: links.map((link) =>
-        link.amenityId === amenityId ? { ...link, ...change } : link,
-      ),
+      value: links.map((link) => (link.amenityId === amenityId ? { ...link, ...change } : link)),
     });
   };
 
@@ -84,25 +80,22 @@ export function AmenitiesTab({ state }: { state: PropertySettingsState }) {
         }
       >
         {links.length === 0 ? (
-          <p className="text-xs text-zinc-500">No amenities linked to this property.</p>
+          <p className="text-xs text-muted-foreground">No amenities linked to this property.</p>
         ) : (
           <div className="flex flex-col gap-5">
             {groups.map((group) => (
               <div key={group}>
-                <h3 className="mb-2 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
+                <h3 className="mb-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                   {group}
                 </h3>
-                <div className="flex flex-col divide-y divide-white/[0.05]">
+                <div className="flex flex-col divide-y divide-border">
                   {links
                     .filter((link) => link.groupName === group)
                     .map((link) => {
                       const row = parsed.find((entry) => entry.id === link.amenityId);
                       return (
-                        <div
-                          key={link.amenityId}
-                          className="flex flex-wrap items-start gap-3 py-3"
-                        >
-                          <span className="min-w-[12rem] flex-1 pt-1.5 text-sm text-zinc-200">
+                        <div key={link.amenityId} className="flex flex-wrap items-start gap-3 py-3">
+                          <span className="min-w-[12rem] flex-1 pt-1.5 text-sm text-foreground">
                             {link.name}
                           </span>
 
@@ -156,7 +149,7 @@ export function AmenitiesTab({ state }: { state: PropertySettingsState }) {
                               </div>
                             </>
                           ) : (
-                            <span className="w-[17rem] pt-2 text-xs text-zinc-500">
+                            <span className="w-[17rem] pt-2 text-xs text-muted-foreground">
                               Included in the tariff.
                             </span>
                           )}
@@ -171,10 +164,10 @@ export function AmenitiesTab({ state }: { state: PropertySettingsState }) {
 
         <div className="mt-5">
           <NotWiredNotice>
-            Only amenities already linked to this property appear here. Offering one it
-            has never offered — or withdrawing it entirely rather than marking it
-            included — needs a read of the portfolio-wide catalogue, which this screen
-            does not fetch. Prices are recorded; nothing posts them to a folio yet.
+            Only amenities already linked to this property appear here. Offering one it has never
+            offered — or withdrawing it entirely rather than marking it included — needs a read of
+            the portfolio-wide catalogue, which this screen does not fetch. Prices are recorded;
+            nothing posts them to a folio yet.
           </NotWiredNotice>
         </div>
       </Section>
@@ -182,10 +175,7 @@ export function AmenitiesTab({ state }: { state: PropertySettingsState }) {
       <Section title="Summary" description="What a guest would see.">
         <dl className="grid gap-3 sm:grid-cols-3">
           <Stat label="Offered" value={String(links.length)} />
-          <Stat
-            label="Included"
-            value={String(links.filter((link) => !link.paid).length)}
-          />
+          <Stat label="Included" value={String(links.filter((link) => !link.paid).length)} />
           <Stat
             label="Charged for"
             value={links
@@ -206,11 +196,11 @@ export function AmenitiesTab({ state }: { state: PropertySettingsState }) {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-white/[0.06] px-3 py-2">
-      <dt className="text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
+    <div className="rounded-lg border border-border px-3 py-2">
+      <dt className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
         {label}
       </dt>
-      <dd className="mt-1 text-sm text-zinc-200">{value === '' ? '—' : value}</dd>
+      <dd className="mt-1 text-sm text-foreground">{value === '' ? '—' : value}</dd>
     </div>
   );
 }

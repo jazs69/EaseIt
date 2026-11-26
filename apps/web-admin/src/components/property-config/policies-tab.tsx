@@ -19,7 +19,16 @@ import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { PropertyPolicy, PropertySetup } from '@repo/types';
 
-import { Field, NotWiredNotice, SaveBar, Section, Select, TextArea, TextInput, Toggle } from './fields';
+import {
+  Field,
+  NotWiredNotice,
+  SaveBar,
+  Section,
+  Select,
+  TextArea,
+  TextInput,
+  Toggle,
+} from './fields';
 import type { PropertySettingsState } from './use-property-settings';
 
 const POLICY_TYPES = [
@@ -44,11 +53,8 @@ interface PolicyDraft {
 export function PoliciesTab({ state }: { state: PropertySettingsState }) {
   const { setup, saving, savedTab, savePolicies } = state;
 
-  const [draft, setDraft] = useState<{ from: PropertySetup; value: PolicyDraft[] } | null>(
-    null,
-  );
-  const policies =
-    draft !== null && draft.from === setup ? draft.value : toDrafts(setup.policies);
+  const [draft, setDraft] = useState<{ from: PropertySetup; value: PolicyDraft[] } | null>(null);
+  const policies = draft !== null && draft.from === setup ? draft.value : toDrafts(setup.policies);
   const dirty = JSON.stringify(policies) !== JSON.stringify(toDrafts(setup.policies));
   const [reason, setReason] = useState('');
 
@@ -88,19 +94,15 @@ export function PoliciesTab({ state }: { state: PropertySettingsState }) {
         }
       >
         {policies.length === 0 ? (
-          <p className="text-xs text-zinc-500">No policies published.</p>
+          <p className="text-xs text-muted-foreground">No policies published.</p>
         ) : (
           <div className="flex flex-col gap-4">
             {policies.map((policy, index) => {
               const row = parsed[index];
-              const structured =
-                policy.type === 'CANCELLATION' || policy.type === 'AMENDMENT';
+              const structured = policy.type === 'CANCELLATION' || policy.type === 'AMENDMENT';
 
               return (
-                <div
-                  key={policy.key}
-                  className="rounded-lg border border-white/[0.06] p-3"
-                >
+                <div key={policy.key} className="rounded-lg border border-border p-3">
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Field label="Kind">
                       <Select
@@ -133,10 +135,7 @@ export function PoliciesTab({ state }: { state: PropertySettingsState }) {
                   </div>
 
                   <div className="mt-3">
-                    <Field
-                      label="What the guest is told"
-                      error={row?.error ?? undefined}
-                    >
+                    <Field label="What the guest is told" error={row?.error ?? undefined}>
                       <TextArea
                         value={policy.content}
                         disabled={saving}
@@ -194,7 +193,7 @@ export function PoliciesTab({ state }: { state: PropertySettingsState }) {
                       onClick={() => {
                         setPolicies(policies.filter((_, i) => i !== index));
                       }}
-                      className="flex items-center gap-1.5 text-xs font-medium text-zinc-500 transition-colors hover:text-rose-400 disabled:opacity-40"
+                      className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-destructive disabled:opacity-40"
                     >
                       <Trash2 className="size-3.5" aria-hidden="true" />
                       Remove
@@ -224,7 +223,7 @@ export function PoliciesTab({ state }: { state: PropertySettingsState }) {
                 },
               ]);
             }}
-            className="flex items-center gap-1.5 rounded-lg border border-white/[0.1] px-3 py-2 text-xs font-medium text-zinc-300 transition-colors hover:border-white/20 hover:text-white disabled:opacity-40"
+            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground/80 transition-colors hover:border-foreground/20 hover:text-foreground disabled:opacity-40"
           >
             <Plus className="size-3.5" aria-hidden="true" />
             Add a policy
@@ -246,10 +245,9 @@ export function PoliciesTab({ state }: { state: PropertySettingsState }) {
 
         <div className="mt-4">
           <NotWiredNotice>
-            The structured terms are stored but not yet applied: no cancellation path
-            reads them, because cancellation is not built. They are captured now so that
-            when it is, the policy is already in the database rather than being invented
-            at that point.
+            The structured terms are stored but not yet applied: no cancellation path reads them,
+            because cancellation is not built. They are captured now so that when it is, the policy
+            is already in the database rather than being invented at that point.
           </NotWiredNotice>
         </div>
       </Section>

@@ -21,13 +21,7 @@
 
 import { cn } from '@repo/ui';
 import type { GroupCalendarResponse } from '@repo/types';
-import {
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  Funnel,
-  Loader2,
-} from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Funnel, Loader2 } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
@@ -97,12 +91,12 @@ export function GroupCalendarHeader({ calendar }: GroupCalendarHeaderProps) {
   return (
     <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold tracking-tight text-white">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">
           Group reservation calendar
         </h1>
-        <p className="text-sm text-zinc-400">
+        <p className="text-sm text-muted-foreground">
           Inventory from {formatLong(startDate)} to {formatLong(endDate)}
-          <span className="ml-2 text-xs text-zinc-600">
+          <span className="ml-2 text-xs text-muted-foreground/80">
             {calendar.reference.timezone}
           </span>
         </p>
@@ -110,24 +104,24 @@ export function GroupCalendarHeader({ calendar }: GroupCalendarHeaderProps) {
 
       <div className="flex flex-wrap items-center gap-2">
         {pending ? (
-          <Loader2 className="size-4 animate-spin text-blue-400" aria-hidden="true" />
+          <Loader2 className="size-4 animate-spin text-primary" aria-hidden="true" />
         ) : null}
 
         {/* Stepper */}
-        <div className="flex items-center gap-0.5 rounded-lg border border-white/10 bg-zinc-900/60 p-0.5">
+        <div className="flex items-center gap-0.5 rounded-lg border border-border bg-card/60 p-0.5">
           <button
             type="button"
             onClick={() => {
               step(-1);
             }}
             aria-label={`Previous ${String(totalDays)} days`}
-            className="grid size-7 place-items-center rounded-md text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white"
+            className="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
           >
             <ChevronLeft className="size-4" aria-hidden="true" />
           </button>
 
-          <span className="tabular flex items-center gap-1.5 px-2 text-xs font-medium text-white">
-            <CalendarDays className="size-3.5 text-zinc-500" aria-hidden="true" />
+          <span className="tabular flex items-center gap-1.5 px-2 text-xs font-medium text-foreground">
+            <CalendarDays className="size-3.5 text-muted-foreground" aria-hidden="true" />
             {formatShort(startDate)} &ndash; {formatShort(endDate)}
           </span>
 
@@ -137,7 +131,7 @@ export function GroupCalendarHeader({ calendar }: GroupCalendarHeaderProps) {
               step(1);
             }}
             aria-label={`Next ${String(totalDays)} days`}
-            className="grid size-7 place-items-center rounded-md text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white"
+            className="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
           >
             <ChevronRight className="size-4" aria-hidden="true" />
           </button>
@@ -156,7 +150,7 @@ export function GroupCalendarHeader({ calendar }: GroupCalendarHeaderProps) {
               });
             }}
             aria-label="Window start date"
-            className="tabular rounded-lg border border-white/10 bg-zinc-900/60 px-2 py-1.5 text-xs text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none"
+            className="tabular rounded-lg border border-border bg-card/60 px-2 py-1.5 text-xs text-foreground focus:border-primary focus:ring-1 focus:ring-ring focus:outline-none"
           />
         </label>
 
@@ -168,7 +162,7 @@ export function GroupCalendarHeader({ calendar }: GroupCalendarHeaderProps) {
             navigate({ startDate: null, endDate: null });
           }}
           title={`Jump to ${calendar.reference.businessDate} (${calendar.reference.timezone})`}
-          className="rounded-lg border border-white/10 bg-zinc-900/60 px-3 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:border-white/25 hover:text-white"
+          className="rounded-lg border border-border bg-card/60 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
         >
           Today
         </button>
@@ -184,8 +178,8 @@ export function GroupCalendarHeader({ calendar }: GroupCalendarHeaderProps) {
             className={cn(
               'inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors',
               selectedIds.size > 0
-                ? 'border-blue-400/40 bg-blue-500/[0.12] text-blue-200'
-                : 'border-white/10 bg-zinc-900/60 text-zinc-200 hover:border-white/25',
+                ? 'border-primary/40 bg-primary/[0.12] text-primary'
+                : 'border-border bg-card/60 text-foreground hover:border-foreground/25',
             )}
           >
             <Funnel className="size-3.5" aria-hidden="true" />
@@ -205,13 +199,13 @@ export function GroupCalendarHeader({ calendar }: GroupCalendarHeaderProps) {
                 }}
                 className="fixed inset-0 z-10 cursor-default"
               />
-              <div className="absolute right-0 z-20 mt-1.5 max-h-80 w-72 overflow-y-auto rounded-xl border border-white/[0.1] bg-[#0e0e10] p-1.5 shadow-2xl">
+              <div className="absolute right-0 z-20 mt-1.5 max-h-80 w-72 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 shadow-2xl">
                 <button
                   type="button"
                   onClick={() => {
                     navigate({ propertyIds: null });
                   }}
-                  className="mb-1 w-full rounded-lg px-2.5 py-1.5 text-left text-[11px] text-zinc-400 transition-colors hover:bg-white/[0.05] hover:text-white"
+                  className="mb-1 w-full rounded-lg px-2.5 py-1.5 text-left text-[11px] text-muted-foreground transition-colors hover:bg-foreground/[0.05] hover:text-foreground"
                 >
                   Select all properties
                 </button>
@@ -220,7 +214,7 @@ export function GroupCalendarHeader({ calendar }: GroupCalendarHeaderProps) {
                   return (
                     <label
                       key={property.propertyId}
-                      className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors hover:bg-white/[0.04]"
+                      className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors hover:bg-foreground/[0.04]"
                     >
                       <input
                         type="checkbox"
@@ -232,11 +226,11 @@ export function GroupCalendarHeader({ calendar }: GroupCalendarHeaderProps) {
                       />
                       <span
                         aria-hidden="true"
-                        className="grid size-3.5 shrink-0 place-items-center rounded border border-white/15 bg-zinc-900/60 peer-checked:border-blue-500 peer-checked:bg-blue-500 peer-checked:[&>svg]:scale-100"
+                        className="grid size-3.5 shrink-0 place-items-center rounded border border-foreground/15 bg-card/60 peer-checked:border-primary peer-checked:bg-primary peer-checked:[&>svg]:scale-100"
                       >
                         <svg
                           viewBox="0 0 12 12"
-                          className="size-2.5 scale-0 text-white transition-transform"
+                          className="size-2.5 scale-0 text-foreground transition-transform"
                           fill="none"
                           stroke="currentColor"
                           strokeWidth={2.5}
@@ -245,11 +239,11 @@ export function GroupCalendarHeader({ calendar }: GroupCalendarHeaderProps) {
                           <path d="M2.5 6.5 5 9l4.5-5.5" />
                         </svg>
                       </span>
-                      <span className="min-w-0 flex-1 truncate text-xs text-zinc-300">
+                      <span className="min-w-0 flex-1 truncate text-xs text-foreground/80">
                         {property.propertyName}
                       </span>
                       {!property.hasInventory ? (
-                        <span className="shrink-0 text-[9px] text-amber-400/70">no rooms</span>
+                        <span className="shrink-0 text-[9px] text-warning/70">no rooms</span>
                       ) : null}
                     </label>
                   );

@@ -151,8 +151,7 @@ export function CheckInModal({ hotelId, reservationId, onClose }: CheckInModalPr
           ? []
           : ['ROOM_NOT_CLEAN'];
 
-  const hasId =
-    idNumber.trim().length > 0 || (preflight?.hasGovtId ?? false);
+  const hasId = idNumber.trim().length > 0 || (preflight?.hasGovtId ?? false);
 
   const blockers: CheckInBlocker[] =
     preflight === null
@@ -173,10 +172,8 @@ export function CheckInModal({ hotelId, reservationId, onClose }: CheckInModalPr
   const overridable = blockers.filter((blocker) => OVERRIDABLE_BLOCKERS.includes(blocker));
   const hard = blockers.filter((blocker) => !OVERRIDABLE_BLOCKERS.includes(blocker));
 
-  const paymentMinor =
-    paymentAmount.trim() === '' ? 0 : Math.round(Number(paymentAmount) * 100);
-  const paymentValid =
-    !collectPayment || (Number.isFinite(paymentMinor) && paymentMinor > 0);
+  const paymentMinor = paymentAmount.trim() === '' ? 0 : Math.round(Number(paymentAmount) * 100);
+  const paymentValid = !collectPayment || (Number.isFinite(paymentMinor) && paymentMinor > 0);
 
   const canSubmit =
     preflight !== null &&
@@ -216,9 +213,7 @@ export function CheckInModal({ hotelId, reservationId, onClose }: CheckInModalPr
     } catch (caught) {
       // Surfaced, never swallowed: a check-in that silently failed leaves a
       // guest holding keys to a room the system still believes is sellable.
-      setError(
-        caught instanceof Error ? caught.message : 'The check-in could not be completed.',
-      );
+      setError(caught instanceof Error ? caught.message : 'The check-in could not be completed.');
     } finally {
       setSubmitting(false);
     }
@@ -239,18 +234,18 @@ export function CheckInModal({ hotelId, reservationId, onClose }: CheckInModalPr
         role="dialog"
         aria-modal="true"
         aria-label="Check in"
-        className="fixed top-1/2 left-1/2 z-50 flex max-h-[92dvh] w-[min(34rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0f141f] shadow-2xl"
+        className="fixed top-1/2 left-1/2 z-50 flex max-h-[92dvh] w-[min(34rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
       >
-        <header className="flex items-start justify-between gap-3 border-b border-white/[0.06] px-5 py-4">
+        <header className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
           <div className="min-w-0">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
-              <KeyRound className="size-4 text-emerald-400" aria-hidden="true" />
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <KeyRound className="size-4 text-success" aria-hidden="true" />
               Check in
             </h2>
             {preflight === null ? (
-              <p className="mt-0.5 text-[11px] text-zinc-500">Loading the stay…</p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">Loading the stay…</p>
             ) : (
-              <p className="mt-0.5 truncate text-[11px] text-zinc-500">
+              <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
                 {preflight.guestName} · {preflight.bookingCode} · {preflight.nights}{' '}
                 {preflight.nights === 1 ? 'night' : 'nights'} from {preflight.arrivalDate}
               </p>
@@ -262,16 +257,16 @@ export function CheckInModal({ hotelId, reservationId, onClose }: CheckInModalPr
               if (!submitting) onClose();
             }}
             aria-label="Close"
-            className="rounded-lg p-1 text-zinc-500 transition hover:bg-white/[0.06] hover:text-zinc-200"
+            className="rounded-lg p-1 text-muted-foreground transition hover:bg-foreground/[0.06] hover:text-foreground"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
         </header>
 
         {loadError !== null ? (
-          <div className="px-5 py-6 text-xs text-rose-300">{loadError}</div>
+          <div className="px-5 py-6 text-xs text-destructive">{loadError}</div>
         ) : preflight === null ? (
-          <div className="flex items-center gap-2 px-5 py-10 text-xs text-zinc-500">
+          <div className="flex items-center gap-2 px-5 py-10 text-xs text-muted-foreground">
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />
             Checking the room, the folio and the paperwork…
           </div>
@@ -279,15 +274,15 @@ export function CheckInModal({ hotelId, reservationId, onClose }: CheckInModalPr
           /* ---------------------------------------------------- receipt --- */
           <div className="flex flex-col gap-4 px-5 py-6">
             <div className="flex items-center gap-3">
-              <span className="flex size-9 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-300">
+              <span className="flex size-9 items-center justify-center rounded-full bg-success/15 text-success">
                 <Check className="size-5" aria-hidden="true" />
               </span>
               <div>
-                <p className="text-sm font-semibold text-zinc-100">
+                <p className="text-sm font-semibold text-foreground">
                   {done.guestName} is checked in
                   {done.roomNumber === null ? '' : ` to room ${done.roomNumber}`}
                 </p>
-                <p className="text-[11px] text-zinc-500">
+                <p className="text-[11px] text-muted-foreground">
                   {done.keyCardsIssued} key{done.keyCardsIssued === 1 ? '' : 's'} issued ·{' '}
                   {done.bookingCode}
                 </p>
@@ -296,25 +291,25 @@ export function CheckInModal({ hotelId, reservationId, onClose }: CheckInModalPr
 
             {/* The folio as the server returned it. Its balance is the sum of
                 these lines, not a number stored anywhere. */}
-            <div className="overflow-hidden rounded-xl border border-white/[0.06]">
+            <div className="overflow-hidden rounded-xl border border-border">
               <table className="w-full text-[11px]">
                 <tbody>
                   {done.folio.lines.map((line) => (
-                    <tr key={line.id} className="border-b border-white/[0.04] last:border-0">
-                      <td className="px-3 py-2 text-zinc-400">{line.description}</td>
+                    <tr key={line.id} className="border-b border-border last:border-0">
+                      <td className="px-3 py-2 text-muted-foreground">{line.description}</td>
                       <td
                         className={cn(
                           'tabular px-3 py-2 text-right font-medium',
-                          line.amountMinor < 0 ? 'text-emerald-300' : 'text-zinc-200',
+                          line.amountMinor < 0 ? 'text-success' : 'text-foreground',
                         )}
                       >
                         {money(line.amountMinor, done.folio.currency)}
                       </td>
                     </tr>
                   ))}
-                  <tr className="bg-white/[0.02]">
-                    <td className="px-3 py-2 font-semibold text-zinc-300">Folio balance</td>
-                    <td className="tabular px-3 py-2 text-right font-bold text-zinc-100">
+                  <tr className="bg-foreground/[0.02]">
+                    <td className="px-3 py-2 font-semibold text-foreground/80">Folio balance</td>
+                    <td className="tabular px-3 py-2 text-right font-bold text-foreground">
                       {money(done.folio.balanceMinor, done.folio.currency)}
                     </td>
                   </tr>
@@ -325,7 +320,7 @@ export function CheckInModal({ hotelId, reservationId, onClose }: CheckInModalPr
             <button
               type="button"
               onClick={onClose}
-              className="self-end rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-emerald-950 transition hover:bg-emerald-400"
+              className="self-end rounded-lg bg-success px-4 py-2 text-xs font-semibold text-success-foreground transition hover:bg-success"
             >
               Done
             </button>
@@ -335,16 +330,13 @@ export function CheckInModal({ hotelId, reservationId, onClose }: CheckInModalPr
           <>
             <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
               {hard.length > 0 ? (
-                <ul className="flex flex-col gap-1.5 rounded-xl border border-rose-500/25 bg-rose-500/[0.07] px-3 py-2.5">
+                <ul className="flex flex-col gap-1.5 rounded-xl border border-destructive/25 bg-destructive/[0.07] px-3 py-2.5">
                   {hard.map((blocker) => (
                     <li
                       key={blocker}
-                      className="flex items-start gap-2 text-[11px] text-rose-200"
+                      className="flex items-start gap-2 text-[11px] text-destructive"
                     >
-                      <AlertTriangle
-                        className="mt-px size-3.5 shrink-0"
-                        aria-hidden="true"
-                      />
+                      <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden="true" />
                       {CHECK_IN_BLOCKER_MESSAGES[blocker]}
                     </li>
                   ))}
@@ -355,12 +347,12 @@ export function CheckInModal({ hotelId, reservationId, onClose }: CheckInModalPr
               <section className="flex flex-col gap-1.5">
                 <label
                   htmlFor="checkin-room"
-                  className="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase"
+                  className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase"
                 >
                   Room
                 </label>
                 <div className="flex items-center gap-2">
-                  <BedDouble className="size-4 shrink-0 text-zinc-500" aria-hidden="true" />
+                  <BedDouble className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                   <select
                     id="checkin-room"
                     value={roomId ?? ''}
@@ -370,32 +362,32 @@ export function CheckInModal({ hotelId, reservationId, onClose }: CheckInModalPr
                       // of the previous room's state must not carry over.
                       setAcknowledgeDirty(false);
                     }}
-                    className="h-10 min-w-0 flex-1 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 text-xs text-zinc-200 outline-none focus:border-blue-500/50"
+                    className="h-10 min-w-0 flex-1 rounded-lg border border-border bg-foreground/[0.03] px-3 text-xs text-foreground outline-none focus:border-primary/50"
                   >
-                    <option value="" className="bg-zinc-900">
+                    <option value="" className="bg-card">
                       No room selected
                     </option>
                     {preflight.availableRooms.map((room) => (
-                      <option key={room.id} value={room.id} className="bg-zinc-900">
+                      <option key={room.id} value={room.id} className="bg-card">
                         {room.number} ·{' '}
                         {ROOM_STATE_LABEL[room.housekeepingStatus] ?? room.housekeepingStatus}
                       </option>
                     ))}
                   </select>
                 </div>
-                <p className="text-[10px] text-zinc-600">
-                  {preflight.roomTypeName} · dirty rooms are listed, because at 11am most
-                  of the house is.
+                <p className="text-[10px] text-muted-foreground/80">
+                  {preflight.roomTypeName} · dirty rooms are listed, because at 11am most of the
+                  house is.
                 </p>
               </section>
 
               {/* ------------------------------------------------- id ---- */}
               <section className="flex flex-col gap-1.5">
-                <span className="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+                <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                   Government photo ID
                 </span>
                 {preflight.hasGovtId ? (
-                  <p className="rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-xs text-zinc-400">
+                  <p className="rounded-lg border border-border bg-foreground/[0.02] px-3 py-2 text-xs text-muted-foreground">
                     On file: {preflight.govtIdType ?? 'ID'} {preflight.govtIdMasked ?? ''}
                   </p>
                 ) : null}
@@ -406,10 +398,10 @@ export function CheckInModal({ hotelId, reservationId, onClose }: CheckInModalPr
                     onChange={(event) => {
                       setIdType(event.target.value as GovtIdType);
                     }}
-                    className="h-10 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2 text-xs text-zinc-200 outline-none focus:border-blue-500/50"
+                    className="h-10 rounded-lg border border-border bg-foreground/[0.03] px-2 text-xs text-foreground outline-none focus:border-primary/50"
                   >
                     {govtIdTypeSchema.options.map((type) => (
-                      <option key={type} value={type} className="bg-zinc-900">
+                      <option key={type} value={type} className="bg-card">
                         {GOVT_ID_TYPE_LABELS[type]}
                       </option>
                     ))}
@@ -420,10 +412,8 @@ export function CheckInModal({ hotelId, reservationId, onClose }: CheckInModalPr
                     onChange={(event) => {
                       setIdNumber(event.target.value);
                     }}
-                    placeholder={
-                      preflight.hasGovtId ? 'Replace the ID on file' : 'ID number'
-                    }
-                    className="h-10 min-w-0 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 text-xs text-zinc-200 outline-none placeholder:text-zinc-600 focus:border-blue-500/50"
+                    placeholder={preflight.hasGovtId ? 'Replace the ID on file' : 'ID number'}
+                    className="h-10 min-w-0 rounded-lg border border-border bg-foreground/[0.03] px-3 text-xs text-foreground outline-none placeholder:text-muted-foreground/80 focus:border-primary/50"
                   />
                 </div>
               </section>
@@ -433,7 +423,7 @@ export function CheckInModal({ hotelId, reservationId, onClose }: CheckInModalPr
                 <div className="flex flex-col gap-1.5">
                   <label
                     htmlFor="checkin-keys"
-                    className="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase"
+                    className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase"
                   >
                     Key cards
                   </label>
@@ -446,18 +436,18 @@ export function CheckInModal({ hotelId, reservationId, onClose }: CheckInModalPr
                     onChange={(event) => {
                       setKeyCards(Math.max(0, Math.min(10, Number(event.target.value))));
                     }}
-                    className="tabular h-10 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 text-xs text-zinc-200 outline-none focus:border-blue-500/50"
+                    className="tabular h-10 rounded-lg border border-border bg-foreground/[0.03] px-3 text-xs text-foreground outline-none focus:border-primary/50"
                   />
                 </div>
                 <div className="flex flex-col justify-end">
-                  <label className="flex cursor-pointer items-center gap-2 pb-2.5 text-xs text-zinc-300">
+                  <label className="flex cursor-pointer items-center gap-2 pb-2.5 text-xs text-foreground/80">
                     <input
                       type="checkbox"
                       checked={registrationSigned}
                       onChange={(event) => {
                         setRegistrationSigned(event.target.checked);
                       }}
-                      className="size-3.5 rounded border-white/20 bg-white/[0.04] accent-emerald-500"
+                      className="size-3.5 rounded border-foreground/20 bg-foreground/[0.04] accent-success"
                     />
                     Registration card signed
                   </label>
@@ -465,23 +455,23 @@ export function CheckInModal({ hotelId, reservationId, onClose }: CheckInModalPr
               </section>
 
               {/* ------------------------------------------- balance ----- */}
-              <section className="flex items-baseline justify-between rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5">
-                <span className="text-[11px] text-zinc-500">Outstanding on this stay</span>
-                <span className="tabular text-sm font-semibold text-zinc-100">
+              <section className="flex items-baseline justify-between rounded-xl border border-border bg-foreground/[0.02] px-3 py-2.5">
+                <span className="text-[11px] text-muted-foreground">Outstanding on this stay</span>
+                <span className="tabular text-sm font-semibold text-foreground">
                   {money(preflight.balanceAmountMinor, preflight.currency)}
                 </span>
               </section>
 
               {/* ------------------------------------------- payment ----- */}
               <section className="flex flex-col gap-2">
-                <label className="flex cursor-pointer items-center gap-2 text-xs text-zinc-300">
+                <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground/80">
                   <input
                     type="checkbox"
                     checked={collectPayment}
                     onChange={(event) => {
                       setCollectPayment(event.target.checked);
                     }}
-                    className="size-3.5 rounded border-white/20 bg-white/[0.04] accent-emerald-500"
+                    className="size-3.5 rounded border-foreground/20 bg-foreground/[0.04] accent-success"
                   />
                   Take a payment now
                 </label>
@@ -495,10 +485,10 @@ export function CheckInModal({ hotelId, reservationId, onClose }: CheckInModalPr
                         onChange={(event) => {
                           setPaymentMethod(event.target.value as PaymentMethod);
                         }}
-                        className="h-10 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2 text-xs text-zinc-200 outline-none focus:border-blue-500/50"
+                        className="h-10 rounded-lg border border-border bg-foreground/[0.03] px-2 text-xs text-foreground outline-none focus:border-primary/50"
                       >
                         {paymentMethodSchema.options.map((method) => (
-                          <option key={method} value={method} className="bg-zinc-900">
+                          <option key={method} value={method} className="bg-card">
                             {PAYMENT_METHOD_LABELS[method]}
                           </option>
                         ))}
@@ -511,7 +501,7 @@ export function CheckInModal({ hotelId, reservationId, onClose }: CheckInModalPr
                           setPaymentAmount(event.target.value);
                         }}
                         placeholder={`Amount in ${preflight.currency}`}
-                        className="tabular h-10 min-w-0 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 text-xs text-zinc-200 outline-none placeholder:text-zinc-600 focus:border-blue-500/50"
+                        className="tabular h-10 min-w-0 rounded-lg border border-border bg-foreground/[0.03] px-3 text-xs text-foreground outline-none placeholder:text-muted-foreground/80 focus:border-primary/50"
                       />
                     </div>
                     <input
@@ -521,7 +511,7 @@ export function CheckInModal({ hotelId, reservationId, onClose }: CheckInModalPr
                         setPaymentRemark(event.target.value);
                       }}
                       placeholder="Reference or remark (optional)"
-                      className="h-9 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 text-xs text-zinc-200 outline-none placeholder:text-zinc-600 focus:border-blue-500/50"
+                      className="h-9 rounded-lg border border-border bg-foreground/[0.03] px-3 text-xs text-foreground outline-none placeholder:text-muted-foreground/80 focus:border-primary/50"
                     />
                   </div>
                 ) : null}
@@ -529,18 +519,18 @@ export function CheckInModal({ hotelId, reservationId, onClose }: CheckInModalPr
 
               {/* ------------------------------------- acknowledgement --- */}
               {overridable.length > 0 ? (
-                <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] px-3 py-2.5">
+                <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-warning/25 bg-warning/[0.07] px-3 py-2.5">
                   <input
                     type="checkbox"
                     checked={acknowledgeDirty}
                     onChange={(event) => {
                       setAcknowledgeDirty(event.target.checked);
                     }}
-                    className="mt-0.5 size-3.5 rounded border-amber-400/40 bg-white/[0.04] accent-amber-500"
+                    className="mt-0.5 size-3.5 rounded border-warning/40 bg-foreground/[0.04] accent-warning"
                   />
-                  <span className="text-[11px] text-amber-100">
+                  <span className="text-[11px] text-warning">
                     {overridable.map((blocker) => CHECK_IN_BLOCKER_MESSAGES[blocker]).join(' ')}{' '}
-                    <span className="text-amber-200/70">
+                    <span className="text-warning/70">
                       This override is recorded against your name on the audit log.
                     </span>
                   </span>
@@ -548,14 +538,14 @@ export function CheckInModal({ hotelId, reservationId, onClose }: CheckInModalPr
               ) : null}
 
               {error !== null ? (
-                <p className="rounded-lg border border-rose-500/25 bg-rose-500/[0.07] px-3 py-2 text-[11px] text-rose-200">
+                <p className="rounded-lg border border-destructive/25 bg-destructive/[0.07] px-3 py-2 text-[11px] text-destructive">
                   {error}
                 </p>
               ) : null}
             </div>
 
-            <footer className="flex items-center justify-between gap-3 border-t border-white/[0.06] px-5 py-3.5">
-              <p className="text-[10px] text-zinc-600">
+            <footer className="flex items-center justify-between gap-3 border-t border-border px-5 py-3.5">
+              <p className="text-[10px] text-muted-foreground/80">
                 Opens a folio and posts night one with its tax.
               </p>
               <div className="flex items-center gap-2">
@@ -563,7 +553,7 @@ export function CheckInModal({ hotelId, reservationId, onClose }: CheckInModalPr
                   type="button"
                   onClick={onClose}
                   disabled={submitting}
-                  className="rounded-lg border border-white/[0.08] px-3 py-2 text-xs text-zinc-300 transition hover:bg-white/[0.04] disabled:opacity-50"
+                  className="rounded-lg border border-border px-3 py-2 text-xs text-foreground/80 transition hover:bg-foreground/[0.04] disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -573,7 +563,7 @@ export function CheckInModal({ hotelId, reservationId, onClose }: CheckInModalPr
                     void submit();
                   }}
                   disabled={!canSubmit}
-                  className="flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-emerald-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex items-center gap-2 rounded-lg bg-success px-4 py-2 text-xs font-semibold text-success-foreground transition hover:bg-success disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {submitting ? (
                     <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />

@@ -27,11 +27,11 @@ const PMS_URL = (process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3001').r
 function BrandMark() {
   return (
     <Link href="/" className="flex items-center gap-2.5" aria-label="EaseIt home">
-      <span className="relative grid size-8 place-items-center rounded-lg bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-600">
-        <Hexagon className="size-4 text-white" strokeWidth={2.5} aria-hidden="true" />
+      <span className="relative grid size-8 place-items-center rounded-lg bg-primary">
+        <Hexagon className="size-4 text-primary-foreground" strokeWidth={2.5} aria-hidden="true" />
       </span>
-      <span className="text-[15px] font-semibold tracking-tight text-white">EaseIt</span>
-      <span className="hidden rounded-full border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 text-[10px] font-medium text-zinc-400 sm:inline">
+      <span className="text-[15px] font-semibold tracking-tight text-foreground">EaseIt</span>
+      <span className="hidden rounded-full border border-border bg-foreground/[0.03] px-2 py-0.5 text-[10px] font-medium text-muted-foreground sm:inline">
         Hotel OS
       </span>
     </Link>
@@ -42,7 +42,7 @@ export function SiteHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/[0.08] bg-black/60 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-border bg-background/60 backdrop-blur-xl">
       <nav
         className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8"
         aria-label="Primary"
@@ -55,7 +55,7 @@ export function SiteHeader() {
             <li key={link.label}>
               <a
                 href={link.href}
-                className="rounded-full px-3 py-2 text-sm text-zinc-400 transition-colors hover:bg-white/[0.04] hover:text-white"
+                className="rounded-full px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground"
               >
                 {link.label}
               </a>
@@ -66,7 +66,7 @@ export function SiteHeader() {
         <div className="hidden items-center gap-2 md:flex">
           <a
             href={`${PMS_URL}/login`}
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm text-zinc-300 transition-colors hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm text-foreground/80 transition-colors hover:text-foreground"
           >
             PMS Login
             <ArrowUpRight className="size-3.5" aria-hidden="true" />
@@ -79,7 +79,7 @@ export function SiteHeader() {
         <button
           type="button"
           onClick={() => setMobileOpen((open) => !open)}
-          className="grid size-9 place-items-center rounded-lg border border-white/[0.08] bg-white/[0.02] text-zinc-300 md:hidden"
+          className="grid size-9 place-items-center rounded-lg border border-border bg-foreground/[0.02] text-foreground/80 md:hidden"
           aria-expanded={mobileOpen}
           aria-controls="mobile-nav"
           aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
@@ -95,7 +95,7 @@ export function SiteHeader() {
       <div
         id="mobile-nav"
         className={cn(
-          'overflow-hidden border-t border-white/[0.08] bg-black/80 backdrop-blur-xl md:hidden',
+          'overflow-hidden border-t border-border bg-background/80 backdrop-blur-xl md:hidden',
           mobileOpen ? 'max-h-96' : 'max-h-0 border-t-0',
           'transition-[max-height] duration-300 ease-out',
         )}
@@ -106,16 +106,16 @@ export function SiteHeader() {
               <a
                 href={link.href}
                 onClick={() => setMobileOpen(false)}
-                className="block rounded-lg px-3 py-2.5 text-sm text-zinc-300 hover:bg-white/[0.04] hover:text-white"
+                className="block rounded-lg px-3 py-2.5 text-sm text-foreground/80 hover:bg-foreground/[0.04] hover:text-foreground"
               >
                 {link.label}
               </a>
             </li>
           ))}
-          <li className="mt-2 flex flex-col gap-2 border-t border-white/[0.08] pt-4">
+          <li className="mt-2 flex flex-col gap-2 border-t border-border pt-4">
             <a
               href={`${PMS_URL}/login`}
-              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-sm text-zinc-300 hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-sm text-foreground/80 hover:text-foreground"
             >
               PMS Login
               <ArrowUpRight className="size-3.5" aria-hidden="true" />

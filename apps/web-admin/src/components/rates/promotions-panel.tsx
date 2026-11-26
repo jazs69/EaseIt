@@ -323,7 +323,7 @@ export function PromotionsPanel({ hotelId, plans, currency, canManage }: Props) 
 
         {notice !== null ? (
           <p
-            className="rounded-md border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-400"
+            className="rounded-md border border-success/40 bg-success/5 px-3 py-2 text-xs text-success dark:text-success"
             role="status"
           >
             {notice}
@@ -1362,7 +1362,7 @@ function PreviewResult({ preview, currency }: { preview: PromotionPreview; curre
                 <td className="py-1.5 pr-3 text-right tabular-nums">
                   {formatMoney(night.occupancyAdjustedMinor, currency)}
                 </td>
-                <td className="py-1.5 pr-3 text-right text-emerald-700 tabular-nums dark:text-emerald-400">
+                <td className="py-1.5 pr-3 text-right text-success tabular-nums dark:text-success">
                   {night.discountMinor === 0
                     ? '—'
                     : `−${formatMoney(night.discountMinor, currency)}`}
@@ -1385,7 +1385,7 @@ function PreviewResult({ preview, currency }: { preview: PromotionPreview; curre
               <td className="py-2 pr-3 text-right tabular-nums">
                 {formatMoney(preview.occupancyAdjustedTotalMinor, currency)}
               </td>
-              <td className="py-2 pr-3 text-right text-emerald-700 tabular-nums dark:text-emerald-400">
+              <td className="py-2 pr-3 text-right text-success tabular-nums dark:text-success">
                 {preview.discountTotalMinor === 0
                   ? '—'
                   : `−${formatMoney(preview.discountTotalMinor, currency)}`}

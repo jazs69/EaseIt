@@ -148,10 +148,10 @@ export function EditableFolioCell({
           onBlur={() => {
             void commit();
           }}
-          className="tabular w-28 rounded border border-blue-500 bg-zinc-900 px-2 py-1 text-right text-xs text-white focus:outline-none disabled:opacity-60"
+          className="tabular w-28 rounded border border-primary bg-card px-2 py-1 text-right text-xs text-foreground focus:outline-none disabled:opacity-60"
         />
         {error !== null ? (
-          <span className="mt-0.5 block text-[9px] text-rose-300">{error}</span>
+          <span className="mt-0.5 block text-[9px] text-destructive">{error}</span>
         ) : null}
       </td>
     );
@@ -162,7 +162,7 @@ export function EditableFolioCell({
       className={cn(
         'tabular px-3 py-2 text-right',
         field === 'gross' ? 'font-semibold' : 'font-normal',
-        direction === 'CREDIT' ? 'text-emerald-400' : 'text-zinc-100',
+        direction === 'CREDIT' ? 'text-success' : 'text-foreground',
       )}
     >
       {editable ? (
@@ -175,8 +175,8 @@ export function EditableFolioCell({
           }}
           title={title ?? `Click to correct the ${field} amount`}
           className={cn(
-            'tabular cursor-pointer underline decoration-dashed decoration-zinc-500 underline-offset-4 transition-colors',
-            'hover:text-blue-300 hover:decoration-blue-400',
+            'tabular cursor-pointer underline decoration-muted-foreground decoration-dashed underline-offset-4 transition-colors',
+            'hover:text-primary hover:decoration-primary',
           )}
         >
           {format(valueMinor)}

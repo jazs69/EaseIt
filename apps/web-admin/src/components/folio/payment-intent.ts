@@ -890,11 +890,7 @@ export function reducePaymentIntent(
             hotelId: current.hotelId,
             bookingCode: current.bookingCode,
             generation: current.generation + 1,
-            fromSlot: slotForGeneration(
-              current.hotelId,
-              current.bookingCode,
-              current.generation,
-            ),
+            fromSlot: slotForGeneration(current.hotelId, current.bookingCode, current.generation),
             acknowledgedAt: action.now,
             ledgerOpenedAt: current.ledgerOpenedAt,
           },
@@ -1055,8 +1051,7 @@ export function reducePaymentIntent(
     /* ------------------------------------------------------------------ */
     case 'REHYDRATE': {
       const verdict =
-        action.classification ??
-        classifyStored(action.stored, action.hotelId, action.bookingCode);
+        action.classification ?? classifyStored(action.stored, action.hotelId, action.bookingCode);
 
       /**
        * An unreadable live slot quarantines the booking. Unconditionally.

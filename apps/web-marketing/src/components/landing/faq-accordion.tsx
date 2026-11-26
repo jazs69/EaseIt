@@ -51,7 +51,7 @@ function AccordionRow({ item, isOpen, onToggle, index }: AccordionRowProps) {
   const buttonId = `faq-button-${String(index)}`;
 
   return (
-    <div className="border-b border-white/[0.08]">
+    <div className="border-b border-border">
       <h3>
         <button
           type="button"
@@ -59,20 +59,20 @@ function AccordionRow({ item, isOpen, onToggle, index }: AccordionRowProps) {
           onClick={onToggle}
           aria-expanded={isOpen}
           aria-controls={panelId}
-          className="flex w-full items-center justify-between gap-4 py-5 text-left transition-colors hover:text-white"
+          className="flex w-full items-center justify-between gap-4 py-5 text-left transition-colors hover:text-foreground"
         >
           <span
             className={cn(
               'text-[15px] font-medium transition-colors',
-              isOpen ? 'text-white' : 'text-zinc-300',
+              isOpen ? 'text-foreground' : 'text-foreground/80',
             )}
           >
             {item.question}
           </span>
           <ChevronDown
             className={cn(
-              'size-4 shrink-0 text-zinc-500 transition-transform duration-300',
-              isOpen && 'rotate-180 text-blue-400',
+              'size-4 shrink-0 text-muted-foreground transition-transform duration-300',
+              isOpen && 'rotate-180 text-primary',
             )}
             aria-hidden="true"
           />
@@ -91,7 +91,7 @@ function AccordionRow({ item, isOpen, onToggle, index }: AccordionRowProps) {
         )}
       >
         <div className="overflow-hidden">
-          <p className="pb-5 text-sm leading-relaxed text-zinc-400">{item.answer}</p>
+          <p className="pb-5 text-sm leading-relaxed text-muted-foreground">{item.answer}</p>
         </div>
       </div>
     </div>
@@ -105,26 +105,24 @@ export function FaqAccordion() {
     <section id="docs" className="relative px-4 py-20 sm:px-6 lg:px-8">
       <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
         <div className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
-          <span className="text-xs font-semibold tracking-[0.2em] text-blue-400 uppercase">
-            FAQ
-          </span>
-          <h2 className="text-3xl font-semibold tracking-tight text-balance text-white sm:text-4xl">
+          <span className="text-xs font-semibold tracking-[0.2em] text-primary uppercase">FAQ</span>
+          <h2 className="text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl">
             Questions, <GradientText>answered</GradientText>
           </h2>
-          <p className="max-w-sm text-sm leading-relaxed text-zinc-400">
+          <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
             Still unsure about something? Talk to the team that runs the migrations — not a
             reseller.
           </p>
           <a
             href="#get-started"
-            className="mt-2 inline-flex w-fit items-center gap-1.5 text-sm font-medium text-blue-400 transition-colors hover:text-blue-300"
+            className="mt-2 inline-flex w-fit items-center gap-1.5 text-sm font-medium text-primary transition-colors hover:text-primary"
           >
             Book a technical call
             <ChevronDown className="size-3.5 -rotate-90" aria-hidden="true" />
           </a>
         </div>
 
-        <div className="border-t border-white/[0.08]">
+        <div className="border-t border-border">
           {ITEMS.map((item, index) => (
             <AccordionRow
               key={item.question}

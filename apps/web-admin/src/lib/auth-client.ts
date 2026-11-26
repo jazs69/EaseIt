@@ -33,8 +33,13 @@ import { apiFetch, ApiRequestError } from './api';
 /* -------------------------------------------------------------------------- */
 
 /** AU-08: email a reset link. Answers the same for every address. */
-export function requestPasswordReset(request: ForgotPasswordRequest): Promise<ForgotPasswordResult> {
-  return apiFetch('/auth/password/forgot', forgotPasswordResultSchema, { method: 'POST', body: request });
+export function requestPasswordReset(
+  request: ForgotPasswordRequest,
+): Promise<ForgotPasswordResult> {
+  return apiFetch('/auth/password/forgot', forgotPasswordResultSchema, {
+    method: 'POST',
+    body: request,
+  });
 }
 
 /** AU-08 / AU-14: set a password with an emailed link (reset, or a first password from an invitation). */
@@ -42,10 +47,14 @@ export function setPasswordWithToken(
   kind: 'reset' | 'invitation',
   request: SetPasswordWithTokenRequest,
 ): Promise<SetPasswordResult> {
-  return apiFetch(kind === 'reset' ? '/auth/password/reset' : '/auth/invitations/accept', setPasswordResultSchema, {
-    method: 'POST',
-    body: request,
-  });
+  return apiFetch(
+    kind === 'reset' ? '/auth/password/reset' : '/auth/invitations/accept',
+    setPasswordResultSchema,
+    {
+      method: 'POST',
+      body: request,
+    },
+  );
 }
 
 export function requestSignIn(credentials: LoginRequest): Promise<LoginResult> {
@@ -55,10 +64,7 @@ export function requestSignIn(credentials: LoginRequest): Promise<LoginResult> {
   });
 }
 
-export function verifyCode(
-  challengeId: string,
-  code: string,
-): Promise<AuthenticatedResponse> {
+export function verifyCode(challengeId: string, code: string): Promise<AuthenticatedResponse> {
   return apiFetch('/auth/verify-otp', authenticatedResponseSchema, {
     method: 'POST',
     body: { challengeId, code },

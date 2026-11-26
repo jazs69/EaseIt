@@ -26,7 +26,7 @@ const EMPTY: AuditLogFilters = {
 };
 
 const FIELD =
-  'rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-xs text-zinc-200 focus:border-white/20 focus:outline-none';
+  'rounded-lg border border-border bg-foreground/[0.03] px-2.5 py-1.5 text-xs text-foreground focus:border-foreground/20 focus:outline-none';
 
 function humanise(key: string): string {
   return key.toLowerCase().replace(/[_.:-]+/g, ' ');
@@ -138,13 +138,13 @@ export function AuditLogViewer({
   return (
     <div className="flex flex-col gap-4">
       <form
-        className="grid grid-cols-1 gap-2 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid grid-cols-1 gap-2 rounded-xl border border-border bg-foreground/[0.02] p-3 sm:grid-cols-2 lg:grid-cols-4"
         onSubmit={(event) => {
           event.preventDefault();
           void search(draft);
         }}
       >
-        <label className="flex flex-col gap-1 text-[11px] text-zinc-400">
+        <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
           Who
           <select
             className={FIELD}
@@ -160,7 +160,7 @@ export function AuditLogViewer({
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-[11px] text-zinc-400">
+        <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
           What changed
           <select
             className={FIELD}
@@ -175,7 +175,7 @@ export function AuditLogViewer({
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-[11px] text-zinc-400">
+        <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
           Event
           <select
             className={FIELD}
@@ -190,7 +190,7 @@ export function AuditLogViewer({
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-[11px] text-zinc-400">
+        <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
           Record id
           <input
             className={FIELD}
@@ -199,7 +199,7 @@ export function AuditLogViewer({
             onChange={(e) => set('entityId')(e.target.value)}
           />
         </label>
-        <label className="flex flex-col gap-1 text-[11px] text-zinc-400">
+        <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
           From (hotel date)
           <input
             type="date"
@@ -208,7 +208,7 @@ export function AuditLogViewer({
             onChange={(e) => set('from')(e.target.value)}
           />
         </label>
-        <label className="flex flex-col gap-1 text-[11px] text-zinc-400">
+        <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
           To (hotel date)
           <input
             type="date"
@@ -221,7 +221,7 @@ export function AuditLogViewer({
           <button
             type="submit"
             disabled={busy !== null}
-            className="flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-emerald-950 disabled:opacity-50"
+            className="flex items-center gap-1.5 rounded-lg bg-success px-3 py-1.5 text-xs font-semibold text-success-foreground disabled:opacity-50"
           >
             {busy === 'search' ? (
               <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
@@ -237,7 +237,7 @@ export function AuditLogViewer({
               setDraft(EMPTY);
               void search(EMPTY);
             }}
-            className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] px-3 py-1.5 text-xs text-zinc-300 disabled:opacity-50"
+            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs text-foreground/80 disabled:opacity-50"
           >
             <RotateCcw className="size-3.5" aria-hidden="true" />
             Clear
@@ -248,15 +248,15 @@ export function AuditLogViewer({
       {error !== null ? (
         <p
           role="alert"
-          className="rounded-lg border border-rose-500/25 bg-rose-500/[0.07] px-3 py-2 text-xs text-rose-200"
+          className="rounded-lg border border-destructive/25 bg-destructive/[0.07] px-3 py-2 text-xs text-destructive"
         >
           {error}
         </p>
       ) : null}
 
-      <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
+      <div className="overflow-x-auto rounded-xl border border-border">
         <table className="w-full min-w-[720px] text-left text-xs">
-          <thead className="bg-white/[0.03] text-[11px] tracking-wide text-zinc-500 uppercase">
+          <thead className="bg-foreground/[0.03] text-[11px] tracking-wide text-muted-foreground uppercase">
             <tr>
               <th className="w-6 px-3 py-2" />
               <th className="px-3 py-2">When</th>
@@ -272,10 +272,10 @@ export function AuditLogViewer({
               return (
                 <Fragment key={entry.id}>
                   <tr
-                    className="cursor-pointer border-t border-white/[0.06] text-zinc-300 hover:bg-white/[0.02]"
+                    className="cursor-pointer border-t border-border text-foreground/80 hover:bg-foreground/[0.02]"
                     onClick={() => toggle(entry.id)}
                   >
-                    <td className="px-3 py-2 text-zinc-500">
+                    <td className="px-3 py-2 text-muted-foreground">
                       <button
                         type="button"
                         aria-expanded={expanded}
@@ -292,26 +292,28 @@ export function AuditLogViewer({
                       {formatAt(entry.at, timeZone)}
                     </td>
                     <td className="px-3 py-2">
-                      {entry.actor?.name ?? <span className="text-zinc-500">System</span>}
+                      {entry.actor?.name ?? <span className="text-muted-foreground">System</span>}
                     </td>
-                    <td className="px-3 py-2 font-medium text-zinc-100">{humanise(entry.event)}</td>
+                    <td className="px-3 py-2 font-medium text-foreground">
+                      {humanise(entry.event)}
+                    </td>
                     <td className="px-3 py-2">
-                      <span className="text-zinc-400">{humanise(entry.entityType)}</span>{' '}
-                      <span className="font-mono text-[11px] text-zinc-500">
+                      <span className="text-muted-foreground">{humanise(entry.entityType)}</span>{' '}
+                      <span className="font-mono text-[11px] text-muted-foreground">
                         {entry.entityId.slice(0, 8)}
                       </span>
                     </td>
-                    <td className="px-3 py-2 text-zinc-400">{entry.reason ?? '—'}</td>
+                    <td className="px-3 py-2 text-muted-foreground">{entry.reason ?? '—'}</td>
                   </tr>
                   {expanded ? (
-                    <tr className="border-t border-white/[0.04] bg-white/[0.015]">
+                    <tr className="border-t border-border bg-foreground/[0.015]">
                       <td />
                       <td colSpan={5} className="px-3 py-3">
-                        <p className="mb-2 font-mono text-[11px] text-zinc-500">
+                        <p className="mb-2 font-mono text-[11px] text-muted-foreground">
                           {entry.entityType} {entry.entityId}
                         </p>
                         <table className="w-full text-[11px]">
-                          <thead className="text-zinc-500">
+                          <thead className="text-muted-foreground">
                             <tr>
                               <th className="w-1/4 py-1 pr-3 font-medium">Field</th>
                               <th className="w-[37.5%] py-1 pr-3 font-medium">Before</th>
@@ -324,14 +326,14 @@ export function AuditLogViewer({
                                 key={row.key}
                                 className={cn(
                                   'align-top',
-                                  row.changed ? 'text-zinc-100' : 'text-zinc-500',
+                                  row.changed ? 'text-foreground' : 'text-muted-foreground',
                                 )}
                               >
                                 <td className="py-1 pr-3 font-mono">{row.key}</td>
                                 <td
                                   className={cn(
                                     'py-1 pr-3 font-mono break-all',
-                                    row.changed && 'text-rose-300',
+                                    row.changed && 'text-destructive',
                                   )}
                                 >
                                   {render(row.before)}
@@ -339,7 +341,7 @@ export function AuditLogViewer({
                                 <td
                                   className={cn(
                                     'py-1 font-mono break-all',
-                                    row.changed && 'text-emerald-300',
+                                    row.changed && 'text-success',
                                   )}
                                 >
                                   {render(row.after)}
@@ -357,7 +359,7 @@ export function AuditLogViewer({
           </tbody>
         </table>
         {items.length === 0 ? (
-          <p className="px-3 py-6 text-center text-xs text-zinc-500">No entries match.</p>
+          <p className="px-3 py-6 text-center text-xs text-muted-foreground">No entries match.</p>
         ) : null}
       </div>
 
@@ -368,7 +370,7 @@ export function AuditLogViewer({
           onClick={() => {
             void loadMore();
           }}
-          className="flex items-center justify-center gap-1.5 self-center rounded-lg border border-white/[0.08] px-4 py-1.5 text-xs text-zinc-300 disabled:opacity-50"
+          className="flex items-center justify-center gap-1.5 self-center rounded-lg border border-border px-4 py-1.5 text-xs text-foreground/80 disabled:opacity-50"
         >
           {busy === 'more' ? (
             <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
@@ -376,7 +378,7 @@ export function AuditLogViewer({
           Load older entries
         </button>
       ) : items.length > 0 ? (
-        <p className="text-center text-[11px] text-zinc-600">End of the log.</p>
+        <p className="text-center text-[11px] text-muted-foreground/80">End of the log.</p>
       ) : null}
     </div>
   );

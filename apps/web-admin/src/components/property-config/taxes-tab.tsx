@@ -29,15 +29,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import type { FeeAndSurcharge, PropertySetup, TaxSlab } from '@repo/types';
 
 import { formatMoney } from '@/lib/money';
-import {
-  Field,
-  NotWiredNotice,
-  SaveBar,
-  Section,
-  Select,
-  TextInput,
-  Toggle,
-} from './fields';
+import { Field, NotWiredNotice, SaveBar, Section, Select, TextInput, Toggle } from './fields';
 import type { PropertySettingsState } from './use-property-settings';
 
 /** A slab being edited: every number is a string while it is being typed. */
@@ -60,9 +52,7 @@ const FEE_TYPES = [
 export function TaxesTab({ state }: { state: PropertySettingsState }) {
   const { setup, saving, savedTab, saveTaxSlabs, saveFees } = state;
 
-  const [draft, setDraft] = useState<{ from: PropertySetup; value: SlabDraft[] } | null>(
-    null,
-  );
+  const [draft, setDraft] = useState<{ from: PropertySetup; value: SlabDraft[] } | null>(null);
   const slabs = draft !== null && draft.from === setup ? draft.value : toDrafts(setup.taxSlabs);
   const [reason, setReason] = useState('');
 
@@ -103,9 +93,9 @@ export function TaxesTab({ state }: { state: PropertySettingsState }) {
         }
       >
         {tableProblems.length > 0 ? (
-          <ul className="mb-4 space-y-1 rounded-lg border border-rose-500/25 bg-rose-500/[0.06] px-3 py-2">
+          <ul className="mb-4 space-y-1 rounded-lg border border-destructive/25 bg-destructive/[0.06] px-3 py-2">
             {tableProblems.map((problem) => (
-              <li key={problem} className="text-xs leading-relaxed text-rose-200/90">
+              <li key={problem} className="text-xs leading-relaxed text-destructive/90">
                 {problem}
               </li>
             ))}
@@ -115,7 +105,7 @@ export function TaxesTab({ state }: { state: PropertySettingsState }) {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] border-collapse text-sm">
             <thead>
-              <tr className="border-b border-white/[0.08] text-left">
+              <tr className="border-b border-border text-left">
                 <Th>Band</Th>
                 <Th className="w-28">From (₹/night)</Th>
                 <Th className="w-28">To (₹/night)</Th>
@@ -129,11 +119,9 @@ export function TaxesTab({ state }: { state: PropertySettingsState }) {
               {slabs.map((slab, index) => {
                 const row = parsed[index];
                 const total =
-                  row?.slab === null || row?.slab === undefined
-                    ? null
-                    : row.slab.taxRatePercent;
+                  row?.slab === null || row?.slab === undefined ? null : row.slab.taxRatePercent;
                 return (
-                  <tr key={slab.key} className="border-b border-white/[0.04] align-top">
+                  <tr key={slab.key} className="border-b border-border align-top">
                     <Td>
                       <TextInput
                         value={slab.slabName}
@@ -186,7 +174,7 @@ export function TaxesTab({ state }: { state: PropertySettingsState }) {
                       />
                     </Td>
                     <Td>
-                      <span className="block px-1 py-2 text-sm font-semibold text-white tabular-nums">
+                      <span className="block px-1 py-2 text-sm font-semibold text-foreground tabular-nums">
                         {total === null ? '—' : `${String(total)}%`}
                       </span>
                     </Td>
@@ -202,7 +190,7 @@ export function TaxesTab({ state }: { state: PropertySettingsState }) {
                         onClick={() => {
                           setSlabs(slabs.filter((_, i) => i !== index));
                         }}
-                        className="rounded-md p-2 text-zinc-500 transition-colors hover:bg-rose-500/10 hover:text-rose-400 disabled:cursor-not-allowed disabled:opacity-30"
+                        className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:cursor-not-allowed disabled:opacity-30"
                       >
                         <Trash2 className="size-3.5" aria-hidden="true" />
                         <span className="sr-only">Remove band</span>
@@ -219,7 +207,7 @@ export function TaxesTab({ state }: { state: PropertySettingsState }) {
           <ul className="mt-3 space-y-1">
             {rowErrors.map((error, index) =>
               error === null ? null : (
-                <li key={slabs[index]?.key ?? index} className="text-xs text-rose-400">
+                <li key={slabs[index]?.key ?? index} className="text-xs text-destructive">
                   Row {String(index + 1)}: {error}
                 </li>
               ),
@@ -244,7 +232,7 @@ export function TaxesTab({ state }: { state: PropertySettingsState }) {
                 },
               ]);
             }}
-            className="flex items-center gap-1.5 rounded-lg border border-white/[0.1] px-3 py-2 text-xs font-medium text-zinc-300 transition-colors hover:border-white/20 hover:text-white disabled:opacity-40"
+            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground/80 transition-colors hover:border-foreground/20 hover:text-foreground disabled:opacity-40"
           >
             <Plus className="size-3.5" aria-hidden="true" />
             Add a band
@@ -264,10 +252,10 @@ export function TaxesTab({ state }: { state: PropertySettingsState }) {
           </div>
         </div>
 
-        <p className="mt-4 text-xs leading-relaxed text-zinc-500">
-          CGST and SGST are stored separately rather than halved at print time: that split
-          is right for an intra-state supply and wrong for an inter-state one, which is
-          IGST and is not split at all. Leave SGST at zero to configure an IGST band.
+        <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
+          CGST and SGST are stored separately rather than halved at print time: that split is right
+          for an intra-state supply and wrong for an inter-state one, which is IGST and is not split
+          at all. Leave SGST at zero to configure an IGST band.
         </p>
       </Section>
 
@@ -315,9 +303,7 @@ function FeesSection({
     reason: string | null,
   ) => void;
 }) {
-  const [draft, setDraft] = useState<{ from: PropertySetup; value: FeeDraft[] } | null>(
-    null,
-  );
+  const [draft, setDraft] = useState<{ from: PropertySetup; value: FeeDraft[] } | null>(null);
   const fees = draft !== null && draft.from === setup ? draft.value : toFeeDrafts(setup.fees);
   const dirty = JSON.stringify(fees) !== JSON.stringify(toFeeDrafts(setup.fees));
 
@@ -355,14 +341,13 @@ function FeesSection({
       }
     >
       <NotWiredNotice>
-        Recorded, not yet billed. No charge path reads these — the folio posts room
-        charges, their tax and whatever a clerk enters by hand. Setting them now means
-        the module that posts them finds the policy already configured; it does not make
-        them appear on a bill today.
+        Recorded, not yet billed. No charge path reads these — the folio posts room charges, their
+        tax and whatever a clerk enters by hand. Setting them now means the module that posts them
+        finds the policy already configured; it does not make them appear on a bill today.
       </NotWiredNotice>
 
       {fees.length === 0 ? (
-        <p className="mt-4 text-xs text-zinc-500">No fees configured.</p>
+        <p className="mt-4 text-xs text-muted-foreground">No fees configured.</p>
       ) : (
         <div className="mt-4 flex flex-col gap-3">
           {fees.map((fee, index) => {
@@ -370,7 +355,7 @@ function FeesSection({
             return (
               <div
                 key={fee.key}
-                className="grid gap-3 rounded-lg border border-white/[0.06] p-3 sm:grid-cols-2 lg:grid-cols-4"
+                className="grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-2 lg:grid-cols-4"
               >
                 <Field label="Name">
                   <TextInput
@@ -392,9 +377,7 @@ function FeesSection({
                       // which is what the CHECK constraint forbids.
                       patch(index, {
                         type,
-                        ...(type === 'PERCENTAGE'
-                          ? { amountMajor: '0' }
-                          : { ratePercent: '' }),
+                        ...(type === 'PERCENTAGE' ? { amountMajor: '0' } : { ratePercent: '' }),
                       });
                     }}
                   />
@@ -411,10 +394,7 @@ function FeesSection({
                     />
                   </Field>
                 ) : (
-                  <Field
-                    label={`Amount (${setup.currency})`}
-                    error={row?.error ?? undefined}
-                  >
+                  <Field label={`Amount (${setup.currency})`} error={row?.error ?? undefined}>
                     <TextInput
                       value={fee.amountMajor}
                       disabled={saving}
@@ -450,7 +430,7 @@ function FeesSection({
                     onClick={() => {
                       setFees(fees.filter((_, i) => i !== index));
                     }}
-                    className="flex items-center gap-1.5 text-xs font-medium text-zinc-500 transition-colors hover:text-rose-400"
+                    className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-destructive"
                   >
                     <Trash2 className="size-3.5" aria-hidden="true" />
                     Remove
@@ -479,7 +459,7 @@ function FeesSection({
             },
           ]);
         }}
-        className="mt-4 flex items-center gap-1.5 rounded-lg border border-white/[0.1] px-3 py-2 text-xs font-medium text-zinc-300 transition-colors hover:border-white/20 hover:text-white disabled:opacity-40"
+        className="mt-4 flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground/80 transition-colors hover:border-foreground/20 hover:text-foreground disabled:opacity-40"
       >
         <Plus className="size-3.5" aria-hidden="true" />
         Add a fee
@@ -581,12 +561,8 @@ function ratePercentOf(raw: string): number | null {
  * import from it; if a third consumer appears it moves to `packages/types`
  * beside the schema it validates.
  */
-function tableErrorsFor(
-  rows: readonly { slab: TaxSlab | null; error: string | null }[],
-): string[] {
-  const slabs = rows
-    .map((row) => row.slab)
-    .filter((slab): slab is TaxSlab => slab !== null);
+function tableErrorsFor(rows: readonly { slab: TaxSlab | null; error: string | null }[]): string[] {
+  const slabs = rows.map((row) => row.slab).filter((slab): slab is TaxSlab => slab !== null);
   if (slabs.length !== rows.length) return [];
 
   const problems: string[] = [];
@@ -698,7 +674,7 @@ function parseFee(draft: FeeDraft): {
 function Th({ children, className }: { children?: React.ReactNode; className?: string }) {
   return (
     <th
-      className={`px-1 pb-2 text-[11px] font-semibold tracking-wider text-zinc-400 uppercase ${className ?? ''}`}
+      className={`px-1 pb-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase ${className ?? ''}`}
     >
       {children}
     </th>

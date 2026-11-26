@@ -119,10 +119,7 @@ export function useFolioSummaryRows(
         isPosted: allPosted,
         group: 'ROOM_TARIFF',
         isCorrectable: allPosted,
-        originalGrossMinor: tariff.reduce(
-          (sum, entry) => sum + entry.originalGrossMinor,
-          0,
-        ),
+        originalGrossMinor: tariff.reduce((sum, entry) => sum + entry.originalGrossMinor, 0),
         correctionCount: tariff.reduce((sum, entry) => sum + entry.correctionCount, 0),
         refundableMinor: null,
         paymentMethod: null,

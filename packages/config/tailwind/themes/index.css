@@ -1,0 +1,12 @@
+/* Every colour theme. Adding one: drop <slug>.css here, import it below, and add
+ * an entry to THEMES in packages/ui/src/lib/themes.ts. See THEMING.md. */
+@import './claude.css';
+@import './discord.css';
+@import './supabase.css';
+@import './vercel.css';
+@import './mono.css';
+@import './notebook.css';
+@import './light-green.css';
+@import './zen.css';
+@import './astro-vista.css';
+@import './whatsapp.css';

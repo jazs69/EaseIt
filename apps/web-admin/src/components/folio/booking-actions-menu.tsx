@@ -91,7 +91,7 @@ export function BookingActionsMenu({
         align="start"
         label={
           <>
-            <BookOpen className="size-3.5 text-zinc-400" aria-hidden="true" />
+            <BookOpen className="size-3.5 text-muted-foreground" aria-hidden="true" />
             Booking actions
           </>
         }

@@ -87,7 +87,7 @@ export function AccountPopover({
         aria-label="Account"
         className={cn(
           'absolute right-0 z-50 mt-2 w-[19rem] rounded-2xl p-4',
-          'border border-white/10 bg-[#0f141f]/95 shadow-2xl backdrop-blur-xl',
+          'border border-border bg-card/95 shadow-2xl backdrop-blur-xl',
         )}
       >
         {/* Property identity */}
@@ -96,21 +96,24 @@ export function AccountPopover({
             propertyName={propertyName}
             logoUrl={logoUrl}
             size="lg"
-            className="rounded-xl border-0 bg-blue-500/15 text-blue-300"
+            className="rounded-xl border-0 bg-primary/15 text-primary"
           />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-white" title={propertyName}>
+            <p className="truncate text-sm font-semibold text-foreground" title={propertyName}>
               {propertyName}
             </p>
             {propertyCode === '' ? null : (
-              <p className="tabular mt-0.5 text-[11px] text-zinc-500">
+              <p className="tabular mt-0.5 text-[11px] text-muted-foreground">
                 Hotel ID: {propertyCode}
               </p>
             )}
             {propertyEmail === null || propertyEmail === '' ? null : (
               // `title` carries the full address, because a hotel's contact
               // mailbox is routinely longer than this column.
-              <p className="mt-0.5 truncate text-[11px] text-zinc-500" title={propertyEmail}>
+              <p
+                className="mt-0.5 truncate text-[11px] text-muted-foreground"
+                title={propertyEmail}
+              >
                 {propertyEmail}
               </p>
             )}
@@ -118,24 +121,24 @@ export function AccountPopover({
         </div>
 
         {/* Who is actually signed in. Distinct from the hotel above it. */}
-        <div className="mt-3 rounded-lg border border-white/[0.06] bg-white/[0.02] px-2.5 py-2">
-          <p className="text-[9px] font-semibold tracking-wider text-zinc-600 uppercase">
+        <div className="mt-3 rounded-lg border border-border bg-foreground/[0.02] px-2.5 py-2">
+          <p className="text-[9px] font-semibold tracking-wider text-muted-foreground/80 uppercase">
             Signed in as
           </p>
-          <p className="mt-0.5 truncate text-[11px] text-zinc-300" title={userEmail}>
+          <p className="mt-0.5 truncate text-[11px] text-foreground/80" title={userEmail}>
             {userName === '' ? userEmail : `${userName} · ${userEmail}`}
           </p>
         </div>
 
-        <div className="my-3 border-t border-white/[0.08]" />
+        <div className="my-3 border-t border-border" />
 
         {/* All hotels */}
         <Link
           href="/group-dashboard"
           onClick={onClose}
-          className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs text-zinc-200 transition-colors hover:bg-white/[0.06]"
+          className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs text-foreground transition-colors hover:bg-foreground/[0.06]"
         >
-          <Building2 className="size-4 shrink-0 text-zinc-400" aria-hidden="true" />
+          <Building2 className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           All hotels
         </Link>
 
@@ -146,7 +149,7 @@ export function AccountPopover({
           onClick={() => {
             void signOutNow();
           }}
-          className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs text-zinc-400 transition-colors hover:bg-rose-500/10 hover:text-rose-300 disabled:cursor-wait disabled:opacity-60"
+          className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:cursor-wait disabled:opacity-60"
         >
           {signingOut ? (
             <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" />
@@ -160,7 +163,7 @@ export function AccountPopover({
           <Link
             href={`/settings/property-config?hotelId=${encodeURIComponent(hotelId)}`}
             onClick={onClose}
-            className="mt-1 block px-2.5 text-[10px] text-zinc-600 transition-colors hover:text-zinc-400"
+            className="mt-1 block px-2.5 text-[10px] text-muted-foreground/80 transition-colors hover:text-muted-foreground"
           >
             Property settings
           </Link>

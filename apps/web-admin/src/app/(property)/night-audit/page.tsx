@@ -58,7 +58,8 @@ export default async function NightAuditPage({
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">Night audit</h1>
         <p className="text-sm text-muted-foreground">
-          Closes the business date: no-shows, room charges, settlement, the day&apos;s figures and the date roll.
+          Closes the business date: no-shows, room charges, settlement, the day&apos;s figures and
+          the date roll.
         </p>
       </header>
       <NightAuditScreen hotelId={hotelId} initial={overview} />

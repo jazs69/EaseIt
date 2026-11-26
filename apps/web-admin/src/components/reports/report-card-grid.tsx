@@ -39,21 +39,19 @@ export function ReportCardGrid({ hotelId }: ReportCardGridProps) {
             key={report.type}
             className={cn(
               'flex flex-col rounded-xl border p-5 transition-all',
-              'bg-[#0f141f]/70',
-              open
-                ? 'border-white/[0.08] hover:border-white/20'
-                : 'border-white/[0.05]',
+              'bg-card/70',
+              open ? 'border-border hover:border-foreground/20' : 'border-border',
             )}
           >
             <div className="flex-1">
               {report.isMostUsed ? (
-                <span className="mb-3 inline-block rounded-full border border-blue-500/20 bg-blue-500/10 px-2 py-0.5 text-[10px] font-medium text-blue-400">
+                <span className="mb-3 inline-block rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
                   Most used
                 </span>
               ) : null}
 
               {!open ? (
-                <span className="mb-3 inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/[0.12] px-2 py-0.5 text-[10px] font-medium text-amber-400">
+                <span className="mb-3 inline-flex items-center gap-1 rounded-full border border-warning/30 bg-warning/[0.12] px-2 py-0.5 text-[10px] font-medium text-warning">
                   <Lock className="size-2.5" aria-hidden="true" />
                   Not built yet
                 </span>
@@ -62,20 +60,20 @@ export function ReportCardGrid({ hotelId }: ReportCardGridProps) {
               <h2
                 className={cn(
                   'text-sm font-semibold',
-                  open ? 'text-white' : 'text-zinc-400',
+                  open ? 'text-foreground' : 'text-muted-foreground',
                 )}
               >
                 {report.title}
               </h2>
 
-              <p className="mt-1.5 text-xs leading-relaxed text-zinc-500">
+              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
                 {report.description}
               </p>
 
               {/* The reason, in the operator's language. Not an error — nothing
                   went wrong; the report is downstream of work not yet done. */}
               {!open && report.availability.blockedBy !== null ? (
-                <p className="mt-3 border-l-2 border-amber-500/30 pl-2.5 text-[11px] leading-relaxed text-amber-200/70">
+                <p className="mt-3 border-l-2 border-warning/30 pl-2.5 text-[11px] leading-relaxed text-warning/70">
                   {report.availability.blockedBy}
                 </p>
               ) : null}
@@ -85,7 +83,7 @@ export function ReportCardGrid({ hotelId }: ReportCardGridProps) {
               {open ? (
                 <Link
                   href={`/reports/${report.type}?${scoped}`}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-zinc-900 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-zinc-800"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 py-2 text-xs font-medium text-foreground transition hover:bg-muted"
                 >
                   <ArrowRight className="size-3.5" aria-hidden="true" />
                   Open report
@@ -95,7 +93,7 @@ export function ReportCardGrid({ hotelId }: ReportCardGridProps) {
                   type="button"
                   disabled
                   title={report.availability.blockedBy ?? 'Not available yet'}
-                  className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-white/[0.06] bg-zinc-900/50 px-3.5 py-2 text-xs font-medium text-zinc-600"
+                  className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-border bg-card/50 px-3.5 py-2 text-xs font-medium text-muted-foreground/80"
                 >
                   <Lock className="size-3.5" aria-hidden="true" />
                   Unavailable

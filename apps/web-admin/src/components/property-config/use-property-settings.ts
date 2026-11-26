@@ -60,10 +60,7 @@ export interface PropertySettingsState {
     amenities: ReplaceAmenities['amenities'],
     reason: string | null,
   ) => Promise<boolean>;
-  savePolicies: (
-    policies: ReplacePolicies['policies'],
-    reason: string | null,
-  ) => Promise<boolean>;
+  savePolicies: (policies: ReplacePolicies['policies'], reason: string | null) => Promise<boolean>;
   saveFees: (fees: ReplaceFees['fees'], reason: string | null) => Promise<boolean>;
   dismissError: () => void;
 }
@@ -72,9 +69,7 @@ export function usePropertySettings(
   hotelId: string,
   initial: PropertySetup,
 ): PropertySettingsState {
-  const [local, setLocal] = useState<{ from: PropertySetup; value: PropertySetup } | null>(
-    null,
-  );
+  const [local, setLocal] = useState<{ from: PropertySetup; value: PropertySetup } | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savedTab, setSavedTab] = useState<string | null>(null);
@@ -89,10 +84,7 @@ export function usePropertySettings(
    * disagreed with one field of it is how a form loses ten minutes of work.
    */
   const run = useCallback(
-    async (
-      request: () => Promise<PropertySetup>,
-      tabId: string | null,
-    ): Promise<boolean> => {
+    async (request: () => Promise<PropertySetup>, tabId: string | null): Promise<boolean> => {
       setSaving(true);
       setError(null);
 

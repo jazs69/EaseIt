@@ -33,9 +33,7 @@ export default async function GroupDashboardPage({
 }) {
   const params = await searchParams;
   const rawStatus = params['status'];
-  const initialStatus = parseStatusFilter(
-    Array.isArray(rawStatus) ? rawStatus[0] : rawStatus,
-  );
+  const initialStatus = parseStatusFilter(Array.isArray(rawStatus) ? rawStatus[0] : rawStatus);
 
   const group = await fetchMyGroup({
     status: 'ALL',
@@ -45,22 +43,22 @@ export default async function GroupDashboardPage({
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-10 sm:px-6 lg:px-8">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight text-white">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
           Welcome to your group dashboard
         </h1>
-        <p className="text-sm text-zinc-500">
+        <p className="text-sm text-muted-foreground">
           You have{' '}
-          <span className="tabular font-medium text-zinc-300">{group.totalUnfiltered}</span>{' '}
+          <span className="tabular font-medium text-foreground/80">{group.totalUnfiltered}</span>{' '}
           {group.totalUnfiltered === 1 ? 'property' : 'properties'}.
         </p>
       </header>
 
       {group.totalUnfiltered === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-amber-400/25 bg-amber-500/[0.04] px-6 py-16 text-center">
-          <p className="text-sm font-medium text-amber-200">
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-warning/25 bg-warning/[0.04] px-6 py-16 text-center">
+          <p className="text-sm font-medium text-warning">
             No properties are assigned to your account yet.
           </p>
-          <p className="max-w-md text-xs leading-relaxed text-amber-200/70">
+          <p className="max-w-md text-xs leading-relaxed text-warning/70">
             Access is granted per property. Ask an administrator to assign you a role, then reload
             this page.
           </p>

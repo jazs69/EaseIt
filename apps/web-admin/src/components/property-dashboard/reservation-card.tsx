@@ -18,13 +18,7 @@ import {
   type DashboardReservation,
   type ReservationSubStatus,
 } from '@repo/types';
-import {
-  BedDouble,
-  ChevronDown,
-  PersonStanding,
-  Phone,
-  Users,
-} from 'lucide-react';
+import { BedDouble, ChevronDown, PersonStanding, Phone, Users } from 'lucide-react';
 import { useState } from 'react';
 
 import { formatMoney } from '@/lib/money';
@@ -50,13 +44,13 @@ function formatStayPoint(isoDate: string, wallClock: string): string {
 }
 
 const STATUS_STYLE: Record<ReservationStatus, string> = {
-  CONFIRMED: 'border-sky-400/25 bg-sky-500/[0.12] text-sky-300',
-  CHECKED_IN: 'border-emerald-400/25 bg-emerald-500/[0.12] text-emerald-300',
-  CHECKED_OUT: 'border-zinc-400/20 bg-zinc-500/[0.12] text-zinc-300',
-  CANCELLED: 'border-rose-400/25 bg-rose-500/[0.12] text-rose-300',
-  NO_SHOW: 'border-zinc-500/25 bg-zinc-600/[0.15] text-zinc-400',
-  ON_HOLD: 'border-slate-400/25 bg-slate-500/[0.12] text-slate-300',
-  TENTATIVE: 'border-amber-400/25 bg-amber-500/[0.12] text-amber-300',
+  CONFIRMED: 'border-chart-2/25 bg-chart-2/[0.12] text-chart-2',
+  CHECKED_IN: 'border-success/25 bg-success/[0.12] text-success',
+  CHECKED_OUT: 'border-muted-foreground/20 bg-muted-foreground/[0.12] text-foreground/80',
+  CANCELLED: 'border-destructive/25 bg-destructive/[0.12] text-destructive',
+  NO_SHOW: 'border-muted-foreground/25 bg-muted-foreground/[0.15] text-muted-foreground',
+  ON_HOLD: 'border-muted-foreground/25 bg-muted-foreground/[0.12] text-foreground/80',
+  TENTATIVE: 'border-warning/25 bg-warning/[0.12] text-warning',
 };
 
 const STATUS_LABEL: Record<ReservationStatus, string> = {
@@ -70,10 +64,10 @@ const STATUS_LABEL: Record<ReservationStatus, string> = {
 };
 
 const SUB_STATUS_STYLE: Record<ReservationSubStatus, string> = {
-  PENDING_DEPARTURE: 'border-rose-400/30 bg-rose-500/[0.14] text-rose-300',
-  ARRIVING_TODAY: 'border-amber-400/30 bg-amber-500/[0.14] text-amber-300',
-  OVERSTAY: 'border-red-400/40 bg-red-500/[0.18] text-red-300',
-  OVERDUE_ARRIVAL: 'border-orange-400/30 bg-orange-500/[0.14] text-orange-300',
+  PENDING_DEPARTURE: 'border-destructive/30 bg-destructive/[0.14] text-destructive',
+  ARRIVING_TODAY: 'border-warning/30 bg-warning/[0.14] text-warning',
+  OVERSTAY: 'border-destructive/40 bg-destructive/[0.18] text-destructive',
+  OVERDUE_ARRIVAL: 'border-chart-3/30 bg-chart-3/[0.14] text-chart-3',
 };
 
 /* -------------------------------------------------------------------------- */
@@ -85,16 +79,16 @@ export function ReservationCard({ reservation }: { reservation: DashboardReserva
   const hasBalance = reservation.balanceAmountMinor > 0;
 
   return (
-    <li className="rounded-xl border border-white/[0.08] bg-white/[0.02] transition-colors hover:border-white/[0.14]">
+    <li className="rounded-xl border border-border bg-foreground/[0.02] transition-colors hover:border-foreground/[0.14]">
       <div className="flex flex-col gap-4 p-4 lg:flex-row lg:items-center lg:gap-5">
         {/* Room badge */}
         <div className="flex shrink-0 items-center gap-3">
-          <span className="grid size-11 shrink-0 place-items-center rounded-lg border border-white/[0.08] bg-white/[0.04]">
-            <BedDouble className="size-5 text-zinc-400" aria-hidden="true" />
+          <span className="grid size-11 shrink-0 place-items-center rounded-lg border border-border bg-foreground/[0.04]">
+            <BedDouble className="size-5 text-muted-foreground" aria-hidden="true" />
           </span>
-          <span className="tabular text-base font-bold tracking-tight text-white lg:w-16">
+          <span className="tabular text-base font-bold tracking-tight text-foreground lg:w-16">
             {reservation.roomNumber ?? (
-              <span className="text-xs font-medium text-zinc-500">Unassigned</span>
+              <span className="text-xs font-medium text-muted-foreground">Unassigned</span>
             )}
           </span>
         </div>
@@ -102,7 +96,7 @@ export function ReservationCard({ reservation }: { reservation: DashboardReserva
         {/* Guest */}
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="truncate text-sm font-semibold tracking-wide text-white uppercase">
+            <span className="truncate text-sm font-semibold tracking-wide text-foreground uppercase">
               {reservation.guestName}
             </span>
             {reservation.subStatus !== null ? (
@@ -118,41 +112,44 @@ export function ReservationCard({ reservation }: { reservation: DashboardReserva
           </div>
 
           {reservation.guestPhone !== null ? (
-            <span className="flex items-center gap-1.5 text-[11px] text-zinc-500">
+            <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
               <Phone className="size-3 shrink-0" aria-hidden="true" />
               {reservation.guestPhone}
             </span>
           ) : null}
 
-          <span className="tabular text-[11px] text-zinc-400">
+          <span className="tabular text-[11px] text-muted-foreground">
             {formatStayPoint(reservation.checkInDate, reservation.checkInTime)}
             {' — '}
             {formatStayPoint(reservation.checkOutDate, reservation.checkOutTime)}
           </span>
 
-          <span className="truncate font-mono text-[10px] text-zinc-600">
+          <span className="truncate font-mono text-[10px] text-muted-foreground/80">
             {reservation.bookingCode}
           </span>
         </div>
 
         {/* Category and board basis */}
         <div className="flex shrink-0 flex-col gap-1.5 lg:w-44">
-          <span className="flex items-center gap-1.5 text-xs text-zinc-300">
-            <PersonStanding className="size-3.5 shrink-0 text-zinc-500" aria-hidden="true" />
+          <span className="flex items-center gap-1.5 text-xs text-foreground/80">
+            <PersonStanding
+              className="size-3.5 shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
             <span className="truncate">{reservation.roomTypeName}</span>
           </span>
           <span className="flex items-center gap-2">
             <span
-              className="rounded border border-white/[0.1] bg-white/[0.04] px-1.5 py-0.5 text-[10px] font-semibold text-zinc-300"
+              className="rounded border border-border bg-foreground/[0.04] px-1.5 py-0.5 text-[10px] font-semibold text-foreground/80"
               title={MEAL_PLAN_LABELS[reservation.mealPlan]}
             >
               {reservation.mealPlan}
             </span>
-            <span className="tabular flex items-center gap-1 text-[11px] text-zinc-500">
+            <span className="tabular flex items-center gap-1 text-[11px] text-muted-foreground">
               <Users className="size-3" aria-hidden="true" />
               {reservation.adults} / {reservation.children}
             </span>
-            <span className="tabular text-[11px] text-zinc-600">
+            <span className="tabular text-[11px] text-muted-foreground/80">
               {reservation.nights}N
             </span>
           </span>
@@ -169,15 +166,15 @@ export function ReservationCard({ reservation }: { reservation: DashboardReserva
             >
               {STATUS_LABEL[reservation.status]}
             </span>
-            <span className="tabular text-sm font-bold text-white">
+            <span className="tabular text-sm font-bold text-foreground">
               {formatMoney(reservation.totalAmountMinor, reservation.currency)}
             </span>
             {hasBalance ? (
-              <span className="tabular text-[11px] font-medium text-rose-400">
+              <span className="tabular text-[11px] font-medium text-destructive">
                 Bal: {formatMoney(reservation.balanceAmountMinor, reservation.currency)}
               </span>
             ) : (
-              <span className="text-[11px] text-emerald-400/80">Settled</span>
+              <span className="text-[11px] text-success/80">Settled</span>
             )}
           </div>
 
@@ -188,7 +185,7 @@ export function ReservationCard({ reservation }: { reservation: DashboardReserva
             }}
             aria-expanded={expanded}
             aria-label={`${expanded ? 'Hide' : 'Show'} actions for ${reservation.guestName}`}
-            className="grid size-8 shrink-0 place-items-center rounded-lg border border-white/[0.08] text-zinc-500 transition-colors hover:border-white/20 hover:text-zinc-200"
+            className="grid size-8 shrink-0 place-items-center rounded-lg border border-border text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground"
           >
             <ChevronDown
               className={cn('size-4 transition-transform duration-200', expanded && 'rotate-180')}
@@ -199,7 +196,7 @@ export function ReservationCard({ reservation }: { reservation: DashboardReserva
       </div>
 
       {expanded ? (
-        <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.06] px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
           {/* Rendered disabled with a reason rather than hidden: the clerk can
               see the action exists and why it is not available yet. */}
           {[
@@ -213,13 +210,13 @@ export function ReservationCard({ reservation }: { reservation: DashboardReserva
               type="button"
               disabled
               title={action.why}
-              className="cursor-not-allowed rounded-lg border border-white/[0.08] bg-white/[0.02] px-2.5 py-1.5 text-[11px] text-zinc-400 opacity-60"
+              className="cursor-not-allowed rounded-lg border border-border bg-foreground/[0.02] px-2.5 py-1.5 text-[11px] text-muted-foreground opacity-60"
             >
               {action.label}
             </button>
           ))}
           {reservation.isMagicLinkActive ? (
-            <span className="ml-auto rounded-full border border-violet-400/25 bg-violet-500/[0.1] px-2 py-0.5 text-[10px] font-medium text-violet-300">
+            <span className="ml-auto rounded-full border border-chart-5/25 bg-chart-5/[0.1] px-2 py-0.5 text-[10px] font-medium text-chart-5">
               Magic link active
             </span>
           ) : null}

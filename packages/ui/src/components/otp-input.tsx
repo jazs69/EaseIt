@@ -147,17 +147,17 @@ export function OtpInput({
               onClick={focusEnd}
               className={cn(
                 'relative flex aspect-square flex-1 items-center justify-center rounded-xl border text-2xl font-semibold tabular-nums transition-all duration-150',
-                'bg-zinc-900/60 text-white',
-                isFilled ? 'border-white/20' : 'border-white/10',
-                invalid && 'border-rose-500/60 bg-rose-500/[0.06] text-rose-200',
-                isCaret && !invalid && 'border-blue-500 ring-1 ring-blue-500/50',
+                'bg-card/60 text-foreground',
+                isFilled ? 'border-foreground/20' : 'border-border',
+                invalid && 'border-destructive/60 bg-destructive/[0.06] text-destructive',
+                isCaret && !invalid && 'border-primary ring-1 ring-ring/50',
                 disabled && 'opacity-50',
               )}
             >
               {digit ?? ''}
               {isCaret && !isFilled ? (
                 <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                  <span className="animate-caret-blink h-[1.1em] w-px bg-white/80" />
+                  <span className="h-[1.1em] w-px animate-caret-blink bg-foreground/80" />
                 </span>
               ) : null}
             </div>

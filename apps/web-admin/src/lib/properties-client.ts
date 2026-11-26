@@ -2292,7 +2292,10 @@ export function createChannelConnection(
   hotelId: string,
   body: CreateChannelConnectionCommand,
 ): Promise<ChannelConnection> {
-  return apiFetch(`${propertyPath(hotelId)}/channels`, channelConnectionSchema, { method: 'POST', body });
+  return apiFetch(`${propertyPath(hotelId)}/channels`, channelConnectionSchema, {
+    method: 'POST',
+    body,
+  });
 }
 
 const channelPath = (hotelId: string, connectionId: string): string =>
@@ -2321,7 +2324,11 @@ export function setChannelActive(
   );
 }
 
-export function syncChannel(hotelId: string, connectionId: string, full: boolean): Promise<ChannelSyncResult> {
+export function syncChannel(
+  hotelId: string,
+  connectionId: string,
+  full: boolean,
+): Promise<ChannelSyncResult> {
   return apiFetch(`${channelPath(hotelId, connectionId)}/sync`, channelSyncResultSchema, {
     method: 'POST',
     body: { full },
@@ -2334,7 +2341,10 @@ export function fetchChannelAttempts(
   cursor?: string,
 ): Promise<ChannelSyncAttemptList> {
   const query = cursor === undefined ? '' : `?cursor=${encodeURIComponent(cursor)}`;
-  return apiFetch(`${channelPath(hotelId, connectionId)}/attempts${query}`, channelSyncAttemptListSchema);
+  return apiFetch(
+    `${channelPath(hotelId, connectionId)}/attempts${query}`,
+    channelSyncAttemptListSchema,
+  );
 }
 
 export function fetchChannelInbound(
@@ -2344,7 +2354,10 @@ export function fetchChannelInbound(
   cursor?: string,
 ): Promise<ChannelInboundList> {
   const query = `?status=${status}${cursor === undefined ? '' : `&cursor=${encodeURIComponent(cursor)}`}`;
-  return apiFetch(`${channelPath(hotelId, connectionId)}/inbound${query}`, channelInboundListSchema);
+  return apiFetch(
+    `${channelPath(hotelId, connectionId)}/inbound${query}`,
+    channelInboundListSchema,
+  );
 }
 
 export function actOnChannelInbound(

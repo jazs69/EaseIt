@@ -21,9 +21,9 @@ import { ApiRequestError, ApiUnreachableError } from '@/lib/api';
 import { downloadExport, runImport } from '@/lib/properties-client';
 
 const FIELD =
-  'rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-xs text-zinc-200 focus:border-white/20 focus:outline-none';
+  'rounded-lg border border-border bg-foreground/[0.03] px-2.5 py-1.5 text-xs text-foreground focus:border-foreground/20 focus:outline-none';
 const BUTTON =
-  'inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-40';
+  'inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-foreground/[0.06] disabled:cursor-not-allowed disabled:opacity-40';
 
 function messageOf(cause: unknown): string {
   if (cause instanceof ApiRequestError) {
@@ -97,10 +97,10 @@ const DATASETS: {
 ];
 
 const OUTCOME_TONE: Record<string, string> = {
-  CREATE: 'text-emerald-300',
-  UPDATE: 'text-sky-300',
-  UNCHANGED: 'text-zinc-400',
-  ERROR: 'text-rose-300',
+  CREATE: 'text-success',
+  UPDATE: 'text-chart-2',
+  UNCHANGED: 'text-muted-foreground',
+  ERROR: 'text-destructive',
 };
 
 function save(blob: Blob, filename: string): void {
@@ -209,19 +209,19 @@ export function DataExchangeScreen({
       {error !== null && (
         <p
           role="alert"
-          className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
+          className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
         >
           {error}
         </p>
       )}
 
       {allowed.length > 0 && (
-        <section className="flex flex-col gap-4 rounded-2xl border border-white/[0.06] bg-white/[0.02] p-5">
+        <section className="flex flex-col gap-4 rounded-2xl border border-border bg-foreground/[0.02] p-5">
           <div className="flex items-center gap-2">
-            <FileUp className="size-4 text-zinc-400" aria-hidden />
-            <h2 className="text-sm font-semibold text-zinc-100">Import from CSV</h2>
+            <FileUp className="size-4 text-muted-foreground" aria-hidden />
+            <h2 className="text-sm font-semibold text-foreground">Import from CSV</h2>
           </div>
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-muted-foreground">
             Amounts in rupees as you would write them (3500 or 3500.00). Rows are matched by code or
             room number: new ones are created, existing ones updated. Rooms cannot change category
             here, and retired ones are refused.
@@ -231,23 +231,25 @@ export function DataExchangeScreen({
             {allowed.map((doc) => (
               <label
                 key={doc.key}
-                className="flex flex-col gap-1.5 rounded-xl border border-white/[0.06] p-3"
+                className="flex flex-col gap-1.5 rounded-xl border border-border p-3"
               >
-                <span className="text-xs font-medium text-zinc-200">{doc.label}</span>
-                <span className="text-[11px] text-zinc-500">{doc.columns}</span>
+                <span className="text-xs font-medium text-foreground">{doc.label}</span>
+                <span className="text-[11px] text-muted-foreground">{doc.columns}</span>
                 <input
                   type="file"
                   accept=".csv,text/csv"
-                  className="text-[11px] text-zinc-300 file:mr-2 file:rounded-md file:border-0 file:bg-white/10 file:px-2 file:py-1 file:text-zinc-200"
+                  className="text-[11px] text-foreground/80 file:mr-2 file:rounded-md file:border-0 file:bg-foreground/10 file:px-2 file:py-1 file:text-foreground"
                   onChange={(event) => void choose(doc.key, event.target.files?.[0])}
                 />
                 {docs[doc.key] !== undefined && (
-                  <span className="truncate text-[11px] text-zinc-400">{docs[doc.key]?.name}</span>
+                  <span className="truncate text-[11px] text-muted-foreground">
+                    {docs[doc.key]?.name}
+                  </span>
                 )}
                 {canExport && (
                   <button
                     type="button"
-                    className="self-start text-[11px] text-sky-300 hover:underline"
+                    className="self-start text-[11px] text-chart-2 hover:underline"
                     onClick={() => void download(doc.dataset, false)}
                   >
                     Download current {doc.label.toLowerCase()} as a template
@@ -273,7 +275,7 @@ export function DataExchangeScreen({
             </button>
             <button
               type="button"
-              className={cn(BUTTON, 'border-emerald-500/30 text-emerald-200')}
+              className={cn(BUTTON, 'border-success/30 text-success')}
               disabled={result === null || !result.valid || busy !== null}
               onClick={() => void commit()}
             >
@@ -285,30 +287,30 @@ export function DataExchangeScreen({
               Import checked files
             </button>
             {result !== null && !result.valid && (
-              <span className="text-xs text-rose-300">
+              <span className="text-xs text-destructive">
                 Fix the rows marked ERROR and check again. Nothing has been written.
               </span>
             )}
           </div>
 
           {committed !== null && (
-            <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
+            <p className="rounded-lg border border-success/30 bg-success/10 px-3 py-2 text-xs text-success">
               Imported. {summary(committed)}
             </p>
           )}
           {(result ?? committed)?.notes.map((note) => (
-            <p key={note} className="text-xs text-amber-200">
+            <p key={note} className="text-xs text-warning">
               {note}
             </p>
           ))}
 
           {result !== null && (
             <div className="flex flex-col gap-2">
-              <p className="text-xs text-zinc-300">Check result: {summary(result)}</p>
+              <p className="text-xs text-foreground/80">Check result: {summary(result)}</p>
               {result.rows.length > 0 && (
-                <div className="max-h-96 overflow-auto rounded-xl border border-white/[0.06]">
+                <div className="max-h-96 overflow-auto rounded-xl border border-border">
                   <table className="w-full text-left text-[11px]">
-                    <thead className="sticky top-0 bg-[#0f141f] text-zinc-500">
+                    <thead className="sticky top-0 bg-card text-muted-foreground">
                       <tr>
                         <th className="px-3 py-1.5 font-medium">File</th>
                         <th className="px-3 py-1.5 font-medium">Line</th>
@@ -321,17 +323,19 @@ export function DataExchangeScreen({
                       {result.rows.map((row) => (
                         <tr
                           key={`${row.document}-${String(row.line)}-${row.key}`}
-                          className="border-t border-white/[0.04]"
+                          className="border-t border-border"
                         >
-                          <td className="px-3 py-1.5 text-zinc-400">
+                          <td className="px-3 py-1.5 text-muted-foreground">
                             {DOCUMENTS.find((d) => d.key === row.document)?.label}
                           </td>
-                          <td className="px-3 py-1.5 text-zinc-400">{row.line}</td>
-                          <td className="px-3 py-1.5 text-zinc-200">{row.key}</td>
+                          <td className="px-3 py-1.5 text-muted-foreground">{row.line}</td>
+                          <td className="px-3 py-1.5 text-foreground">{row.key}</td>
                           <td className={cn('px-3 py-1.5 font-medium', OUTCOME_TONE[row.outcome])}>
                             {row.outcome}
                           </td>
-                          <td className="px-3 py-1.5 text-zinc-300">{row.messages.join(' ')}</td>
+                          <td className="px-3 py-1.5 text-foreground/80">
+                            {row.messages.join(' ')}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -344,13 +348,13 @@ export function DataExchangeScreen({
       )}
 
       {canExport && (
-        <section className="flex flex-col gap-4 rounded-2xl border border-white/[0.06] bg-white/[0.02] p-5">
+        <section className="flex flex-col gap-4 rounded-2xl border border-border bg-foreground/[0.02] p-5">
           <div className="flex items-center gap-2">
-            <Download className="size-4 text-zinc-400" aria-hidden />
-            <h2 className="text-sm font-semibold text-zinc-100">Export as CSV</h2>
+            <Download className="size-4 text-muted-foreground" aria-hidden />
+            <h2 className="text-sm font-semibold text-foreground">Export as CSV</h2>
           </div>
           <div className="flex flex-wrap items-end gap-3">
-            <label className="flex flex-col gap-1 text-[11px] text-zinc-400">
+            <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
               Data
               <select
                 className={FIELD}
@@ -366,7 +370,7 @@ export function DataExchangeScreen({
             </label>
             {chosen?.window !== 'none' && (
               <>
-                <label className="flex flex-col gap-1 text-[11px] text-zinc-400">
+                <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
                   From
                   <input
                     type="date"
@@ -375,7 +379,7 @@ export function DataExchangeScreen({
                     onChange={(event) => setFromDate(event.target.value)}
                   />
                 </label>
-                <label className="flex flex-col gap-1 text-[11px] text-zinc-400">
+                <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
                   To
                   <input
                     type="date"
@@ -400,7 +404,7 @@ export function DataExchangeScreen({
               Download
             </button>
           </div>
-          <p className="text-[11px] text-zinc-500">
+          <p className="text-[11px] text-muted-foreground">
             {chosen?.personal === true
               ? 'This file contains guest personal data. Store and share it accordingly. '
               : ''}

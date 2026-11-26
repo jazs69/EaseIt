@@ -84,30 +84,30 @@ export function BookingModals({ modal, calendar, onClose }: BookingModalsProps) 
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className="relative flex w-full max-w-lg flex-col gap-4 rounded-2xl border border-white/[0.1] bg-[#0b0b0d] p-5 shadow-2xl focus:outline-none"
+        className="relative flex w-full max-w-lg flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-2xl focus:outline-none"
       >
         <header className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-1">
-            <h2 className="text-base font-semibold text-white">{title}</h2>
-            <p className="text-xs text-zinc-500">{blurb}</p>
+            <h2 className="text-base font-semibold text-foreground">{title}</h2>
+            <p className="text-xs text-muted-foreground">{blurb}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="grid size-8 shrink-0 place-items-center rounded-lg text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-white"
+            className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
         </header>
 
-        <div className="flex items-start gap-2.5 rounded-lg border border-amber-400/25 bg-amber-500/[0.06] px-3 py-2.5">
-          <Info className="mt-0.5 size-3.5 shrink-0 text-amber-400" aria-hidden="true" />
-          <p className="text-[11px] leading-relaxed text-amber-200/90">
+        <div className="flex items-start gap-2.5 rounded-lg border border-warning/25 bg-warning/[0.06] px-3 py-2.5">
+          <Info className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden="true" />
+          <p className="text-[11px] leading-relaxed text-warning/90">
             This form cannot be submitted yet. Creating a booking must increment the inventory
-            counters inside one transaction and ship with the parallel-booking race test
-            (CLAUDE.md section 3.1), and the <code>reservations</code> module does not exist.
-            Writing without that would let two guests take the last room.
+            counters inside one transaction and ship with the parallel-booking race test (CLAUDE.md
+            section 3.1), and the <code>reservations</code> module does not exist. Writing without
+            that would let two guests take the last room.
           </p>
         </div>
 
@@ -139,11 +139,11 @@ export function BookingModals({ modal, calendar, onClose }: BookingModalsProps) 
           </div>
         </fieldset>
 
-        <footer className="flex items-center justify-end gap-2 border-t border-white/[0.06] pt-4">
+        <footer className="flex items-center justify-end gap-2 border-t border-border pt-4">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-white/[0.1] bg-white/[0.02] px-3 py-1.5 text-xs text-zinc-300 transition-colors hover:border-white/25 hover:text-white"
+            className="rounded-lg border border-border bg-foreground/[0.02] px-3 py-1.5 text-xs text-foreground/80 transition-colors hover:border-foreground/25 hover:text-foreground"
           >
             Cancel
           </button>
@@ -151,7 +151,7 @@ export function BookingModals({ modal, calendar, onClose }: BookingModalsProps) 
             type="button"
             disabled
             title="Needs the reservations module and its race test (CLAUDE.md sections 3.1 and 6.3)"
-            className="cursor-not-allowed rounded-lg bg-white px-3 py-1.5 text-xs font-medium text-black opacity-40"
+            className="cursor-not-allowed rounded-lg bg-foreground px-3 py-1.5 text-xs font-medium text-background opacity-40"
           >
             {isGroup ? 'Create group booking' : 'Create booking'}
           </button>
@@ -174,14 +174,14 @@ function Field({
 }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+      <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
         {label}
       </span>
       <input
         type={type}
         placeholder={placeholder}
         defaultValue={defaultValue}
-        className="rounded-lg border border-white/10 bg-zinc-900/60 px-2.5 py-1.5 text-xs text-white placeholder:text-zinc-600 disabled:cursor-not-allowed"
+        className="rounded-lg border border-border bg-card/60 px-2.5 py-1.5 text-xs text-foreground placeholder:text-muted-foreground/80 disabled:cursor-not-allowed"
       />
     </label>
   );
@@ -190,12 +190,12 @@ function Field({
 function Select({ label, options }: { label: string; options: readonly string[] }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+      <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
         {label}
       </span>
-      <select className="rounded-lg border border-white/10 bg-zinc-900/60 px-2.5 py-1.5 text-xs text-white disabled:cursor-not-allowed">
+      <select className="rounded-lg border border-border bg-card/60 px-2.5 py-1.5 text-xs text-foreground disabled:cursor-not-allowed">
         {options.map((option) => (
-          <option key={option} className="bg-zinc-900">
+          <option key={option} className="bg-card">
             {option}
           </option>
         ))}

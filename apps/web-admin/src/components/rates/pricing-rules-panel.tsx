@@ -428,7 +428,7 @@ export function PricingRulesPanel({
 
         {notice !== null ? (
           <p
-            className="rounded-md border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-400"
+            className="rounded-md border border-success/40 bg-success/5 px-3 py-2 text-xs text-success dark:text-success"
             role="status"
           >
             {notice}

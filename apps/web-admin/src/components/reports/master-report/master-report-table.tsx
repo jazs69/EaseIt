@@ -47,19 +47,19 @@ export const FILTERABLE: Record<string, string> = {
  * The z-indices layer the corners: the header's first cell sits above both the
  * header row and the sticky column, which otherwise fight over the top-left.
  */
-const STICKY_HEAD = 'sticky top-0 z-20 bg-zinc-900';
-const STICKY_FILTER = 'sticky top-[29px] z-20 bg-zinc-900';
+const STICKY_HEAD = 'sticky top-0 z-20 bg-card';
+const STICKY_FILTER = 'sticky top-[29px] z-20 bg-card';
 const STICKY_LEFT_0 = 'sticky left-0 z-30';
 const STICKY_LEFT_1 = 'sticky left-10 z-10';
 
 const STATUS_TONE: Record<string, string> = {
-  CONFIRMED: 'border-blue-500/30 bg-blue-500/10 text-blue-300',
-  CHECKED_IN: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
-  CHECKED_OUT: 'border-zinc-500/30 bg-zinc-500/10 text-zinc-300',
-  CANCELLED: 'border-rose-500/30 bg-rose-500/10 text-rose-300',
-  NO_SHOW: 'border-amber-500/30 bg-amber-500/10 text-amber-300',
-  ON_HOLD: 'border-violet-500/30 bg-violet-500/10 text-violet-300',
-  TENTATIVE: 'border-violet-500/30 bg-violet-500/10 text-violet-300',
+  CONFIRMED: 'border-primary/30 bg-primary/10 text-primary',
+  CHECKED_IN: 'border-success/30 bg-success/10 text-success',
+  CHECKED_OUT: 'border-muted-foreground/30 bg-muted-foreground/10 text-foreground/80',
+  CANCELLED: 'border-destructive/30 bg-destructive/10 text-destructive',
+  NO_SHOW: 'border-warning/30 bg-warning/10 text-warning',
+  ON_HOLD: 'border-chart-5/30 bg-chart-5/10 text-chart-5',
+  TENTATIVE: 'border-chart-5/30 bg-chart-5/10 text-chart-5',
 };
 
 function statusLabel(status: string): string {
@@ -114,10 +114,10 @@ export function MasterReportTable({
     report.rows.length > 0 && report.rows.every((row) => selected.has(row.reservationId));
 
   return (
-    <div className="relative max-h-[70vh] overflow-auto rounded-xl border border-white/[0.08]">
+    <div className="relative max-h-[70vh] overflow-auto rounded-xl border border-border">
       {pending ? (
-        <div className="absolute inset-0 z-20 flex items-center justify-center bg-zinc-950/40 backdrop-blur-[1px]">
-          <Loader2 className="size-5 animate-spin text-zinc-400" aria-hidden="true" />
+        <div className="absolute inset-0 z-20 flex items-center justify-center bg-background/40 backdrop-blur-[1px]">
+          <Loader2 className="size-5 animate-spin text-muted-foreground" aria-hidden="true" />
           <span className="sr-only">Loading</span>
         </div>
       ) : null}
@@ -128,14 +128,14 @@ export function MasterReportTable({
         </caption>
 
         <thead>
-          <tr className="border-b border-white/[0.08]">
+          <tr className="border-b border-border">
             <th scope="col" className={cn(STICKY_HEAD, STICKY_LEFT_0, 'w-10 px-3 py-2')}>
               <input
                 type="checkbox"
                 checked={allOnPageSelected}
                 onChange={onToggleAll}
                 aria-label="Select every booking on this page"
-                className="size-3.5 cursor-pointer accent-blue-500"
+                className="size-3.5 cursor-pointer accent-primary"
               />
             </th>
             {columns.map((column, index) => (
@@ -144,7 +144,7 @@ export function MasterReportTable({
                 scope="col"
                 className={cn(
                   STICKY_HEAD,
-                  'px-3 py-2 text-[10px] font-semibold tracking-wider whitespace-nowrap text-zinc-500 uppercase',
+                  'px-3 py-2 text-[10px] font-semibold tracking-wider whitespace-nowrap text-muted-foreground uppercase',
                   isNumeric(column) ? 'text-right' : 'text-left',
                   index === 0 && STICKY_LEFT_1,
                 )}
@@ -157,23 +157,19 @@ export function MasterReportTable({
           {/* Per-column filters. Only the columns the server can filter on
               carry an input — offering one over a column the API cannot
               narrow would be a box that silently does nothing. */}
-          <tr className="border-b border-white/[0.08]">
+          <tr className="border-b border-border">
             <th className={cn(STICKY_FILTER, STICKY_LEFT_0, 'px-3 py-1.5')} />
             {columns.map((column, index) => {
               const queryKey = FILTERABLE[column.key];
               return (
                 <th
                   key={column.key}
-                  className={cn(
-                    STICKY_FILTER,
-                    'px-2 py-1.5',
-                    index === 0 && STICKY_LEFT_1,
-                  )}
+                  className={cn(STICKY_FILTER, 'px-2 py-1.5', index === 0 && STICKY_LEFT_1)}
                 >
                   {queryKey === undefined ? null : (
                     <span className="relative flex items-center">
                       <Filter
-                        className="pointer-events-none absolute left-2 size-3 text-zinc-600"
+                        className="pointer-events-none absolute left-2 size-3 text-muted-foreground/80"
                         aria-hidden="true"
                       />
                       <input
@@ -184,7 +180,7 @@ export function MasterReportTable({
                         }}
                         placeholder="Search…"
                         aria-label={`Filter by ${column.label}`}
-                        className="w-full min-w-[7rem] rounded-md border border-white/[0.08] bg-white/[0.03] py-1 pr-2 pl-7 text-[11px] font-normal text-white outline-none transition-colors placeholder:text-zinc-600 focus:border-blue-500/60"
+                        className="w-full min-w-[7rem] rounded-md border border-border bg-foreground/[0.03] py-1 pr-2 pl-7 text-[11px] font-normal text-foreground transition-colors outline-none placeholder:text-muted-foreground/80 focus:border-primary/60"
                       />
                     </span>
                   )}
@@ -199,7 +195,7 @@ export function MasterReportTable({
             <tr>
               <td
                 colSpan={columns.length + 1}
-                className="px-3 py-10 text-center text-xs text-zinc-500"
+                className="px-3 py-10 text-center text-xs text-muted-foreground"
               >
                 No bookings matched. Widen the date range or clear a column filter.
               </td>
@@ -209,15 +205,15 @@ export function MasterReportTable({
               <tr
                 key={row.reservationId}
                 className={cn(
-                  'border-b border-white/[0.04] transition-colors hover:bg-white/[0.02]',
-                  selected.has(row.reservationId) && 'bg-blue-500/[0.06]',
+                  'border-b border-border transition-colors hover:bg-foreground/[0.02]',
+                  selected.has(row.reservationId) && 'bg-primary/[0.06]',
                 )}
               >
                 <td
                   className={cn(
                     STICKY_LEFT_0,
                     'px-3 py-2',
-                    selected.has(row.reservationId) ? 'bg-[#0d1424]' : 'bg-zinc-950',
+                    selected.has(row.reservationId) ? 'bg-primary/10' : 'bg-background',
                   )}
                 >
                   <input
@@ -227,7 +223,7 @@ export function MasterReportTable({
                       onToggleRow(row.reservationId);
                     }}
                     aria-label={`Select booking ${row.bookingId}`}
-                    className="size-3.5 cursor-pointer accent-blue-500"
+                    className="size-3.5 cursor-pointer accent-primary"
                   />
                 </td>
                 {columns.map((column, index) => (
@@ -238,7 +234,7 @@ export function MasterReportTable({
                       isNumeric(column) ? 'text-right tabular-nums' : 'text-left',
                       index === 0 && STICKY_LEFT_1,
                       index === 0 &&
-                        (selected.has(row.reservationId) ? 'bg-[#0d1424]' : 'bg-zinc-950'),
+                        (selected.has(row.reservationId) ? 'bg-primary/10' : 'bg-background'),
                     )}
                   >
                     <Cell row={row} column={column} currency={report.currency} hotelId={hotelId} />
@@ -250,13 +246,13 @@ export function MasterReportTable({
         </tbody>
 
         <tfoot className="sticky bottom-0 z-20">
-          <tr className="border-t border-white/[0.12]">
-            <td className={cn(STICKY_LEFT_0, 'bg-zinc-900 px-3 py-2.5')} />
+          <tr className="border-t border-border">
+            <td className={cn(STICKY_LEFT_0, 'bg-card px-3 py-2.5')} />
             {columns.map((column, index) => (
               <td
                 key={column.key}
                 className={cn(
-                  'bg-zinc-900 px-3 py-2.5 text-xs font-semibold whitespace-nowrap text-white',
+                  'bg-card px-3 py-2.5 text-xs font-semibold whitespace-nowrap text-foreground',
                   isNumeric(column) ? 'text-right tabular-nums' : 'text-left',
                   index === 0 && STICKY_LEFT_1,
                 )}
@@ -266,7 +262,7 @@ export function MasterReportTable({
                     Total
                     {/* What the figure covers, so nobody reads a filtered
                         total as the whole property. */}
-                    <span className="ml-1.5 font-normal text-zinc-500">
+                    <span className="ml-1.5 font-normal text-muted-foreground">
                       ({String(report.totals.bookingCount)} bookings)
                     </span>
                   </span>
@@ -302,7 +298,7 @@ function TotalCell({
   column: ReportColumn;
   currency: string;
 }) {
-  if (value === undefined) return <span className="text-zinc-600">-</span>;
+  if (value === undefined) return <span className="text-muted-foreground/80">-</span>;
   if (column.kind === 'money') return <>{formatMoney(value, currency)}</>;
   return <>{String(value)}</>;
 }
@@ -325,7 +321,7 @@ function Cell({
     return (
       <Link
         href={`/folio/${encodeURIComponent(row.bookingId)}?hotelId=${encodeURIComponent(hotelId)}`}
-        className="font-medium text-blue-400 underline-offset-2 hover:text-blue-300 hover:underline"
+        className="font-medium text-primary underline-offset-2 hover:text-primary hover:underline"
       >
         {row.bookingId}
       </Link>
@@ -337,7 +333,8 @@ function Cell({
       <span
         className={cn(
           'inline-flex rounded-md border px-1.5 py-0.5 text-[10px] font-semibold tracking-wide',
-          STATUS_TONE[row.status] ?? 'border-zinc-500/30 bg-zinc-500/10 text-zinc-300',
+          STATUS_TONE[row.status] ??
+            'border-muted-foreground/30 bg-muted-foreground/10 text-foreground/80',
         )}
       >
         {statusLabel(row.status)}
@@ -346,12 +343,12 @@ function Cell({
   }
 
   if (value === null || value === undefined || value === '') {
-    return <span className="text-zinc-600">-</span>;
+    return <span className="text-muted-foreground/80">-</span>;
   }
 
   if (column.kind === 'money' && typeof value === 'number') {
     return (
-      <span className={cn(column.key === 'balanceMinor' && value > 0 && 'text-amber-300')}>
+      <span className={cn(column.key === 'balanceMinor' && value > 0 && 'text-warning')}>
         {formatMoney(value, currency)}
       </span>
     );

@@ -56,17 +56,17 @@ export function Comparison() {
           description="The difference is not the feature list. It is where correctness is enforced — in a checklist taped to the desk, or in the database."
         />
 
-        <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.02] backdrop-blur-md">
+        <div className="overflow-hidden rounded-2xl border border-border bg-foreground/[0.02] backdrop-blur-md">
           {/* Column header. Hidden on mobile, where each row carries its own
               inline labels instead. */}
-          <div className="hidden border-b border-white/[0.08] bg-white/[0.02] md:grid md:grid-cols-[1fr_1.4fr_1.4fr]">
-            <div className="px-5 py-3 text-[10px] font-semibold tracking-[0.18em] text-zinc-500 uppercase">
+          <div className="hidden border-b border-border bg-foreground/[0.02] md:grid md:grid-cols-[1fr_1.4fr_1.4fr]">
+            <div className="px-5 py-3 text-[10px] font-semibold tracking-[0.18em] text-muted-foreground uppercase">
               Capability
             </div>
-            <div className="px-5 py-3 text-[10px] font-semibold tracking-[0.18em] text-zinc-500 uppercase">
+            <div className="px-5 py-3 text-[10px] font-semibold tracking-[0.18em] text-muted-foreground uppercase">
               Traditional legacy PMS
             </div>
-            <div className="px-5 py-3 text-[10px] font-semibold tracking-[0.18em] text-blue-400 uppercase">
+            <div className="px-5 py-3 text-[10px] font-semibold tracking-[0.18em] text-primary uppercase">
               EaseIt Hotel OS
             </div>
           </div>
@@ -75,29 +75,31 @@ export function Comparison() {
             {ROWS.map((row) => (
               <li
                 key={row.dimension}
-                className="grid gap-3 border-b border-white/[0.05] px-5 py-5 last:border-b-0 md:grid-cols-[1fr_1.4fr_1.4fr] md:items-start md:gap-0 md:px-0 md:py-0"
+                className="grid gap-3 border-b border-border px-5 py-5 last:border-b-0 md:grid-cols-[1fr_1.4fr_1.4fr] md:items-start md:gap-0 md:px-0 md:py-0"
               >
-                <div className="text-sm font-semibold text-white md:px-5 md:py-5">
+                <div className="text-sm font-semibold text-foreground md:px-5 md:py-5">
                   {row.dimension}
                 </div>
 
                 <div className="flex items-start gap-2.5 md:px-5 md:py-5">
-                  <X className="mt-0.5 size-4 shrink-0 text-rose-400/80" aria-hidden="true" />
+                  <X className="mt-0.5 size-4 shrink-0 text-destructive/80" aria-hidden="true" />
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-[10px] font-medium tracking-wider text-zinc-600 uppercase md:hidden">
+                    <span className="text-[10px] font-medium tracking-wider text-muted-foreground/80 uppercase md:hidden">
                       Legacy
                     </span>
-                    <span className="text-sm leading-relaxed text-zinc-500">{row.legacy}</span>
+                    <span className="text-sm leading-relaxed text-muted-foreground">
+                      {row.legacy}
+                    </span>
                   </div>
                 </div>
 
-                <div className="flex items-start gap-2.5 md:bg-blue-500/[0.03] md:px-5 md:py-5">
-                  <Check className="mt-0.5 size-4 shrink-0 text-emerald-400" aria-hidden="true" />
+                <div className="flex items-start gap-2.5 md:bg-primary/[0.03] md:px-5 md:py-5">
+                  <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-[10px] font-medium tracking-wider text-blue-400/70 uppercase md:hidden">
+                    <span className="text-[10px] font-medium tracking-wider text-primary/70 uppercase md:hidden">
                       EaseIt
                     </span>
-                    <span className="text-sm leading-relaxed text-zinc-300">{row.easeit}</span>
+                    <span className="text-sm leading-relaxed text-foreground/80">{row.easeit}</span>
                   </div>
                 </div>
               </li>

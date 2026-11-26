@@ -30,7 +30,7 @@ import { useEffect, useRef, useState } from 'react';
 import { lookupPostalCode } from '@/lib/properties-client';
 
 const inputClass =
-  'w-full rounded-lg border border-white/10 bg-zinc-900/60 px-2.5 py-1.5 text-xs text-white placeholder:text-zinc-600 focus:border-blue-500 focus:outline-none';
+  'w-full rounded-lg border border-border bg-card/60 px-2.5 py-1.5 text-xs text-foreground placeholder:text-muted-foreground/80 focus:border-primary focus:outline-none';
 
 function Field({
   label,
@@ -43,9 +43,9 @@ function Field({
 }) {
   return (
     <label className="flex min-w-0 flex-col gap-1">
-      <span className="text-[10px] font-medium tracking-wide text-zinc-500 uppercase">
+      <span className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
         {label}
-        {required === true ? <span className="ml-0.5 text-rose-400">*</span> : null}
+        {required === true ? <span className="ml-0.5 text-destructive">*</span> : null}
       </span>
       {children}
     </label>
@@ -118,13 +118,13 @@ export function GuestCard({ index, guest, hotelId, onChange, onRemove }: GuestCa
   }, [hotelId, postalCode]);
 
   return (
-    <div className="rounded-xl border border-white/[0.07] bg-white/[0.015] p-3">
+    <div className="rounded-xl border border-border bg-foreground/[0.015] p-3">
       <div className="mb-2.5 flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
-          <User className="size-3 text-violet-400" aria-hidden="true" />
+        <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+          <User className="size-3 text-chart-5" aria-hidden="true" />
           Guest {index + 1}
           {index === 0 ? (
-            <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[9px] text-zinc-500">
+            <span className="rounded bg-foreground/[0.06] px-1.5 py-0.5 text-[9px] text-muted-foreground">
               Booker
             </span>
           ) : null}
@@ -135,7 +135,7 @@ export function GuestCard({ index, guest, hotelId, onChange, onRemove }: GuestCa
             type="button"
             onClick={onRemove}
             aria-label={`Remove guest ${String(index + 1)}`}
-            className="grid size-6 place-items-center rounded text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-rose-300"
+            className="grid size-6 place-items-center rounded text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-destructive"
           >
             <Trash2 className="size-3.5" aria-hidden="true" />
           </button>
@@ -206,9 +206,9 @@ export function GuestCard({ index, guest, hotelId, onChange, onRemove }: GuestCa
             />
             <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2">
               {looking ? (
-                <Loader2 className="size-3 animate-spin text-blue-400" aria-hidden="true" />
+                <Loader2 className="size-3 animate-spin text-primary" aria-hidden="true" />
               ) : (
-                <MapPin className="size-3 text-zinc-600" aria-hidden="true" />
+                <MapPin className="size-3 text-muted-foreground/80" aria-hidden="true" />
               )}
             </span>
           </span>
@@ -226,11 +226,11 @@ export function GuestCard({ index, guest, hotelId, onChange, onRemove }: GuestCa
             }}
             className={inputClass}
           >
-            <option value="" className="bg-zinc-900">
+            <option value="" className="bg-card">
               Not recorded
             </option>
             {govtIdTypeSchema.options.map((value) => (
-              <option key={value} value={value} className="bg-zinc-900">
+              <option key={value} value={value} className="bg-card">
                 {GOVT_ID_TYPE_LABELS[value]}
               </option>
             ))}
@@ -248,7 +248,7 @@ export function GuestCard({ index, guest, hotelId, onChange, onRemove }: GuestCa
       </div>
 
       {lookupNote !== null ? (
-        <p className="mt-1.5 text-[10px] text-amber-200/70">{lookupNote}</p>
+        <p className="mt-1.5 text-[10px] text-warning/70">{lookupNote}</p>
       ) : null}
 
       <button
@@ -256,7 +256,7 @@ export function GuestCard({ index, guest, hotelId, onChange, onRemove }: GuestCa
         onClick={() => {
           setShowExtra((open) => !open);
         }}
-        className="mt-2.5 inline-flex items-center gap-1 text-[10px] font-semibold tracking-wider text-blue-400 uppercase transition-colors hover:text-blue-300"
+        className="mt-2.5 inline-flex items-center gap-1 text-[10px] font-semibold tracking-wider text-primary uppercase transition-colors hover:text-primary"
       >
         <ChevronDown
           className={cn('size-3 transition-transform', showExtra && 'rotate-180')}
@@ -266,7 +266,7 @@ export function GuestCard({ index, guest, hotelId, onChange, onRemove }: GuestCa
       </button>
 
       {showExtra ? (
-        <div className="mt-2.5 grid grid-cols-2 gap-2.5 border-t border-white/[0.06] pt-2.5">
+        <div className="mt-2.5 grid grid-cols-2 gap-2.5 border-t border-border pt-2.5">
           <Field label="Address line 1">
             <input
               value={guest.addressLine1 ?? ''}
@@ -328,11 +328,11 @@ export function GuestCard({ index, guest, hotelId, onChange, onRemove }: GuestCa
               }}
               className={inputClass}
             >
-              <option value="" className="bg-zinc-900">
+              <option value="" className="bg-card">
                 Not recorded
               </option>
               {genderSchema.options.map((value) => (
-                <option key={value} value={value} className="bg-zinc-900">
+                <option key={value} value={value} className="bg-card">
                   {GENDER_LABELS[value]}
                 </option>
               ))}

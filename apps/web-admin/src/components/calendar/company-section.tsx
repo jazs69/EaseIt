@@ -37,7 +37,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createCompany, lookupGstin } from '@/lib/properties-client';
 
 const inputClass =
-  'w-full rounded-lg border border-white/10 bg-zinc-900/60 px-2.5 py-1.5 text-xs text-white placeholder:text-zinc-600 focus:border-blue-500 focus:outline-none';
+  'w-full rounded-lg border border-border bg-card/60 px-2.5 py-1.5 text-xs text-foreground placeholder:text-muted-foreground/80 focus:border-primary focus:outline-none';
 
 export interface CompanySectionProps {
   hotelId: string;
@@ -132,9 +132,9 @@ export function CompanySection({
   }
 
   return (
-    <section className="rounded-2xl border border-white/[0.08] bg-[#0f141f]/70 p-4">
-      <h3 className="mb-3 flex items-center gap-2 text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
-        <span className="grid size-6 place-items-center rounded-lg bg-sky-500/15 text-sky-400">
+    <section className="rounded-2xl border border-border bg-card/70 p-4">
+      <h3 className="mb-3 flex items-center gap-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+        <span className="grid size-6 place-items-center rounded-lg bg-chart-2/15 text-chart-2">
           <Building2 className="size-3.5" aria-hidden="true" />
         </span>
         Company (optional)
@@ -142,7 +142,7 @@ export function CompanySection({
 
       <div className="flex items-end gap-2">
         <label className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="text-[10px] font-medium tracking-wide text-zinc-500 uppercase">
+          <span className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
             Bill to
           </span>
           <select
@@ -152,11 +152,11 @@ export function CompanySection({
             }}
             className={inputClass}
           >
-            <option value="" className="bg-zinc-900">
+            <option value="" className="bg-card">
               No company — guest pays
             </option>
             {companies.map((company) => (
-              <option key={company.id} value={company.id} className="bg-zinc-900">
+              <option key={company.id} value={company.id} className="bg-card">
                 {company.legalName} · {company.gstin}
               </option>
             ))}
@@ -169,7 +169,7 @@ export function CompanySection({
             setAdding((open) => !open);
             setError(null);
           }}
-          className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/10 bg-zinc-900/60 px-2.5 py-1.5 text-[11px] font-medium text-zinc-200 transition-colors hover:border-white/25"
+          className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border bg-card/60 px-2.5 py-1.5 text-[11px] font-medium text-foreground transition-colors hover:border-foreground/25"
         >
           {adding ? (
             <X className="size-3" aria-hidden="true" />
@@ -181,22 +181,22 @@ export function CompanySection({
       </div>
 
       {selected !== null && !adding ? (
-        <p className="mt-2 rounded-lg border border-white/[0.06] bg-white/[0.02] px-2.5 py-2 text-[11px] leading-relaxed text-zinc-400">
-          <span className="font-semibold text-zinc-200">{selected.legalName}</span>
+        <p className="mt-2 rounded-lg border border-border bg-foreground/[0.02] px-2.5 py-2 text-[11px] leading-relaxed text-muted-foreground">
+          <span className="font-semibold text-foreground">{selected.legalName}</span>
           <br />
           <span className="tabular">{selected.gstin}</span>
           {selected.state === null ? null : ` · ${selected.state}`}
           <br />
-          <span className="text-zinc-600">
+          <span className="text-muted-foreground/80">
             This name, GSTIN and address appear on the tax invoice.
           </span>
         </p>
       ) : null}
 
       {adding ? (
-        <div className="mt-3 flex flex-col gap-2.5 border-t border-white/[0.06] pt-3">
+        <div className="mt-3 flex flex-col gap-2.5 border-t border-border pt-3">
           <label className="flex flex-col gap-1">
-            <span className="text-[10px] font-medium tracking-wide text-zinc-500 uppercase">
+            <span className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
               GSTIN
             </span>
             <input
@@ -212,14 +212,14 @@ export function CompanySection({
           </label>
 
           {gstin.length === 15 && lookup === null ? (
-            <p className="flex items-center gap-1.5 text-[11px] text-zinc-500">
+            <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
               <Loader2 className="size-3 animate-spin" aria-hidden="true" />
               Checking…
             </p>
           ) : null}
 
           {lookup !== null && !lookup.isValid ? (
-            <p className="flex items-start gap-1.5 rounded-lg border border-rose-400/25 bg-rose-500/[0.08] px-2.5 py-1.5 text-[11px] text-rose-200">
+            <p className="flex items-start gap-1.5 rounded-lg border border-destructive/25 bg-destructive/[0.08] px-2.5 py-1.5 text-[11px] text-destructive">
               <TriangleAlert className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
               {lookup.reason}
             </p>
@@ -234,25 +234,25 @@ export function CompanySection({
                   them into one green tick is how a fabricated name reaches a
                   tax invoice. */}
               {lookup.verification === 'VERIFIED' ? (
-                <p className="flex items-start gap-1.5 rounded-lg border border-emerald-400/25 bg-emerald-500/[0.08] px-2.5 py-1.5 text-[11px] text-emerald-200">
+                <p className="flex items-start gap-1.5 rounded-lg border border-success/25 bg-success/[0.08] px-2.5 py-1.5 text-[11px] text-success">
                   <ShieldCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                   <span>
                     <span className="font-semibold">Verified taxpayer</span>
                     {lookup.status === null ? null : ` · ${lookup.status}`} · {lookup.stateName}
                     <br />
-                    <span className="text-emerald-200/60">
+                    <span className="text-success/60">
                       Confirmed against the GST registry via {lookup.provider}.
                     </span>
                   </span>
                 </p>
               ) : lookup.verification === 'MOCK' ? (
-                <p className="flex items-start gap-1.5 rounded-lg border border-amber-400/30 bg-amber-500/[0.1] px-2.5 py-1.5 text-[11px] text-amber-200">
+                <p className="flex items-start gap-1.5 rounded-lg border border-warning/30 bg-warning/[0.1] px-2.5 py-1.5 text-[11px] text-warning">
                   <FlaskConical className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                   <span>
                     <span className="font-semibold">Mock data — not verified</span> ·{' '}
                     {lookup.stateName}
                     <br />
-                    <span className="text-amber-200/70">
+                    <span className="text-warning/70">
                       {lookup.provider === 'mock'
                         ? 'The lookup provider is set to mock, so this name is invented.'
                         : `This came from ${lookup.provider}'s test environment, which returns sample taxpayers.`}{' '}
@@ -261,12 +261,15 @@ export function CompanySection({
                   </span>
                 </p>
               ) : (
-                <p className="flex items-start gap-1.5 rounded-lg border border-white/[0.12] bg-white/[0.04] px-2.5 py-1.5 text-[11px] text-zinc-300">
-                  <Check className="mt-0.5 size-3 shrink-0 text-zinc-400" aria-hidden="true" />
+                <p className="flex items-start gap-1.5 rounded-lg border border-border bg-foreground/[0.04] px-2.5 py-1.5 text-[11px] text-foreground/80">
+                  <Check
+                    className="mt-0.5 size-3 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
                   <span>
                     Valid GSTIN · {lookup.stateName} · PAN {lookup.pan}
                     <br />
-                    <span className="text-zinc-500">
+                    <span className="text-muted-foreground">
                       {lookup.reason ??
                         'The number checks out arithmetically but was not verified against the registry. Enter the legal name exactly as registered.'}
                     </span>
@@ -275,8 +278,8 @@ export function CompanySection({
               )}
 
               {lookup.address?.fullAddress == null ? null : (
-                <p className="rounded-lg border border-white/[0.06] bg-white/[0.02] px-2.5 py-1.5 text-[11px] leading-relaxed text-zinc-400">
-                  <span className="text-[10px] tracking-wider text-zinc-600 uppercase">
+                <p className="rounded-lg border border-border bg-foreground/[0.02] px-2.5 py-1.5 text-[11px] leading-relaxed text-muted-foreground">
+                  <span className="text-[10px] tracking-wider text-muted-foreground/80 uppercase">
                     Registered address
                   </span>
                   <br />
@@ -285,8 +288,8 @@ export function CompanySection({
               )}
 
               <label className="flex flex-col gap-1">
-                <span className="text-[10px] font-medium tracking-wide text-zinc-500 uppercase">
-                  Registered legal name <span className="text-rose-400">*</span>
+                <span className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+                  Registered legal name <span className="text-destructive">*</span>
                 </span>
                 <input
                   value={legalName}
@@ -299,7 +302,7 @@ export function CompanySection({
               </label>
 
               <label className="flex flex-col gap-1">
-                <span className="text-[10px] font-medium tracking-wide text-zinc-500 uppercase">
+                <span className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
                   Principal place of business
                 </span>
                 <input
@@ -311,7 +314,7 @@ export function CompanySection({
                 />
               </label>
 
-              {error !== null ? <p className="text-[11px] text-rose-300">{error}</p> : null}
+              {error !== null ? <p className="text-[11px] text-destructive">{error}</p> : null}
 
               <button
                 type="button"
@@ -319,7 +322,7 @@ export function CompanySection({
                   void save();
                 }}
                 disabled={saving || legalName.trim().length === 0}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-[11px] font-semibold text-black transition hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-foreground px-3 py-1.5 text-[11px] font-semibold text-background transition hover:bg-foreground/90 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {saving ? <Loader2 className="size-3 animate-spin" aria-hidden="true" /> : null}
                 Save &amp; add company

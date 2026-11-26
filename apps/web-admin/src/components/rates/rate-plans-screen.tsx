@@ -356,7 +356,7 @@ export function RatePlansScreen({ hotelId, initialPlans, roomTypes, currency, ca
 
         {notice !== null ? (
           <p
-            className="rounded-md border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-400"
+            className="rounded-md border border-success/40 bg-success/5 px-3 py-2 text-xs text-success dark:text-success"
             role="status"
           >
             {notice}
@@ -581,8 +581,8 @@ export function RatePlansScreen({ hotelId, initialPlans, roomTypes, currency, ca
  */
 function ScopeNotice() {
   return (
-    <div className="flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/5 p-4">
-      <Info className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
+    <div className="flex items-start gap-3 rounded-lg border border-warning/40 bg-warning/5 p-4">
+      <Info className="mt-0.5 size-4 shrink-0 text-warning dark:text-warning" aria-hidden />
       <div className="flex flex-col gap-1 text-xs">
         <p className="font-medium text-foreground">
           Bookings price from a plan when one is chosen in the booking form.

@@ -26,7 +26,7 @@ import {
 } from '@/lib/properties-client';
 
 const FIELD =
-  'w-full rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-xs text-zinc-200 focus:border-white/20 focus:outline-none disabled:opacity-60';
+  'w-full rounded-lg border border-border bg-foreground/[0.03] px-2.5 py-1.5 text-xs text-foreground focus:border-foreground/20 focus:outline-none disabled:opacity-60';
 
 function messageOf(cause: unknown): string {
   if (cause instanceof ApiRequestError) {
@@ -153,7 +153,7 @@ export function GuestProfilesScreen({
           <button
             type="submit"
             aria-label="Search"
-            className="rounded-lg border border-white/10 px-2.5 text-zinc-300 hover:border-white/25"
+            className="rounded-lg border border-border px-2.5 text-foreground/80 hover:border-foreground/25"
           >
             {busy === 'search' ? (
               <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
@@ -170,15 +170,15 @@ export function GuestProfilesScreen({
               setDraft({ ...EMPTY });
               setError(null);
             }}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs text-zinc-200 hover:border-white/25"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs text-foreground hover:border-foreground/25"
           >
             <Plus className="size-3.5" aria-hidden="true" />
             New profile
           </button>
         ) : null}
-        <ul className="flex flex-col divide-y divide-white/[0.05] rounded-xl border border-white/[0.08]">
+        <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
           {page.items.length === 0 ? (
-            <li className="px-3 py-6 text-center text-xs text-zinc-500">
+            <li className="px-3 py-6 text-center text-xs text-muted-foreground">
               {searched === '' ? 'No guest profiles yet.' : 'No profile matches.'}
             </li>
           ) : (
@@ -190,20 +190,20 @@ export function GuestProfilesScreen({
                     void run(item.id, async () => show(await fetchGuestProfile(hotelId, item.id)))
                   }
                   className={cn(
-                    'flex w-full flex-col items-start gap-0.5 px-3 py-2 text-left text-xs hover:bg-white/[0.03]',
-                    selected?.id === item.id && 'bg-white/[0.05]',
+                    'flex w-full flex-col items-start gap-0.5 px-3 py-2 text-left text-xs hover:bg-foreground/[0.03]',
+                    selected?.id === item.id && 'bg-foreground/[0.05]',
                   )}
                 >
-                  <span className="font-medium text-zinc-100">
+                  <span className="font-medium text-foreground">
                     {`${item.firstName} ${item.lastName}`.trim()}
                     {busy === item.id ? (
                       <Loader2 className="ml-1.5 inline size-3 animate-spin" aria-hidden="true" />
                     ) : null}
                   </span>
-                  <span className="text-zinc-500">
+                  <span className="text-muted-foreground">
                     {[item.email, item.phone].filter((part) => part !== null).join(' · ') || '—'}
                   </span>
-                  <span className="text-[11px] text-zinc-500">
+                  <span className="text-[11px] text-muted-foreground">
                     {item.stayCount} stay(s)
                     {item.lastArrivalDate === null ? '' : ` · last ${item.lastArrivalDate}`}
                   </span>
@@ -216,7 +216,7 @@ export function GuestProfilesScreen({
           <button
             type="button"
             onClick={() => void search(true)}
-            className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-zinc-300 hover:border-white/25"
+            className="rounded-lg border border-border px-3 py-1.5 text-xs text-foreground/80 hover:border-foreground/25"
           >
             Load more
           </button>
@@ -228,20 +228,20 @@ export function GuestProfilesScreen({
         {error === null ? null : (
           <p
             role="alert"
-            className="rounded-lg border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
+            className="rounded-lg border border-destructive/25 bg-destructive/10 px-3 py-2 text-xs text-destructive"
           >
             {error}
           </p>
         )}
         {draft === null ? (
-          <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-white/10 px-6 py-12 text-center text-xs text-zinc-500">
+          <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border px-6 py-12 text-center text-xs text-muted-foreground">
             <UserRound className="size-6" aria-hidden="true" />
             Pick a profile to see its stays, or create one. A profile collects a guest&apos;s
             bookings at this property, their preferences and internal notes.
           </div>
         ) : (
           <form
-            className="flex flex-col gap-3 rounded-xl border border-white/[0.08] p-4"
+            className="flex flex-col gap-3 rounded-xl border border-border p-4"
             onSubmit={(event) => {
               event.preventDefault();
               void run('save', async () => {
@@ -255,7 +255,7 @@ export function GuestProfilesScreen({
               });
             }}
           >
-            <h2 className="text-sm font-semibold text-white">
+            <h2 className="text-sm font-semibold text-foreground">
               {selected === null
                 ? 'New guest profile'
                 : `${selected.firstName} ${selected.lastName}`.trim()}
@@ -270,7 +270,7 @@ export function GuestProfilesScreen({
                   ['countryCode', 'Country (2 letters)'],
                 ] as const
               ).map(([key, label]) => (
-                <label key={key} className="flex flex-col gap-1 text-[11px] text-zinc-500">
+                <label key={key} className="flex flex-col gap-1 text-[11px] text-muted-foreground">
                   {label}
                   <input
                     value={draft[key]}
@@ -289,7 +289,7 @@ export function GuestProfilesScreen({
                 ['notes', 'Internal notes'],
               ] as const
             ).map(([key, label]) => (
-              <label key={key} className="flex flex-col gap-1 text-[11px] text-zinc-500">
+              <label key={key} className="flex flex-col gap-1 text-[11px] text-muted-foreground">
                 {label}
                 <textarea
                   value={draft[key]}
@@ -306,7 +306,7 @@ export function GuestProfilesScreen({
                 <button
                   type="submit"
                   disabled={busy === 'save'}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-500 disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary/90 px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary disabled:opacity-60"
                 >
                   {busy === 'save' ? (
                     <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
@@ -366,7 +366,7 @@ export function GuestProfilesScreen({
               />
             )}
             {selected.possibleDuplicates.length === 0 ? null : (
-              <div className="rounded-xl border border-amber-400/20 bg-amber-500/[0.06] px-3 py-2 text-xs text-amber-200">
+              <div className="rounded-xl border border-warning/20 bg-warning/[0.06] px-3 py-2 text-xs text-warning">
                 Other profiles share this guest&apos;s{' '}
                 {[...new Set(selected.possibleDuplicates.flatMap((dup) => dup.matchedOn))].join(
                   ' or ',
@@ -379,7 +379,7 @@ export function GuestProfilesScreen({
                     onClick={() =>
                       void run(dup.id, async () => show(await fetchGuestProfile(hotelId, dup.id)))
                     }
-                    className="underline hover:text-white"
+                    className="underline hover:text-foreground"
                   >
                     {`${dup.firstName} ${dup.lastName}`.trim()}
                     {index < selected.possibleDuplicates.length - 1 ? ', ' : ''}
@@ -413,29 +413,31 @@ function StayList({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="text-[11px] tracking-wide text-zinc-500 uppercase">{title}</h3>
-      {hint === undefined ? null : <p className="text-[11px] text-zinc-500">{hint}</p>}
+      <h3 className="text-[11px] tracking-wide text-muted-foreground uppercase">{title}</h3>
+      {hint === undefined ? null : <p className="text-[11px] text-muted-foreground">{hint}</p>}
       {stays.length === 0 ? (
-        <p className="text-xs text-zinc-500">{empty}</p>
+        <p className="text-xs text-muted-foreground">{empty}</p>
       ) : (
-        <ul className="flex flex-col divide-y divide-white/[0.05] rounded-xl border border-white/[0.08]">
+        <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
           {stays.map((stay) => (
             <li
               key={stay.reservationGuestId}
               className="tabular flex items-center gap-3 px-3 py-2 text-xs"
             >
-              <span className="font-mono text-zinc-200">{stay.bookingCode}</span>
-              <span className="text-zinc-400">
+              <span className="font-mono text-foreground">{stay.bookingCode}</span>
+              <span className="text-muted-foreground">
                 {stay.arrivalDate} → {stay.departureDate}
               </span>
-              <span className="text-zinc-500">{stay.status.toLowerCase().replace('_', ' ')}</span>
-              <span className="text-zinc-400">{stay.guestName}</span>
+              <span className="text-muted-foreground">
+                {stay.status.toLowerCase().replace('_', ' ')}
+              </span>
+              <span className="text-muted-foreground">{stay.guestName}</span>
               {stay.matchedOn === undefined ? null : (
-                <span className="text-[11px] text-amber-300">
+                <span className="text-[11px] text-warning">
                   matched on {stay.matchedOn.join(' + ')}
                 </span>
               )}
-              <span className="ml-auto text-zinc-300">
+              <span className="ml-auto text-foreground/80">
                 {formatMoney(stay.totalAmountMinor, stay.currency)}
               </span>
               {action === null ? null : (
@@ -443,7 +445,7 @@ function StayList({
                   type="button"
                   disabled={busy === stay.reservationGuestId}
                   onClick={() => action.run(stay)}
-                  className="inline-flex items-center gap-1 rounded-md border border-white/10 px-2 py-1 text-[11px] text-zinc-300 hover:border-white/25 disabled:opacity-60"
+                  className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] text-foreground/80 hover:border-foreground/25 disabled:opacity-60"
                 >
                   <action.icon className="size-3" aria-hidden="true" />
                   {action.label}

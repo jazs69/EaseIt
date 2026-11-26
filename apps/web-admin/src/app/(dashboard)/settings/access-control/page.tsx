@@ -19,12 +19,12 @@ export default function AccessControlPage() {
   return (
     <main className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-10 sm:px-6 lg:px-8">
       <header className="flex flex-col gap-2">
-        <nav aria-label="Breadcrumb" className="text-xs text-zinc-600">
+        <nav aria-label="Breadcrumb" className="text-xs text-muted-foreground/80">
           Settings <span aria-hidden="true">/</span>{' '}
-          <span className="text-zinc-400">Access Control</span>
+          <span className="text-muted-foreground">Access Control</span>
         </nav>
-        <h1 className="text-2xl font-semibold tracking-tight text-white">Access Control</h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-zinc-500">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Access Control</h1>
+        <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
           Who can do what at this property. Roles bundle granular permissions; a staff member may
           hold several, and their effective access is the union of them all.
         </p>

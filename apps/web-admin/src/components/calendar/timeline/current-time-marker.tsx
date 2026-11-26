@@ -69,16 +69,13 @@ export function CurrentTimeMarker({ calendar, gridTemplate }: CurrentTimeMarkerP
     >
       {/* +2 skips the sticky room-label column. The cell is only a positioning
           context; the line inside it carries the intra-column offset. */}
-      <div
-        className="relative"
-        style={{ gridColumn: columnIndex + 2, gridRow: 1 }}
-      >
+      <div className="relative" style={{ gridColumn: columnIndex + 2, gridRow: 1 }}>
         <span
-          className="absolute top-0 bottom-0 w-[1.5px] bg-red-500"
+          className="absolute top-0 bottom-0 w-[1.5px] bg-destructive"
           style={{ left: `${String(fraction * 100)}%` }}
         >
-          <span className="absolute -top-0.5 -left-[3px] size-2 rounded-full bg-red-500" />
-          <span className="absolute -top-5 left-1 rounded bg-red-500 px-1 py-px text-[9px] font-bold whitespace-nowrap text-white">
+          <span className="absolute -top-0.5 -left-[3px] size-2 rounded-full bg-destructive" />
+          <span className="absolute -top-5 left-1 rounded bg-destructive px-1 py-px text-[9px] font-bold whitespace-nowrap text-destructive-foreground">
             {label}
           </span>
         </span>

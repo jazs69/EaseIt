@@ -35,7 +35,7 @@ import {
 } from '@/lib/properties-client';
 
 const FIELD =
-  'w-full rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-xs text-zinc-200 focus:border-white/20 focus:outline-none';
+  'w-full rounded-lg border border-border bg-foreground/[0.03] px-2.5 py-1.5 text-xs text-foreground focus:border-foreground/20 focus:outline-none';
 
 function messageOf(cause: unknown): string {
   if (cause instanceof ApiRequestError) {
@@ -58,10 +58,10 @@ function messageOf(cause: unknown): string {
 }
 
 const PRIORITY_TONE: Record<WorkOrderPriority, string> = {
-  LOW: 'text-zinc-400',
-  NORMAL: 'text-zinc-300',
-  HIGH: 'text-amber-300',
-  URGENT: 'text-rose-300',
+  LOW: 'text-muted-foreground',
+  NORMAL: 'text-foreground/80',
+  HIGH: 'text-warning',
+  URGENT: 'text-destructive',
 };
 
 interface Room {
@@ -140,12 +140,12 @@ export function MaintenanceScreen({
               throughDate: today,
             })
           }
-          className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-500"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-primary/90 px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary"
         >
           <Plus className="size-3.5" aria-hidden="true" />
           Report a fault
         </button>
-        <div className="ml-auto flex gap-1 rounded-lg border border-white/[0.08] p-0.5 text-xs">
+        <div className="ml-auto flex gap-1 rounded-lg border border-border p-0.5 text-xs">
           {(['active', 'all'] as const).map((value) => (
             <button
               key={value}
@@ -157,8 +157,8 @@ export function MaintenanceScreen({
               className={cn(
                 'rounded-md px-2.5 py-1',
                 filter === value
-                  ? 'bg-white/[0.08] text-white'
-                  : 'text-zinc-400 hover:text-zinc-200',
+                  ? 'bg-foreground/[0.08] text-foreground'
+                  : 'text-muted-foreground hover:text-foreground',
               )}
             >
               {value === 'active' ? 'Open' : 'All'}
@@ -170,7 +170,7 @@ export function MaintenanceScreen({
       {error === null ? null : (
         <p
           role="alert"
-          className="rounded-lg border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
+          className="rounded-lg border border-destructive/25 bg-destructive/10 px-3 py-2 text-xs text-destructive"
         >
           {error}
         </p>
@@ -178,7 +178,7 @@ export function MaintenanceScreen({
 
       {form === null ? null : (
         <form
-          className="flex flex-col gap-3 rounded-xl border border-white/[0.08] p-4"
+          className="flex flex-col gap-3 rounded-xl border border-border p-4"
           onSubmit={(event) => {
             event.preventDefault();
             void run('create', async () => {
@@ -196,9 +196,9 @@ export function MaintenanceScreen({
             });
           }}
         >
-          <h2 className="text-sm font-semibold text-white">Report a fault</h2>
+          <h2 className="text-sm font-semibold text-foreground">Report a fault</h2>
           <div className="grid gap-3 sm:grid-cols-[10rem_1fr_9rem]">
-            <label className="flex flex-col gap-1 text-[11px] text-zinc-500">
+            <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
               Room
               <select
                 value={form.roomId}
@@ -214,7 +214,7 @@ export function MaintenanceScreen({
                 ))}
               </select>
             </label>
-            <label className="flex flex-col gap-1 text-[11px] text-zinc-500">
+            <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
               What is wrong
               <input
                 value={form.title}
@@ -225,7 +225,7 @@ export function MaintenanceScreen({
                 className={FIELD}
               />
             </label>
-            <label className="flex flex-col gap-1 text-[11px] text-zinc-500">
+            <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
               Priority
               <select
                 value={form.priority}
@@ -242,7 +242,7 @@ export function MaintenanceScreen({
               </select>
             </label>
           </div>
-          <label className="flex flex-col gap-1 text-[11px] text-zinc-500">
+          <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
             Details (optional)
             <textarea
               value={form.description}
@@ -253,7 +253,7 @@ export function MaintenanceScreen({
             />
           </label>
           {canBlock ? (
-            <div className="flex flex-wrap items-end gap-3 text-xs text-zinc-300">
+            <div className="flex flex-wrap items-end gap-3 text-xs text-foreground/80">
               <label className="flex items-center gap-1.5">
                 <input
                   type="checkbox"
@@ -264,7 +264,7 @@ export function MaintenanceScreen({
               </label>
               {form.outOfOrder ? (
                 <>
-                  <label className="flex flex-col gap-1 text-[11px] text-zinc-500">
+                  <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
                     First night
                     <input
                       type="date"
@@ -274,7 +274,7 @@ export function MaintenanceScreen({
                       className={FIELD}
                     />
                   </label>
-                  <label className="flex flex-col gap-1 text-[11px] text-zinc-500">
+                  <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
                     Last night
                     <input
                       type="date"
@@ -292,14 +292,14 @@ export function MaintenanceScreen({
             <button
               type="button"
               onClick={() => setForm(null)}
-              className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-zinc-300 hover:border-white/25"
+              className="rounded-lg border border-border px-3 py-1.5 text-xs text-foreground/80 hover:border-foreground/25"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={busy === 'create'}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-500 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-primary/90 px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary disabled:opacity-60"
             >
               {busy === 'create' ? (
                 <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
@@ -310,9 +310,9 @@ export function MaintenanceScreen({
         </form>
       )}
 
-      <ul className="flex flex-col divide-y divide-white/[0.05] rounded-xl border border-white/[0.08]">
+      <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
         {data.items.length === 0 ? (
-          <li className="flex flex-col items-center gap-2 px-6 py-10 text-center text-xs text-zinc-500">
+          <li className="flex flex-col items-center gap-2 px-6 py-10 text-center text-xs text-muted-foreground">
             <Wrench className="size-5" aria-hidden="true" />
             {filter === 'active' ? 'No open work orders.' : 'No work orders yet.'}
           </li>
@@ -334,7 +334,7 @@ export function MaintenanceScreen({
         )}
       </ul>
 
-      <p className="text-[11px] leading-relaxed text-zinc-500">
+      <p className="text-[11px] leading-relaxed text-muted-foreground">
         Taking a room out of order withholds it from sale for the nights chosen; a room with a guest
         on those nights is refused. Resolving or cancelling the order gives the room back from the
         business date ({today}); nights already spent out of order stay recorded.
@@ -371,20 +371,20 @@ function OrderRow({
     void run(`${order.id}:${label}`, async () => onChanged(await work()));
   const pending = (label: string) => busy === `${order.id}:${label}`;
   const button =
-    'rounded-md border border-white/10 px-2 py-1 text-[11px] text-zinc-300 hover:border-white/25 disabled:opacity-60';
+    'rounded-md border border-border px-2 py-1 text-[11px] text-foreground/80 hover:border-foreground/25 disabled:opacity-60';
 
   return (
     <li className="flex flex-col gap-2 px-3 py-3 text-xs">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono text-zinc-100">Room {order.roomNumber}</span>
-        <span className="font-medium text-white">{order.title}</span>
+        <span className="font-mono text-foreground">Room {order.roomNumber}</span>
+        <span className="font-medium text-foreground">{order.title}</span>
         <span className={PRIORITY_TONE[order.priority]}>
           {WORK_ORDER_PRIORITY_LABELS[order.priority]}
         </span>
         <span
           className={cn(
             'rounded px-1.5 py-0.5 text-[10px]',
-            active ? 'bg-amber-500/10 text-amber-200' : 'bg-white/[0.05] text-zinc-400',
+            active ? 'bg-warning/10 text-warning' : 'bg-foreground/[0.05] text-muted-foreground',
           )}
         >
           {WORK_ORDER_STATUS_LABELS[order.status]}
@@ -393,20 +393,22 @@ function OrderRow({
           <span
             className={cn(
               'text-[11px]',
-              order.outOfOrder.active ? 'text-rose-300' : 'text-zinc-500',
+              order.outOfOrder.active ? 'text-destructive' : 'text-muted-foreground',
             )}
           >
             {order.outOfOrder.active ? 'Out of order' : 'Was out of order'}{' '}
             {order.outOfOrder.fromDate} → {order.outOfOrder.throughDate}
           </span>
         )}
-        <span className="ml-auto text-[11px] text-zinc-500">
+        <span className="ml-auto text-[11px] text-muted-foreground">
           {order.reportedBy.name} · {order.createdAt.slice(0, 10)}
         </span>
       </div>
-      {order.description === null ? null : <p className="text-zinc-400">{order.description}</p>}
+      {order.description === null ? null : (
+        <p className="text-muted-foreground">{order.description}</p>
+      )}
       {order.resolutionNote === null ? null : (
-        <p className="text-zinc-500">Closing note: {order.resolutionNote}</p>
+        <p className="text-muted-foreground">Closing note: {order.resolutionNote}</p>
       )}
       {canManage && active ? (
         <div className="flex flex-wrap items-center gap-2">
@@ -420,7 +422,7 @@ function OrderRow({
                 }),
               )
             }
-            className="rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 text-[11px] text-zinc-200"
+            className="rounded-md border border-border bg-foreground/[0.03] px-2 py-1 text-[11px] text-foreground"
           >
             <option value="">Unassigned</option>
             {assignees.map((person) => (
@@ -447,7 +449,7 @@ function OrderRow({
                 value={range.fromDate}
                 min={businessDate}
                 onChange={(event) => setRange({ ...range, fromDate: event.target.value })}
-                className="rounded-md border border-white/10 bg-white/[0.03] px-1.5 py-1 text-[11px] text-zinc-200"
+                className="rounded-md border border-border bg-foreground/[0.03] px-1.5 py-1 text-[11px] text-foreground"
               />
               <input
                 type="date"
@@ -455,7 +457,7 @@ function OrderRow({
                 value={range.throughDate}
                 min={range.fromDate}
                 onChange={(event) => setRange({ ...range, throughDate: event.target.value })}
-                className="rounded-md border border-white/10 bg-white/[0.03] px-1.5 py-1 text-[11px] text-zinc-200"
+                className="rounded-md border border-border bg-foreground/[0.03] px-1.5 py-1 text-[11px] text-foreground"
               />
               <button
                 type="button"
@@ -480,12 +482,12 @@ function OrderRow({
             maxLength={2000}
             onChange={(event) => setNote(event.target.value)}
             placeholder="Closing note"
-            className="min-w-[10rem] flex-1 rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 text-[11px] text-zinc-200"
+            className="min-w-[10rem] flex-1 rounded-md border border-border bg-foreground/[0.03] px-2 py-1 text-[11px] text-foreground"
           />
           <button
             type="button"
             disabled={pending('resolve')}
-            className="rounded-md bg-emerald-600 px-2 py-1 text-[11px] font-medium text-white hover:bg-emerald-500 disabled:opacity-60"
+            className="rounded-md bg-success/90 px-2 py-1 text-[11px] font-medium text-success-foreground hover:bg-success disabled:opacity-60"
             onClick={() =>
               act('resolve', () =>
                 resolveWorkOrder(hotelId, order.id, note.trim() === '' ? null : note.trim()),
@@ -508,7 +510,7 @@ function OrderRow({
           </button>
         </div>
       ) : order.assignedTo === null ? null : (
-        <p className="text-[11px] text-zinc-500">Assigned to {order.assignedTo.name}</p>
+        <p className="text-[11px] text-muted-foreground">Assigned to {order.assignedTo.name}</p>
       )}
     </li>
   );

@@ -202,10 +202,10 @@ export function MoreAppsPopover({ isOpen, onClose, hotelId, roles }: MoreAppsPop
         aria-label="More apps"
         className={cn(
           'absolute right-0 z-50 mt-2 w-80 rounded-2xl p-5',
-          'border border-white/10 bg-[#0f141f]/95 shadow-2xl backdrop-blur-xl',
+          'border border-border bg-card/95 shadow-2xl backdrop-blur-xl',
         )}
       >
-        <h2 className="mb-4 text-xs font-semibold tracking-wider text-zinc-400 uppercase">
+        <h2 className="mb-4 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
           More apps
         </h2>
 
@@ -229,8 +229,8 @@ export function MoreAppsPopover({ isOpen, onClose, hotelId, roles }: MoreAppsPop
                     className={cn(
                       'flex size-12 items-center justify-center rounded-xl border transition',
                       disabled
-                        ? 'border-white/[0.06] bg-zinc-800/40 text-zinc-500'
-                        : 'border-white/[0.08] bg-zinc-800/60 text-zinc-200 group-hover:border-blue-500/40 group-hover:text-blue-400',
+                        ? 'border-border bg-muted/40 text-muted-foreground'
+                        : 'border-border bg-muted/60 text-foreground group-hover:border-primary/40 group-hover:text-primary',
                     )}
                   >
                     <Icon className="size-5" aria-hidden="true" />
@@ -239,7 +239,7 @@ export function MoreAppsPopover({ isOpen, onClose, hotelId, roles }: MoreAppsPop
                   {app.isLocked === true ? (
                     <span
                       aria-hidden="true"
-                      className="absolute -top-1.5 -right-1.5 flex size-4 items-center justify-center rounded-full border border-amber-500/30 bg-amber-500/20 text-amber-400"
+                      className="absolute -top-1.5 -right-1.5 flex size-4 items-center justify-center rounded-full border border-warning/30 bg-warning/20 text-warning"
                     >
                       <Lock className="size-2.5" />
                     </span>
@@ -249,7 +249,7 @@ export function MoreAppsPopover({ isOpen, onClose, hotelId, roles }: MoreAppsPop
                 <span
                   className={cn(
                     'mt-2 text-center text-xs',
-                    disabled ? 'text-zinc-500' : 'font-medium text-zinc-300',
+                    disabled ? 'text-muted-foreground' : 'font-medium text-foreground/80',
                   )}
                 >
                   {app.name}

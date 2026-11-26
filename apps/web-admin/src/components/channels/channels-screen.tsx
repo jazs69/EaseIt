@@ -33,11 +33,11 @@ import {
 } from '@/lib/properties-client';
 
 const FIELD =
-  'w-full rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-xs text-zinc-200 focus:border-white/20 focus:outline-none';
+  'w-full rounded-lg border border-border bg-foreground/[0.03] px-2.5 py-1.5 text-xs text-foreground focus:border-foreground/20 focus:outline-none';
 const BUTTON =
-  'inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-white/[0.05] disabled:opacity-50';
+  'inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-foreground/[0.05] disabled:opacity-50';
 const PRIMARY =
-  'inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-500 disabled:opacity-50';
+  'inline-flex items-center gap-1.5 rounded-lg bg-primary/90 px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary disabled:opacity-50';
 
 function messageOf(cause: unknown): string {
   if (cause instanceof ApiRequestError) {
@@ -92,7 +92,7 @@ export function ChannelsScreen({
       {error === null ? null : (
         <div
           role="alert"
-          className="rounded-lg border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
+          className="rounded-lg border border-destructive/25 bg-destructive/10 px-3 py-2 text-xs text-destructive"
         >
           {error}
         </div>
@@ -146,9 +146,9 @@ function ConnectForm({
   const chosen = overview.providers.find((p) => p.provider === provider);
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-white/[0.08] p-4">
-      <h2 className="text-sm font-semibold text-white">Connect a channel provider</h2>
-      <p className="text-xs text-zinc-400">
+    <section className="flex flex-col gap-3 rounded-xl border border-border p-4">
+      <h2 className="text-sm font-semibold text-foreground">Connect a channel provider</h2>
+      <p className="text-xs text-muted-foreground">
         The connection starts paused. Map room types and rate plans, then switch it on: the whole
         calendar is pushed once, and every change after that.
       </p>
@@ -162,7 +162,7 @@ function ConnectForm({
             );
           }}
         >
-          <label className="flex flex-col gap-1 text-xs text-zinc-400">
+          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
             Provider
             <select
               className={FIELD}
@@ -176,7 +176,7 @@ function ConnectForm({
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-xs text-zinc-400">
+          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
             The provider&apos;s property id
             <input
               className={FIELD}
@@ -198,10 +198,12 @@ function ConnectForm({
           </button>
         </form>
       ) : (
-        <p className="text-xs text-zinc-500">Connecting a provider needs channels:manage.</p>
+        <p className="text-xs text-muted-foreground">
+          Connecting a provider needs channels:manage.
+        </p>
       )}
       {chosen !== undefined && !chosen.configured ? (
-        <p className="text-xs text-amber-300">
+        <p className="text-xs text-warning">
           This server holds no credentials for {chosen.label}. You can connect and map now; nothing
           is sent until they are configured.
         </p>
@@ -234,18 +236,20 @@ function ConnectionPanel({
 
   return (
     <div className="flex flex-col gap-5">
-      <section className="flex flex-col gap-3 rounded-xl border border-white/[0.08] p-4">
+      <section className="flex flex-col gap-3 rounded-xl border border-border p-4">
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-sm font-semibold text-white">{label}</h2>
+          <h2 className="text-sm font-semibold text-foreground">{label}</h2>
           <span
             className={cn(
               'rounded-full px-2 py-0.5 text-[11px] font-medium',
-              active ? 'bg-emerald-500/15 text-emerald-300' : 'bg-zinc-500/15 text-zinc-300',
+              active ? 'bg-success/15 text-success' : 'bg-muted-foreground/15 text-foreground/80',
             )}
           >
             {active ? 'On' : 'Paused'}
           </span>
-          <span className="text-xs text-zinc-500">Property id {connection.externalPropertyId}</span>
+          <span className="text-xs text-muted-foreground">
+            Property id {connection.externalPropertyId}
+          </span>
           <div className="ml-auto flex flex-wrap gap-2">
             {canSync && active ? (
               <>
@@ -286,7 +290,7 @@ function ConnectionPanel({
           </div>
         </div>
         {!connection.providerConfigured ? (
-          <p className="text-xs text-amber-300">
+          <p className="text-xs text-warning">
             This server holds no credentials for the provider; nothing is sent or fetched.
           </p>
         ) : null}
@@ -336,10 +340,10 @@ function ConnectionPanel({
 function Fact({ term, value, problem }: { term: string; value: string; problem: string | null }) {
   return (
     <div className="flex flex-col">
-      <dt className="text-zinc-500">{term}</dt>
-      <dd className="text-zinc-200">
+      <dt className="text-muted-foreground">{term}</dt>
+      <dd className="text-foreground">
         {value}
-        {problem === null ? null : <span className="ml-2 text-amber-300">{problem}</span>}
+        {problem === null ? null : <span className="ml-2 text-warning">{problem}</span>}
       </dd>
     </div>
   );
@@ -388,22 +392,22 @@ function MappingEditor({
     });
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-white/[0.08] p-4">
+    <section className="flex flex-col gap-3 rounded-xl border border-border p-4">
       <div className="flex items-center gap-3">
-        <h2 className="text-sm font-semibold text-white">Mapping</h2>
-        <p className="text-xs text-zinc-500">
+        <h2 className="text-sm font-semibold text-foreground">Mapping</h2>
+        <p className="text-xs text-muted-foreground">
           The provider&apos;s ids for each room type, and for each rate plan sold through it. Blank
           means not sold on the channels.
         </p>
       </div>
-      <div className="flex flex-col divide-y divide-white/[0.06]">
+      <div className="flex flex-col divide-y divide-border">
         {overview.roomTypes
           .filter((type) => !type.retired)
           .map((type) => (
             <div key={type.roomTypeId} className="grid gap-2 py-3 sm:grid-cols-[14rem_1fr]">
               <div className="text-xs">
-                <div className="font-medium text-zinc-200">{type.name}</div>
-                <div className="text-zinc-500">{type.code}</div>
+                <div className="font-medium text-foreground">{type.name}</div>
+                <div className="text-muted-foreground">{type.code}</div>
               </div>
               <div className="flex flex-col gap-2">
                 <input
@@ -418,12 +422,12 @@ function MappingEditor({
                 {type.ratePlans.map((plan) => (
                   <label
                     key={plan.ratePlanId}
-                    className="grid items-center gap-2 text-xs text-zinc-400 sm:grid-cols-[12rem_1fr]"
+                    className="grid items-center gap-2 text-xs text-muted-foreground sm:grid-cols-[12rem_1fr]"
                   >
                     <span>
-                      {plan.name} <span className="text-zinc-600">{plan.code}</span>
+                      {plan.name} <span className="text-muted-foreground/80">{plan.code}</span>
                       {plan.active ? null : (
-                        <span className="ml-1 text-amber-300">(inactive: pushed as closed)</span>
+                        <span className="ml-1 text-warning">(inactive: pushed as closed)</span>
                       )}
                     </span>
                     <input
@@ -442,7 +446,7 @@ function MappingEditor({
                   </label>
                 ))}
                 {type.ratePlans.length === 0 ? (
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-xs text-muted-foreground">
                     No rate plan prices this room type; only availability is pushed.
                   </p>
                 ) : null}
@@ -527,10 +531,10 @@ function InboundList({
   };
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-white/[0.08] p-4">
+    <section className="flex flex-col gap-3 rounded-xl border border-border p-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-sm font-semibold text-white">Inbound bookings</h2>
-        <div className="ml-auto flex gap-1 rounded-lg border border-white/[0.08] p-0.5 text-xs">
+        <h2 className="text-sm font-semibold text-foreground">Inbound bookings</h2>
+        <div className="ml-auto flex gap-1 rounded-lg border border-border p-0.5 text-xs">
           {(['attention', 'all'] as const).map((value) => (
             <button
               key={value}
@@ -538,7 +542,7 @@ function InboundList({
               onClick={() => setFilter(value)}
               className={cn(
                 'rounded-md px-2 py-1',
-                filter === value ? 'bg-white/[0.08] text-white' : 'text-zinc-400',
+                filter === value ? 'bg-foreground/[0.08] text-foreground' : 'text-muted-foreground',
               )}
             >
               {value === 'attention' ? 'Needs attention' : 'All'}
@@ -546,43 +550,45 @@ function InboundList({
           ))}
         </div>
       </div>
-      {error === null ? null : <p className="text-xs text-rose-300">{error}</p>}
+      {error === null ? null : <p className="text-xs text-destructive">{error}</p>}
       {items === null ? (
-        <p className="text-xs text-zinc-500">Loading…</p>
+        <p className="text-xs text-muted-foreground">Loading…</p>
       ) : items.length === 0 ? (
-        <p className="flex items-center gap-1.5 text-xs text-zinc-400">
-          <CheckCircle2 className="size-3.5 text-emerald-400" aria-hidden="true" />
+        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <CheckCircle2 className="size-3.5 text-success" aria-hidden="true" />
           {filter === 'attention' ? 'Nothing needs attention.' : 'No bookings received yet.'}
         </p>
       ) : (
-        <ul className="flex flex-col divide-y divide-white/[0.06]">
+        <ul className="flex flex-col divide-y divide-border">
           {items.map((message) => (
             <li key={message.id} className="flex flex-col gap-1 py-3 text-xs">
               <div className="flex flex-wrap items-center gap-2">
                 {message.status === 'NEEDS_ATTENTION' ? (
-                  <AlertTriangle className="size-3.5 text-amber-300" aria-hidden="true" />
+                  <AlertTriangle className="size-3.5 text-warning" aria-hidden="true" />
                 ) : null}
-                <span className="font-medium text-zinc-200">
+                <span className="font-medium text-foreground">
                   {message.summary === null
                     ? `Message ${message.externalMessageId}`
                     : `${message.summary.guestName} · ${message.summary.arrivalDate} → ${message.summary.departureDate}`}
                 </span>
-                <span className="text-zinc-500">
+                <span className="text-muted-foreground">
                   {message.summary?.otaName ?? ''} {message.summary?.otaReservationCode ?? ''} ·{' '}
                   {message.revisionKind ?? '—'}
                 </span>
-                <span className="text-zinc-500">
+                <span className="text-muted-foreground">
                   {message.status.replace('_', ' ').toLowerCase()}
                 </span>
                 {message.attentionCode === null ? null : (
-                  <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] text-amber-300">
+                  <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[11px] text-warning">
                     {CHANNEL_ATTENTION_LABELS[message.attentionCode]}
                   </span>
                 )}
               </div>
-              {message.outcome === null ? null : <p className="text-zinc-400">{message.outcome}</p>}
+              {message.outcome === null ? null : (
+                <p className="text-muted-foreground">{message.outcome}</p>
+              )}
               {message.reservations.length > 0 ? (
-                <p className="text-zinc-500">
+                <p className="text-muted-foreground">
                   Reservations: {message.reservations.map((r) => r.confirmationCode).join(', ')}
                 </p>
               ) : null}
@@ -646,41 +652,41 @@ function AttemptLog({ hotelId, connectionId }: { hotelId: string; connectionId: 
   };
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-white/[0.08] p-4">
-      <h2 className="text-sm font-semibold text-white">Provider calls</h2>
-      {error === null ? null : <p className="text-xs text-rose-300">{error}</p>}
+    <section className="flex flex-col gap-3 rounded-xl border border-border p-4">
+      <h2 className="text-sm font-semibold text-foreground">Provider calls</h2>
+      {error === null ? null : <p className="text-xs text-destructive">{error}</p>}
       {items === null ? (
-        <p className="text-xs text-zinc-500">Loading…</p>
+        <p className="text-xs text-muted-foreground">Loading…</p>
       ) : items.length === 0 ? (
-        <p className="text-xs text-zinc-500">No calls yet.</p>
+        <p className="text-xs text-muted-foreground">No calls yet.</p>
       ) : (
-        <ul className="flex flex-col divide-y divide-white/[0.06] text-xs">
+        <ul className="flex flex-col divide-y divide-border text-xs">
           {items.map((attempt) => (
             <li key={attempt.id} className="py-2">
               <details>
                 <summary className="flex cursor-pointer flex-wrap items-center gap-2">
-                  <span className={attempt.ok ? 'text-emerald-300' : 'text-rose-300'}>
+                  <span className={attempt.ok ? 'text-success' : 'text-destructive'}>
                     {attempt.ok ? 'OK' : 'Failed'}
                   </span>
-                  <span className="text-zinc-200">{attempt.operation}</span>
-                  <span className="text-zinc-500">
+                  <span className="text-foreground">{attempt.operation}</span>
+                  <span className="text-muted-foreground">
                     {attempt.method} {attempt.path}
                   </span>
-                  <span className="text-zinc-500">
+                  <span className="text-muted-foreground">
                     {attempt.responseStatus ?? '—'} · {attempt.durationMs} ms ·{' '}
                     {when(attempt.createdAt)}
                   </span>
                   {attempt.error === null ? null : (
-                    <span className="text-rose-300">{attempt.error}</span>
+                    <span className="text-destructive">{attempt.error}</span>
                   )}
                 </summary>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                  <pre className="max-h-64 overflow-auto rounded-lg bg-black/30 p-2 text-[11px] text-zinc-300">
+                  <pre className="max-h-64 overflow-auto rounded-lg bg-muted/30 p-2 text-[11px] text-foreground/80">
                     {attempt.requestBody === null
                       ? 'No request body recorded.'
                       : JSON.stringify(attempt.requestBody, null, 2)}
                   </pre>
-                  <pre className="max-h-64 overflow-auto rounded-lg bg-black/30 p-2 text-[11px] text-zinc-300">
+                  <pre className="max-h-64 overflow-auto rounded-lg bg-muted/30 p-2 text-[11px] text-foreground/80">
                     {attempt.responseBody === null
                       ? 'No response body recorded.'
                       : JSON.stringify(attempt.responseBody, null, 2)}

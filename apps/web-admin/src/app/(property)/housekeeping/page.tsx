@@ -56,7 +56,8 @@ export default async function HousekeepingPage({
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">Housekeeping</h1>
         <p className="text-sm text-muted-foreground">
-          Business date {board.businessDate}. Status, arrivals and departures, and the work on each room.
+          Business date {board.businessDate}. Status, arrivals and departures, and the work on each
+          room.
         </p>
       </header>
       <HousekeepingBoardView hotelId={hotelId} initial={board} />

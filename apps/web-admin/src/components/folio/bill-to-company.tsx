@@ -33,7 +33,7 @@ function messageOf(cause: unknown): string {
 }
 
 const pill =
-  'flex shrink-0 items-center gap-1.5 rounded-lg border border-white/[0.08] px-2.5 py-1.5 text-[11px] font-semibold tracking-wider uppercase transition-colors';
+  'flex shrink-0 items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-semibold tracking-wider uppercase transition-colors';
 
 export function BillToCompany({
   hotelId,
@@ -93,8 +93,8 @@ export function BillToCompany({
         }}
         className={
           usable
-            ? `${pill} text-zinc-200 hover:border-white/25 hover:bg-white/[0.04]`
-            : `${pill} cursor-not-allowed text-zinc-500 opacity-60`
+            ? `${pill} text-foreground hover:border-foreground/25 hover:bg-foreground/[0.04]`
+            : `${pill} cursor-not-allowed text-muted-foreground opacity-60`
         }
       >
         <Building2 className="size-3.5" aria-hidden="true" />
@@ -117,10 +117,11 @@ export function BillToCompany({
             role="dialog"
             aria-modal="true"
             aria-label="Bill to company"
-            className="relative flex w-full max-w-80 flex-col gap-3 rounded-xl border border-white/10 bg-zinc-950 p-4 text-xs text-zinc-300 shadow-xl"
+            className="relative flex w-full max-w-80 flex-col gap-3 rounded-xl border border-border bg-background p-4 text-xs text-foreground/80 shadow-xl"
           >
             <p>
-              Moves the amount onto <span className="font-medium text-white">{company.name}</span>
+              Moves the amount onto{' '}
+              <span className="font-medium text-foreground">{company.name}</span>
               &apos;s account. The folio is settled by it; the company owes it and is invoiced.
               Balance due: {formatMoney(balance, currency)}.
             </p>
@@ -130,7 +131,7 @@ export function BillToCompany({
                 inputMode="decimal"
                 value={panel.amount}
                 onChange={(event) => setPanel({ ...panel, amount: event.target.value })}
-                className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-white focus:border-white/25 focus:outline-none"
+                className="rounded-lg border border-border bg-foreground/[0.03] px-2.5 py-1.5 text-foreground focus:border-foreground/25 focus:outline-none"
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -139,11 +140,11 @@ export function BillToCompany({
                 value={panel.remark}
                 maxLength={200}
                 onChange={(event) => setPanel({ ...panel, remark: event.target.value })}
-                className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-white focus:border-white/25 focus:outline-none"
+                className="rounded-lg border border-border bg-foreground/[0.03] px-2.5 py-1.5 text-foreground focus:border-foreground/25 focus:outline-none"
               />
             </label>
             {error === null ? null : (
-              <p role="alert" className="text-rose-300">
+              <p role="alert" className="text-destructive">
                 {error}
               </p>
             )}
@@ -151,7 +152,7 @@ export function BillToCompany({
               <button
                 type="button"
                 onClick={() => setPanel(null)}
-                className="rounded-lg border border-white/10 px-3 py-1.5 text-zinc-300 hover:border-white/25"
+                className="rounded-lg border border-border px-3 py-1.5 text-foreground/80 hover:border-foreground/25"
               >
                 Cancel
               </button>
@@ -159,7 +160,7 @@ export function BillToCompany({
                 type="button"
                 disabled={busy}
                 onClick={() => void submit()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 font-medium text-white hover:bg-blue-500 disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-primary/90 px-3 py-1.5 font-medium text-primary-foreground hover:bg-primary disabled:opacity-60"
               >
                 {busy ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : null}
                 Bill to company

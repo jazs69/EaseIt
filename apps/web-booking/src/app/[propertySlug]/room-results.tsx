@@ -236,7 +236,7 @@ export function RoomResults({
                 <div className="flex flex-col">
                   <span className="font-medium">{offer.ratePlanName}</span>
                   {offer.promotionName && (
-                    <span className="text-xs text-emerald-700">{offer.promotionName}</span>
+                    <span className="text-xs text-success">{offer.promotionName}</span>
                   )}
                   {offer.description && (
                     <span className="text-xs text-muted-foreground">{offer.description}</span>

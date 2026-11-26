@@ -41,10 +41,10 @@ export default async function PropertyReportsPage({
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col px-4 py-8 sm:px-6 lg:px-8">
       <header>
-        <h1 className="text-2xl font-bold tracking-tight text-white">Property Reports</h1>
-        <p className="mt-1 text-sm text-zinc-400">
-          Operational and financial reports for this property. Figures come from the same
-          inventory counters the booking path enforces against.
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">Property Reports</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Operational and financial reports for this property. Figures come from the same inventory
+          counters the booking path enforces against.
         </p>
       </header>
 

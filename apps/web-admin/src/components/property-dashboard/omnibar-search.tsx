@@ -77,16 +77,16 @@ const MATCH_ICON: Record<ReservationSearchHit['matchedField'], LucideIcon> = {
 function statusTone(status: ReservationSearchHit['status']): string {
   switch (status) {
     case ReservationStatus.CHECKED_IN:
-      return 'border-emerald-400/30 bg-emerald-500/[0.12] text-emerald-300';
+      return 'border-success/30 bg-success/[0.12] text-success';
     case ReservationStatus.CONFIRMED:
-      return 'border-amber-400/30 bg-amber-500/[0.12] text-amber-200';
+      return 'border-warning/30 bg-warning/[0.12] text-warning';
     case ReservationStatus.CHECKED_OUT:
-      return 'border-white/[0.12] bg-white/[0.05] text-zinc-400';
+      return 'border-border bg-foreground/[0.05] text-muted-foreground';
     case ReservationStatus.CANCELLED:
     case ReservationStatus.NO_SHOW:
-      return 'border-rose-400/30 bg-rose-500/[0.1] text-rose-300';
+      return 'border-destructive/30 bg-destructive/[0.1] text-destructive';
     default:
-      return 'border-white/[0.12] bg-white/[0.05] text-zinc-300';
+      return 'border-border bg-foreground/[0.05] text-foreground/80';
   }
 }
 
@@ -113,7 +113,7 @@ function Highlighted({ value, query }: { value: string; query: string }) {
   return (
     <>
       {value.slice(0, at)}
-      <mark className="rounded bg-blue-500/30 px-0.5 text-blue-100">
+      <mark className="rounded bg-primary/30 px-0.5 text-primary">
         {value.slice(at, at + query.length)}
       </mark>
       {value.slice(at + query.length)}
@@ -229,25 +229,22 @@ export function OmnibarSearch({ hotelId }: OmnibarSearchProps) {
    * the 300ms debounce has even elapsed, so the box acknowledges the keystroke
    * rather than sitting still for a third of a second.
    */
-  const onQueryChange = useCallback(
-    (value: string) => {
-      setQuery(value);
-      setOpen(true);
+  const onQueryChange = useCallback((value: string) => {
+    setQuery(value);
+    setOpen(true);
 
-      if (value.trim().length < MIN_QUERY) {
-        setHits([]);
-        setTruncated(false);
-        setLoading(false);
-        setError(null);
-        setActiveIndex(0);
-        return;
-      }
-
-      setLoading(true);
+    if (value.trim().length < MIN_QUERY) {
+      setHits([]);
+      setTruncated(false);
+      setLoading(false);
       setError(null);
-    },
-    [],
-  );
+      setActiveIndex(0);
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+  }, []);
 
   const close = useCallback(() => {
     setOpen(false);
@@ -318,12 +315,12 @@ export function OmnibarSearch({ hotelId }: OmnibarSearchProps) {
       <div
         className={cn(
           'relative flex items-center rounded-full',
-          'border border-white/[0.08] bg-zinc-900/60',
-          'transition-colors focus-within:border-blue-500/50',
+          'border border-border bg-card/60',
+          'transition-colors focus-within:border-primary/50',
         )}
       >
         <Search
-          className="pointer-events-none absolute left-4 size-4 text-zinc-600"
+          className="pointer-events-none absolute left-4 size-4 text-muted-foreground/80"
           aria-hidden="true"
         />
         <input
@@ -345,12 +342,12 @@ export function OmnibarSearch({ hotelId }: OmnibarSearchProps) {
             setOpen(true);
           }}
           onKeyDown={onInputKeyDown}
-          className="w-full rounded-full bg-transparent py-1.5 pr-20 pl-10 text-sm text-white placeholder:text-zinc-600 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+          className="w-full rounded-full bg-transparent py-1.5 pr-20 pl-10 text-sm text-foreground placeholder:text-muted-foreground/80 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
         />
 
         <span className="absolute right-3 flex items-center gap-1.5">
           {loading ? (
-            <Loader2 className="size-3.5 animate-spin text-blue-400" aria-hidden="true" />
+            <Loader2 className="size-3.5 animate-spin text-primary" aria-hidden="true" />
           ) : null}
           {query.length > 0 ? (
             <button
@@ -360,7 +357,7 @@ export function OmnibarSearch({ hotelId }: OmnibarSearchProps) {
                 inputRef.current?.focus();
               }}
               aria-label="Clear search"
-              className="grid size-4 place-items-center rounded text-zinc-500 transition-colors hover:text-white"
+              className="grid size-4 place-items-center rounded text-muted-foreground transition-colors hover:text-foreground"
             >
               <X className="size-3.5" aria-hidden="true" />
             </button>
@@ -370,7 +367,7 @@ export function OmnibarSearch({ hotelId }: OmnibarSearchProps) {
             // between the field and its results.
             <kbd
               aria-hidden="true"
-              className="tabular rounded border border-white/[0.1] bg-white/[0.04] px-1.5 py-0.5 text-[10px] font-medium text-zinc-500"
+              className="tabular rounded border border-border bg-foreground/[0.04] px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
             >
               Ctrl K
             </kbd>
@@ -391,7 +388,7 @@ export function OmnibarSearch({ hotelId }: OmnibarSearchProps) {
           <div
             className={cn(
               'absolute top-full left-0 z-50 mt-2 w-[26rem] overflow-hidden rounded-xl',
-              'border border-white/10 bg-[#0c0f17] shadow-2xl backdrop-blur-xl',
+              'border border-border bg-popover shadow-2xl backdrop-blur-xl',
             )}
           >
             <ul id={listId} role="listbox" aria-label="Reservation search results">
@@ -400,24 +397,23 @@ export function OmnibarSearch({ hotelId }: OmnibarSearchProps) {
                 // its height, so the list does not jump when results land.
                 <>
                   {[0, 1, 2].map((row) => (
-                    <li key={row} className="border-b border-white/[0.05] px-3 py-2.5">
-                      <div className="h-3 w-32 animate-pulse rounded bg-white/[0.07]" />
-                      <div className="mt-2 h-2.5 w-44 animate-pulse rounded bg-white/[0.05]" />
+                    <li key={row} className="border-b border-border px-3 py-2.5">
+                      <div className="h-3 w-32 animate-pulse rounded bg-foreground/[0.07]" />
+                      <div className="mt-2 h-2.5 w-44 animate-pulse rounded bg-foreground/[0.05]" />
                     </li>
                   ))}
                 </>
               ) : error !== null ? (
-                <li className="px-3 py-4 text-center text-xs text-rose-300">{error}</li>
+                <li className="px-3 py-4 text-center text-xs text-destructive">{error}</li>
               ) : hits.length === 0 ? (
-                <li className="px-3 py-4 text-center text-xs text-zinc-500">
-                  No reservation matches &ldquo;{query.trim()}&rdquo;. Try a phone number,
-                  booking code, OTA reference or room.
+                <li className="px-3 py-4 text-center text-xs text-muted-foreground">
+                  No reservation matches &ldquo;{query.trim()}&rdquo;. Try a phone number, booking
+                  code, OTA reference or room.
                 </li>
               ) : (
                 hits.map((hit, index) => {
                   const MatchIcon = MATCH_ICON[hit.matchedField];
-                  const sourceLabel =
-                    BOOKING_SOURCE_LABELS[BOOKING_SOURCE_BUCKET[hit.source]];
+                  const sourceLabel = BOOKING_SOURCE_LABELS[BOOKING_SOURCE_BUCKET[hit.source]];
                   const active = index === activeIndex;
                   // A masked ID has no honest substring to mark.
                   const highlightQuery =
@@ -434,13 +430,13 @@ export function OmnibarSearch({ hotelId }: OmnibarSearchProps) {
                           select(hit);
                         }}
                         className={cn(
-                          'flex w-full flex-col gap-1 border-b border-white/[0.05] px-3 py-2.5 text-left transition-colors last:border-b-0',
-                          active ? 'bg-white/[0.06]' : 'hover:bg-white/[0.03]',
+                          'flex w-full flex-col gap-1 border-b border-border px-3 py-2.5 text-left transition-colors last:border-b-0',
+                          active ? 'bg-foreground/[0.06]' : 'hover:bg-foreground/[0.03]',
                         )}
                       >
                         {/* Guest, status, source */}
                         <span className="flex items-center gap-2">
-                          <span className="min-w-0 flex-1 truncate text-xs font-semibold text-white">
+                          <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">
                             <Highlighted value={hit.guestName} query={highlightQuery} />
                           </span>
                           <span
@@ -451,18 +447,18 @@ export function OmnibarSearch({ hotelId }: OmnibarSearchProps) {
                           >
                             {hit.status.replace('_', '-')}
                           </span>
-                          <span className="shrink-0 rounded border border-white/[0.1] bg-white/[0.04] px-1.5 py-0.5 text-[9px] font-medium text-zinc-400">
+                          <span className="shrink-0 rounded border border-border bg-foreground/[0.04] px-1.5 py-0.5 text-[9px] font-medium text-muted-foreground">
                             {sourceLabel}
                           </span>
                         </span>
 
                         {/* Why it matched */}
-                        <span className="flex items-center gap-1.5 text-[11px] text-zinc-300">
+                        <span className="flex items-center gap-1.5 text-[11px] text-foreground/80">
                           <MatchIcon
-                            className="size-3 shrink-0 text-zinc-500"
+                            className="size-3 shrink-0 text-muted-foreground"
                             aria-hidden="true"
                           />
-                          <span className="shrink-0 text-zinc-600">
+                          <span className="shrink-0 text-muted-foreground/80">
                             {MATCHED_FIELD_LABELS[hit.matchedField]}:
                           </span>
                           <span className="tabular min-w-0 truncate">
@@ -471,7 +467,7 @@ export function OmnibarSearch({ hotelId }: OmnibarSearchProps) {
                         </span>
 
                         {/* Stay, category, money */}
-                        <span className="flex items-center gap-2 text-[10px] text-zinc-500">
+                        <span className="flex items-center gap-2 text-[10px] text-muted-foreground">
                           <span className="tabular shrink-0">
                             {shortDate(hit.arrivalDate)} &ndash; {shortDate(hit.departureDate)}
                           </span>
@@ -481,7 +477,7 @@ export function OmnibarSearch({ hotelId }: OmnibarSearchProps) {
                               ? `${hit.roomTypeName} · unassigned`
                               : `${hit.roomTypeName} · Room ${hit.roomNumber}`}
                           </span>
-                          <span className="tabular shrink-0 font-semibold text-zinc-300">
+                          <span className="tabular shrink-0 font-semibold text-foreground/80">
                             {formatMoneyRounded(hit.totalAmountMinor, hit.currency)}
                           </span>
                         </span>
@@ -493,7 +489,7 @@ export function OmnibarSearch({ hotelId }: OmnibarSearchProps) {
             </ul>
 
             {truncated ? (
-              <p className="border-t border-white/[0.06] px-3 py-1.5 text-[10px] text-zinc-600">
+              <p className="border-t border-border px-3 py-1.5 text-[10px] text-muted-foreground/80">
                 Showing the first 10 matches. Narrow the search to see the rest.
               </p>
             ) : null}

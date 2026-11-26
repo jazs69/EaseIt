@@ -44,12 +44,7 @@ const ITEMS: readonly MenuItem[] = [
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   const tag = target.tagName;
-  return (
-    tag === 'INPUT' ||
-    tag === 'TEXTAREA' ||
-    tag === 'SELECT' ||
-    target.isContentEditable
-  );
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
 }
 
 export interface CreateMenuProps {
@@ -95,7 +90,7 @@ export function CreateMenu({ onOpenModal }: CreateMenuProps) {
           }}
           aria-expanded={open}
           aria-haspopup="menu"
-          className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-medium text-black transition hover:bg-zinc-200"
+          className="inline-flex items-center gap-1 rounded-lg bg-foreground px-2.5 py-1.5 text-xs font-medium text-background transition hover:bg-foreground/90"
         >
           <Plus className="size-3.5" aria-hidden="true" />
           Create
@@ -118,7 +113,7 @@ export function CreateMenu({ onOpenModal }: CreateMenuProps) {
             />
             <div
               role="menu"
-              className="absolute right-0 z-40 mt-1.5 w-56 rounded-xl border border-white/[0.1] bg-[#0e0e10] p-1.5 shadow-2xl"
+              className="absolute right-0 z-40 mt-1.5 w-56 rounded-xl border border-border bg-popover p-1.5 shadow-2xl"
             >
               {ITEMS.map((item) => (
                 <button
@@ -129,10 +124,10 @@ export function CreateMenu({ onOpenModal }: CreateMenuProps) {
                     setOpen(false);
                     onOpenModal(item.id);
                   }}
-                  className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-white/[0.06]"
+                  className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-foreground/[0.06]"
                 >
-                  <span className="text-xs font-semibold text-zinc-100">{item.label}</span>
-                  <kbd className="rounded border border-white/[0.12] bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-medium text-zinc-400">
+                  <span className="text-xs font-semibold text-foreground">{item.label}</span>
+                  <kbd className="rounded border border-border bg-foreground/[0.06] px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
                     {item.shortcut}
                   </kbd>
                 </button>

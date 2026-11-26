@@ -147,7 +147,7 @@ export function ChangeDatesDialog({
 
   const money = (minor: number) => formatMoney(minor, preview?.currency ?? 'INR');
   const inputClass =
-    'h-9 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 text-xs text-zinc-200 outline-none focus:border-sky-500/50 disabled:opacity-50';
+    'h-9 rounded-lg border border-border bg-foreground/[0.03] px-3 text-xs text-foreground outline-none focus:border-chart-2/50 disabled:opacity-50';
 
   return (
     <>
@@ -164,15 +164,15 @@ export function ChangeDatesDialog({
         role="dialog"
         aria-modal="true"
         aria-label="Change dates"
-        className="fixed top-1/2 left-1/2 z-[71] flex max-h-[88dvh] w-[min(32rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-y-auto rounded-2xl border border-white/[0.08] bg-[#0f141f] shadow-2xl"
+        className="fixed top-1/2 left-1/2 z-[71] flex max-h-[88dvh] w-[min(32rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-y-auto rounded-2xl border border-border bg-card shadow-2xl"
       >
-        <header className="flex items-start justify-between gap-3 border-b border-white/[0.06] px-5 py-4">
+        <header className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
           <div className="min-w-0">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
-              <CalendarRange className="size-4 text-sky-400" aria-hidden="true" />
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <CalendarRange className="size-4 text-chart-2" aria-hidden="true" />
               Change dates
             </h2>
-            <p className="mt-0.5 truncate text-[11px] text-zinc-500">
+            <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
               {[guestName, confirmationCode].filter(Boolean).join(' · ') || 'This reservation'}
             </p>
           </div>
@@ -182,7 +182,7 @@ export function ChangeDatesDialog({
               if (!saving) onClose();
             }}
             aria-label="Close"
-            className="rounded-lg p-1 text-zinc-500 transition hover:bg-white/[0.06] hover:text-zinc-200"
+            className="rounded-lg p-1 text-muted-foreground transition hover:bg-foreground/[0.06] hover:text-foreground"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
@@ -191,7 +191,7 @@ export function ChangeDatesDialog({
         <div className="flex flex-col gap-3 px-5 py-4">
           <div className="grid grid-cols-2 gap-3">
             <label className="flex flex-col gap-1.5">
-              <span className="text-[11px] text-zinc-400">Check-in</span>
+              <span className="text-[11px] text-muted-foreground">Check-in</span>
               <input
                 type="date"
                 max="9999-12-31"
@@ -204,7 +204,7 @@ export function ChangeDatesDialog({
               />
             </label>
             <label className="flex flex-col gap-1.5">
-              <span className="text-[11px] text-zinc-400">Check-out</span>
+              <span className="text-[11px] text-muted-foreground">Check-out</span>
               <input
                 type="date"
                 max="9999-12-31"
@@ -218,13 +218,13 @@ export function ChangeDatesDialog({
             </label>
           </div>
           {inHouse ? (
-            <p className="text-[11px] text-zinc-500">
+            <p className="text-[11px] text-muted-foreground">
               The guest is checked in, so only the check-out date can change.
             </p>
           ) : null}
 
           <label className="flex flex-col gap-1.5">
-            <span className="text-[11px] text-zinc-400">
+            <span className="text-[11px] text-muted-foreground">
               Price for added nights, before tax (optional; otherwise the rate plan or rack rate)
             </span>
             <input
@@ -239,24 +239,22 @@ export function ChangeDatesDialog({
             />
           </label>
           {overrideInvalid ? (
-            <p className="text-[11px] text-rose-300">
-              Enter a price like 4500 or 4500.50.
-            </p>
+            <p className="text-[11px] text-destructive">Enter a price like 4500 or 4500.50.</p>
           ) : null}
 
           {loading ? (
-            <p className="flex items-center gap-1.5 text-[11px] text-zinc-500">
+            <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
               <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> Pricing the change…
             </p>
           ) : null}
           {previewError !== null ? (
-            <p className="rounded-lg border border-rose-500/25 bg-rose-500/[0.07] px-3 py-2 text-[11px] text-rose-200">
+            <p className="rounded-lg border border-destructive/25 bg-destructive/[0.07] px-3 py-2 text-[11px] text-destructive">
               {previewError}
             </p>
           ) : null}
 
           {preview !== null && !loading ? (
-            <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2.5 text-[11px] text-zinc-300">
+            <div className="rounded-lg border border-border bg-foreground/[0.02] px-3 py-2.5 text-[11px] text-foreground/80">
               <div className="flex justify-between">
                 <span>
                   Now: {preview.current.arrivalDate} → {preview.current.departureDate} (
@@ -264,7 +262,7 @@ export function ChangeDatesDialog({
                 </span>
                 <span>{money(preview.current.totalMinor)}</span>
               </div>
-              <div className="mt-1 flex justify-between font-semibold text-zinc-100">
+              <div className="mt-1 flex justify-between font-semibold text-foreground">
                 <span>
                   New: {preview.proposed.arrivalDate} → {preview.proposed.departureDate} (
                   {preview.proposed.nights} nights)
@@ -272,7 +270,7 @@ export function ChangeDatesDialog({
                 <span>{money(preview.proposed.totalMinor)}</span>
               </div>
               {preview.addedNights.length > 0 ? (
-                <ul className="mt-2 flex flex-col gap-0.5 text-emerald-200/90">
+                <ul className="mt-2 flex flex-col gap-0.5 text-success/90">
                   {preview.addedNights.map((night) => (
                     <li key={night.stayDate} className="flex justify-between">
                       <span>+ {night.stayDate}</span>
@@ -284,7 +282,7 @@ export function ChangeDatesDialog({
                 </ul>
               ) : null}
               {preview.removedNights.length > 0 ? (
-                <ul className="mt-2 flex flex-col gap-0.5 text-amber-200/90">
+                <ul className="mt-2 flex flex-col gap-0.5 text-warning/90">
                   {preview.removedNights.map((night) => (
                     <li key={night.stayDate} className="flex justify-between">
                       <span>− {night.stayDate}</span>
@@ -293,16 +291,16 @@ export function ChangeDatesDialog({
                   ))}
                 </ul>
               ) : null}
-              <p className="mt-2 border-t border-white/[0.06] pt-2 text-zinc-400">
+              <p className="mt-2 border-t border-border pt-2 text-muted-foreground">
                 {preview.deltaMinor >= 0 ? 'Adds ' : 'Reduces the stay by '}
-                <strong className="text-zinc-200">{money(Math.abs(preview.deltaMinor))}</strong>.
-                Nights kept keep their price. Payments already taken are not changed; any refund
-                is made on the folio.
+                <strong className="text-foreground">{money(Math.abs(preview.deltaMinor))}</strong>.
+                Nights kept keep their price. Payments already taken are not changed; any refund is
+                made on the folio.
               </p>
             </div>
           ) : null}
 
-          <p className="text-[11px] text-amber-200/90">
+          <p className="text-[11px] text-warning/90">
             No connected OTA is notified; availability changes in EaseIt only.
           </p>
 
@@ -316,7 +314,7 @@ export function ChangeDatesDialog({
           />
 
           {error !== null ? (
-            <p className="rounded-lg border border-rose-500/25 bg-rose-500/[0.07] px-3 py-2 text-[11px] text-rose-200">
+            <p className="rounded-lg border border-destructive/25 bg-destructive/[0.07] px-3 py-2 text-[11px] text-destructive">
               {error}
             </p>
           ) : null}
@@ -326,7 +324,7 @@ export function ChangeDatesDialog({
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="rounded-lg border border-white/[0.08] px-3 py-2 text-xs text-zinc-300 disabled:opacity-50"
+              className="rounded-lg border border-border px-3 py-2 text-xs text-foreground/80 disabled:opacity-50"
             >
               Keep dates
             </button>
@@ -336,7 +334,7 @@ export function ChangeDatesDialog({
               onClick={() => {
                 void submit();
               }}
-              className="flex items-center gap-1.5 rounded-lg bg-sky-500 px-4 py-2 text-xs font-semibold text-white transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex items-center gap-1.5 rounded-lg bg-chart-2 px-4 py-2 text-xs font-semibold text-background transition hover:bg-chart-2 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {saving ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : null}
               Change dates

@@ -49,7 +49,7 @@ const STATUS_LABEL: Record<PaymentLinkStatus, string> = {
 };
 
 const pill =
-  'flex shrink-0 items-center gap-1.5 rounded-lg border border-white/[0.08] px-2.5 py-1.5 text-[11px] font-semibold tracking-wider uppercase transition-colors';
+  'flex shrink-0 items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-semibold tracking-wider uppercase transition-colors';
 
 export function PaymentLinks({
   hotelId,
@@ -147,8 +147,8 @@ export function PaymentLinks({
         onClick={openPanel}
         className={
           open
-            ? `${pill} text-zinc-200 hover:border-white/25 hover:bg-white/[0.04]`
-            : `${pill} cursor-not-allowed text-zinc-500 opacity-60`
+            ? `${pill} text-foreground hover:border-foreground/25 hover:bg-foreground/[0.04]`
+            : `${pill} cursor-not-allowed text-muted-foreground opacity-60`
         }
       >
         {busy === 'open' ? (
@@ -175,20 +175,20 @@ export function PaymentLinks({
             role="dialog"
             aria-modal="true"
             aria-label="Payment links"
-            className="relative flex w-full max-w-[26rem] flex-col gap-3 rounded-xl border border-white/10 bg-zinc-950 p-4 text-xs text-zinc-300 shadow-xl"
+            className="relative flex w-full max-w-[26rem] flex-col gap-3 rounded-xl border border-border bg-background p-4 text-xs text-foreground/80 shadow-xl"
           >
             <div className="flex items-center justify-between">
-              <span className="font-semibold text-white">Razorpay payment link</span>
+              <span className="font-semibold text-foreground">Razorpay payment link</span>
               <button
                 type="button"
                 aria-label="Close"
                 onClick={() => setPanel(null)}
-                className="rounded p-1 text-zinc-400 hover:bg-white/[0.06] hover:text-white"
+                className="rounded p-1 text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"
               >
                 <X className="size-3.5" aria-hidden="true" />
               </button>
             </div>
-            <p className="text-zinc-400">
+            <p className="text-muted-foreground">
               The guest pays on Razorpay&apos;s page; the payment is posted to this folio. Balance
               due: {formatMoney(balance, currency)}.
             </p>
@@ -199,14 +199,14 @@ export function PaymentLinks({
                   inputMode="decimal"
                   value={panel.amount}
                   onChange={(event) => setPanel({ ...panel, amount: event.target.value })}
-                  className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-white focus:border-white/25 focus:outline-none"
+                  className="rounded-lg border border-border bg-foreground/[0.03] px-2.5 py-1.5 text-foreground focus:border-foreground/25 focus:outline-none"
                 />
               </label>
               <button
                 type="button"
                 disabled={busy === 'send'}
                 onClick={send}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 font-medium text-white hover:bg-blue-500 disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-primary/90 px-3 py-1.5 font-medium text-primary-foreground hover:bg-primary disabled:opacity-60"
               >
                 {busy === 'send' ? (
                   <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
@@ -214,7 +214,7 @@ export function PaymentLinks({
                 Send link
               </button>
             </div>
-            <div className="flex gap-4 text-zinc-400">
+            <div className="flex gap-4 text-muted-foreground">
               <label className="flex items-center gap-1.5">
                 <input
                   type="checkbox"
@@ -233,25 +233,25 @@ export function PaymentLinks({
               </label>
             </div>
             {error === null ? null : (
-              <p role="alert" className="text-rose-300">
+              <p role="alert" className="text-destructive">
                 {error}
               </p>
             )}
             {links === null || links.length === 0 ? null : (
-              <ul className="flex max-h-64 flex-col divide-y divide-white/[0.06] overflow-y-auto rounded-lg border border-white/[0.08]">
+              <ul className="flex max-h-64 flex-col divide-y divide-border overflow-y-auto rounded-lg border border-border">
                 {links.map((link) => (
                   <li key={link.id} className="flex flex-col gap-1 px-2.5 py-2">
                     <div className="flex items-center gap-2">
-                      <span className="tabular text-white">
+                      <span className="tabular text-foreground">
                         {formatMoney(link.amountMinor, link.currency)}
                       </span>
                       <span
                         className={
                           link.status === 'PAID'
-                            ? 'text-emerald-300'
+                            ? 'text-success'
                             : link.status === 'NEEDS_ATTENTION' || link.status === 'FAILED'
-                              ? 'text-rose-300'
-                              : 'text-zinc-400'
+                              ? 'text-destructive'
+                              : 'text-muted-foreground'
                         }
                       >
                         {STATUS_LABEL[link.status]}
@@ -269,7 +269,7 @@ export function PaymentLinks({
                                 .writeText(link.shortUrl ?? '')
                                 .then(() => setCopied(link.id));
                             }}
-                            className="rounded p-1 text-zinc-400 hover:bg-white/[0.06] hover:text-white"
+                            className="rounded p-1 text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"
                           >
                             {copied === link.id ? (
                               <Check className="size-3.5" aria-hidden="true" />
@@ -284,7 +284,7 @@ export function PaymentLinks({
                             title="Check payment: ask Razorpay and post what was paid"
                             disabled={busy === link.id}
                             onClick={() => refresh(link)}
-                            className="rounded p-1 text-zinc-400 hover:bg-white/[0.06] hover:text-white disabled:opacity-60"
+                            className="rounded p-1 text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground disabled:opacity-60"
                           >
                             <RefreshCw
                               className={`size-3.5 ${busy === link.id ? 'animate-spin' : ''}`}
@@ -298,7 +298,7 @@ export function PaymentLinks({
                             title="Cancel this link"
                             disabled={busy === link.id}
                             onClick={() => cancel(link)}
-                            className="rounded p-1 text-zinc-400 hover:bg-white/[0.06] hover:text-rose-300 disabled:opacity-60"
+                            className="rounded p-1 text-muted-foreground hover:bg-foreground/[0.06] hover:text-destructive disabled:opacity-60"
                           >
                             <X className="size-3.5" aria-hidden="true" />
                           </button>
@@ -306,12 +306,12 @@ export function PaymentLinks({
                       </span>
                     </div>
                     {link.shortUrl === null ? null : (
-                      <span className="truncate font-mono text-[11px] text-zinc-500">
+                      <span className="truncate font-mono text-[11px] text-muted-foreground">
                         {link.shortUrl}
                       </span>
                     )}
                     {link.lastError === null ? null : (
-                      <span className="text-rose-300">{link.lastError}</span>
+                      <span className="text-destructive">{link.lastError}</span>
                     )}
                   </li>
                 ))}
