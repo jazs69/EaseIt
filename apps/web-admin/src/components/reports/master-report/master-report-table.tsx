@@ -116,7 +116,7 @@ export function MasterReportTable({
   return (
     <div className="relative max-h-[70vh] overflow-auto rounded-xl border border-border">
       {pending ? (
-        <div className="absolute inset-0 z-20 flex items-center justify-center bg-background/40 backdrop-blur-[1px]">
+        <div className="absolute inset-0 z-20 flex items-center justify-center bg-background/60">
           <Loader2 className="size-5 animate-spin text-muted-foreground" aria-hidden="true" />
           <span className="sr-only">Loading</span>
         </div>

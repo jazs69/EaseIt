@@ -164,7 +164,7 @@ export function ActionMenu({
                 }}
                 className={cn(
                   'fixed z-[61] min-w-[13.5rem] rounded-xl p-1.5',
-                  'border border-border bg-card/95 shadow-2xl backdrop-blur-md',
+                  'border border-border bg-card shadow-2xl',
                   'animate-menu-in focus:outline-none',
                   align === 'start' ? 'origin-top-left' : 'origin-top-right',
                 )}

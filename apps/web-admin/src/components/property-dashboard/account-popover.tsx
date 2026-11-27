@@ -87,7 +87,7 @@ export function AccountPopover({
         aria-label="Account"
         className={cn(
           'absolute right-0 z-50 mt-2 w-[19rem] rounded-2xl p-4',
-          'border border-border bg-card/95 shadow-2xl backdrop-blur-xl',
+          'border border-border bg-card shadow-2xl',
         )}
       >
         {/* Property identity */}

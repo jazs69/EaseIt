@@ -10,6 +10,7 @@
 
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { cache } from 'react';
 import type { Session } from '@repo/types';
 
 import { fetchSession } from './auth-client';
@@ -18,6 +19,16 @@ import { fetchSession } from './auth-client';
 export async function requireCookieHeader(): Promise<string> {
   return (await cookies()).toString();
 }
+
+/**
+ * One session lookup per request.
+ *
+ * The property layout and most pages both ask for the session; without this
+ * each render made two identical round trips to the API before any data could
+ * be fetched. React's `cache` is scoped to a single server request, so a later
+ * request (a new navigation, a sign-out elsewhere) always asks again.
+ */
+const sessionForCookie = cache((cookieHeader: string) => fetchSession(cookieHeader));
 
 /**
  * The current session, or a redirect to sign-in.
@@ -29,7 +40,7 @@ export async function requireCookieHeader(): Promise<string> {
  */
 export async function requireSession(): Promise<{ session: Session; cookieHeader: string }> {
   const cookieHeader = await requireCookieHeader();
-  const session = await fetchSession(cookieHeader);
+  const session = await sessionForCookie(cookieHeader);
 
   if (session === null) {
     redirect('/login');

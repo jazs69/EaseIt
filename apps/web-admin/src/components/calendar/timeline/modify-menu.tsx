@@ -240,7 +240,7 @@ export function ModifyMenu({
                 style={{ top: anchor.top, right: anchor.right }}
                 className={cn(
                   'fixed z-[61] min-w-[13rem] rounded-xl p-1.5',
-                  'border border-border bg-card/95 shadow-2xl backdrop-blur-md',
+                  'border border-border bg-card shadow-2xl',
                   'origin-top-right animate-menu-in focus:outline-none',
                 )}
               >

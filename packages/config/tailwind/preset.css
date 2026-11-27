@@ -299,6 +299,16 @@
   }
 }
 
+/* The staff app's refresh progress bar (web-admin use-refresh.tsx). */
+@keyframes refresh-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
 @layer base {
   :root {
     color-scheme: light;

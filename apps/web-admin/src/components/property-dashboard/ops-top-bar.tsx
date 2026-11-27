@@ -294,7 +294,7 @@ export function OpsTopBar({ session }: OpsTopBarProps) {
     // does not scroll, so this row is pinned structurally. Sticky would be
     // inert here and would quietly stop working the day an ancestor gained an
     // `overflow` — structure is the more durable guarantee.
-    <header className="z-30 shrink-0 border-b border-border bg-background/95 backdrop-blur-xl">
+    <header className="z-30 shrink-0 border-b border-border bg-background">
       <div className="flex h-14 items-center gap-2 px-3 sm:gap-3 sm:px-4">
         <Link
           href={brandHref}

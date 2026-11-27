@@ -162,7 +162,7 @@ export default async function LoginPage({
         role="dialog"
         aria-modal="false"
         aria-labelledby="login-heading"
-        className="relative w-full max-w-5xl overflow-hidden rounded-2xl border border-border bg-background/95 shadow-2xl backdrop-blur-2xl"
+        className="relative w-full max-w-5xl overflow-hidden rounded-2xl border border-border bg-background shadow-2xl"
       >
         {/* No close button: it used to leave for the EaseIt marketing site,
             which a single-hotel deployment does not run (deploy/Caddyfile

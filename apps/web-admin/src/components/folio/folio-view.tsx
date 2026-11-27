@@ -37,7 +37,6 @@ import {
   Undo2,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import {
@@ -61,6 +60,7 @@ import {
   type PaymentMethod,
 } from '@repo/types';
 
+import { RefreshBar, useRefresh } from '../common/use-refresh';
 import { CheckOutButton } from '../calendar/timeline/reservation-drawer';
 import { BookingActionsMenu } from './booking-actions-menu';
 import { BillToCompany } from './bill-to-company';
@@ -157,7 +157,7 @@ export function FolioView({ folio: initial, hotelId }: FolioViewProps) {
   const [tab, setTab] = useState<TabId>('summary');
   const [sheet, setSheet] = useState<'payment' | 'charge' | 'discount' | null>(null);
   const [settleSheet, setSettleSheet] = useState<'refund' | 'close' | null>(null);
-  const router = useRouter();
+  const { refresh, refreshing } = useRefresh();
 
   /**
    * The payment reference lives here, not in the sheet.
@@ -189,6 +189,7 @@ export function FolioView({ folio: initial, hotelId }: FolioViewProps) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      <RefreshBar active={refreshing} />
       {/* ---- Header ribbon ------------------------------------------- */}
       <header className="flex flex-col gap-4 border-b border-border bg-card px-4 py-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -242,7 +243,7 @@ export function FolioView({ folio: initial, hotelId }: FolioViewProps) {
                 reservationId={reservation.id}
                 bookingCode={reservation.bookingCode}
                 onDone={() => {
-                  router.refresh();
+                  refresh();
                 }}
               />
             ) : null}
@@ -294,12 +295,12 @@ export function FolioView({ folio: initial, hotelId }: FolioViewProps) {
             onMoved={() => {
               // The move changed the room on the stay, which the whole page is
               // drawn from, so it is refetched rather than patched.
-              router.refresh();
+              refresh();
             }}
             onCancelled={() => {
               // The status, the room and the stay dates on this page all come
               // from the reservation, so the same refetch covers it.
-              router.refresh();
+              refresh();
             }}
           />
           {/* FO-15: a Razorpay link; a captured payment posts to this folio. */}
@@ -307,7 +308,7 @@ export function FolioView({ folio: initial, hotelId }: FolioViewProps) {
             hotelId={hotelId}
             folio={folio}
             onPosted={() => {
-              router.refresh();
+              refresh();
             }}
           />
           <ActionPill
@@ -367,7 +368,7 @@ export function FolioView({ folio: initial, hotelId }: FolioViewProps) {
             folioClosed={folio.folioStatus === 'CLOSED'}
             invoice={folio.invoice}
             onIssued={() => {
-              router.refresh();
+              refresh();
             }}
           />
           {/* Always live, even with no folio: taking money is a deliberate act

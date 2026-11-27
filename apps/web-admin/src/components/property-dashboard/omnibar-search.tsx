@@ -396,7 +396,7 @@ export function OmnibarSearch({ hotelId, className }: OmnibarSearchProps) {
           <div
             className={cn(
               'absolute top-full left-0 z-50 mt-2 w-[26rem] overflow-hidden rounded-xl',
-              'border border-border bg-popover shadow-2xl backdrop-blur-xl',
+              'border border-border bg-popover shadow-2xl',
             )}
           >
             <ul id={listId} role="listbox" aria-label="Reservation search results">

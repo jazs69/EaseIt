@@ -52,9 +52,9 @@ import {
   X,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
+import { RefreshBar, useRefresh } from '@/components/common/use-refresh';
 import { ApiRequestError } from '@/lib/api';
 import { formatMoney } from '@/lib/money';
 import {
@@ -201,7 +201,7 @@ export function ReservationDrawer({
         type="button"
         aria-label="Close reservation details"
         onClick={onClose}
-        className="absolute inset-0 cursor-default bg-black/60 backdrop-blur-sm"
+        className="absolute inset-0 cursor-default bg-black/60"
       />
 
       <div
@@ -299,13 +299,14 @@ function BookingCard({
    * block from amber to emerald. Closing the drawer alone would leave the
    * cancelled stay drawn on the grid, with its room still looking occupied.
    */
-  const router = useRouter();
+  const { refresh, refreshing } = useRefresh();
 
   const status = detail?.status ?? block.status;
   const subStatus = detail?.subStatus ?? block.subStatus;
 
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-border bg-foreground/[0.02] p-3.5">
+      <RefreshBar active={refreshing} />
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-col gap-1.5">
           <h3 className="truncate text-base font-semibold text-foreground">{block.guestName}</h3>
@@ -337,7 +338,7 @@ function BookingCard({
             departureDate: block.endDate,
           }}
           onChanged={() => {
-            router.refresh();
+            refresh();
           }}
           onCancelled={() => {
             // Order matters only for the eye: refresh first so the grid is
@@ -345,7 +346,7 @@ function BookingCard({
             // the way. `reservation_room.status` is now CANCELLED, which is
             // outside the timeline's OCCUPYING_STATUSES filter, so the block
             // disappears on the new render.
-            router.refresh();
+            refresh();
             onClose();
           }}
         />
@@ -462,7 +463,7 @@ function BookingCard({
               // already correct underneath by the time the drawer gets out of
               // the way. The room is now VACANT_DIRTY and the stay
               // CHECKED_OUT, so the block redraws from the new server render.
-              router.refresh();
+              refresh();
               onClose();
             }}
           />

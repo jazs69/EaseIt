@@ -199,7 +199,7 @@ export function MoreAppsPopover({ isOpen, onClose, hotelId, roles }: MoreAppsPop
         className={cn(
           // Capped by the screen: the launcher is shown on phones too.
           'absolute right-0 z-50 mt-2 w-[min(20rem,calc(100vw-1.5rem))] rounded-2xl p-5',
-          'border border-border bg-card/95 shadow-2xl backdrop-blur-xl',
+          'border border-border bg-card shadow-2xl',
         )}
       >
         <h2 className="mb-4 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
