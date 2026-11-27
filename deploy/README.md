@@ -9,7 +9,7 @@ database, scaled vertically.
             internet ─► Caddy :443 ─┬─► api           :4000 ─┬─► postgres (app role, RLS)
                                     ├─► web-admin     :3000  │
                                     ├─► web-booking   :3000  └─► redis ◄── worker
-                                    └─► web-marketing :3000
+                                    └─► www (MARKETING_DOMAIN): redirect to the booking site
             migrate (one-shot, owner login): migrations → reference data → app role
 ```
 
@@ -29,6 +29,7 @@ and variables → Actions → Variables_:
 | `PUBLIC_API_URL`       | `https://api.example.com`   |
 | `PUBLIC_ADMIN_URL`     | `https://admin.example.com` |
 | `PUBLIC_MARKETING_URL` | `https://www.example.com`   |
+| `PUBLIC_BOOKING_URL`   | `https://book.example.com`  |
 
 They are compiled into the browser bundles, so changing a domain means
 publishing a new version. The workflow refuses to build without
@@ -140,7 +141,7 @@ fix forward.
 ## 6. Backups and recovery
 
 The `backup` service dumps the database once a day at `BACKUP_TIME` (UTC;
-default 20:30, which is 02:00 in India), into `BACKUP_DIR` (default
+default 22:00, which is 03:30 in India, after the 03:00 night audit), into `BACKUP_DIR` (default
 `/opt/easeit/backups`). **A backup only counts once it has been restored**: each
 dump is restored into a scratch database and checked in four layers (object
 inventory, the double-booking guards and every constraint, each table's row
@@ -157,16 +158,49 @@ docker compose run --rm backup verify    # rehearse a restore of the newest one 
 docker compose ps backup                 # healthy = a good backup in the last 26 h
 ```
 
-**Copy the backups off this server.** A backup on the same disk does not
-survive losing the disk. Until there is an automated off-site copy, sync the
-directory from another machine every day, for example:
-
-```bash
-rsync -a --delete server:/opt/easeit/backups/ /srv/easeit-backups/
-```
-
 Each backup is four files: the `.dump`, its `.sha256`, the `.manifest` it is
 checked against and a `.verified` record. Keep them together.
+
+### Off-site copies (required)
+
+A backup on the same disk does not survive losing the disk. The `offsite`
+service (`deploy/offsite.sh`, rclone) copies every **verified** backup to
+storage you choose, **encrypted on this server first**: it refuses any rclone
+remote that is not of type `crypt`, because the dumps hold guests' names,
+contacts and identity document numbers. It checks each upload by reading it
+back, keeps `OFFSITE_RETENTION_DAYS` (90) of copies, and turns **unhealthy**
+when no pass has succeeded for 26 hours. Compose will not start without
+`OFFSITE_REMOTE`.
+
+Set it up once. Any rclone storage works; an S3-compatible bucket (Backblaze
+B2, Cloudflare R2, AWS S3 in `ap-south-1`) with static keys is simplest. Make
+the bucket private, give the key access to that bucket only, and turn on the
+bucket's versioning or object lock if it has one, so that a stolen server
+cannot also delete its backups.
+
+```bash
+# Writes /opt/easeit/rclone.conf (the path RCLONE_CONFIG_FILE names).
+docker run --rm -it -v /opt/easeit:/config/rclone rclone/rclone:1.75.2 config
+#   n) New remote  name: easeit-store  type: s3 (or b2, ...)  then keys, region, endpoint
+#   n) New remote  name: easeit-crypt  type: crypt
+#        remote: easeit-store:<bucket>/easeit
+#        filename_encryption: standard   directory_name_encryption: true
+#        password: g (generate)          password2 (salt): g (generate)
+chmod 600 /opt/easeit/rclone.conf
+
+docker compose up -d offsite
+docker compose run --rm offsite now     # one pass now
+docker compose run --rm offsite list    # what the remote holds (decrypted names)
+docker compose ps offsite               # healthy = a good pass in the last 26 h
+```
+
+**Save `rclone.conf` (or at least the two crypt passwords) in your password
+manager, away from this server.** Without them the copies cannot be decrypted,
+by you or anyone else; that is the point, and it is also how backups get lost.
+
+The release smoke test (`deploy/smoke.sh`, step 6b) proves this path on every
+release with a local crypt remote: the remote holds only ciphertext, a plain
+remote is refused, and a fetched copy is byte-identical and restores.
 
 ### Recovering the database
 
@@ -191,8 +225,15 @@ docker compose run --rm backup activate easeit_restored_20261117t013110z
 docker compose up -d
 ```
 
-On a **new server**: set it up as in sections 2 and 3, copy the backup files
-into `BACKUP_DIR`, then run the four steps above.
+On a **new server**: set it up as in sections 2 and 3, put the saved
+`rclone.conf` at `RCLONE_CONFIG_FILE`, fetch a backup from the off-site copy,
+then run the four steps above:
+
+```bash
+docker compose run --rm offsite list                     # pick a stamp
+docker compose run --rm offsite fetch 20261117T013110Z   # into BACKUP_DIR
+docker compose run --rm backup restore /backups/easeit-20261117T013110Z.dump
+```
 
 Everything written after the backup is lost: with one dump a day, up to 24
 hours. Point-in-time recovery (WAL archiving) is not set up yet.
@@ -213,7 +254,7 @@ the emails go out when it returns.
 
 ### Alerts
 
-The worker reports two conditions to `ALERT_EMAIL_TO`, and to
+The worker reports three conditions to `ALERT_EMAIL_TO`, and to
 `ALERT_WEBHOOK_URL` if one is set:
 
 - **A background job failed for good** (it used up its retries, or its input can
@@ -227,6 +268,14 @@ The worker reports two conditions to `ALERT_EMAIL_TO`, and to
   stuck. Repeated every 30 minutes while it lasts. If the worker itself is
   down, it cannot send this, so also watch the API's `/api/v1/health/outbox`
   (`staleLeases`, `oldestPendingAgeSeconds`) from an external uptime monitor.
+- **The business date is behind**: the night audit should have closed the day
+  (by `NIGHT_AUDIT_LOCAL_TIME`, 03:00, plus 2 hours in the hotel's timezone)
+  and the business date has not moved. Until it does, room charges and
+  no-shows for those nights are not posted and the booking engine treats the
+  old date as today; the scheduler never catches up a missed night by itself.
+  Run the audit from **Night audit**, one day at a time, oldest first. Repeated
+  every 3 hours while it lasts, and at once if another day is lost. On by
+  default in production (`ALERT_BUSINESS_DATE_LAG`).
 
 To find dead jobs:
 
@@ -236,7 +285,38 @@ docker compose exec postgres psql -U easeit easeit -c \
 ```
 
 Tuning (optional): `ALERT_CHECK_MS` (30000), `ALERT_STALE_LEASE_GRACE_MS`
-(120000), `ALERT_REPEAT_MS` (1800000), `ALERT_TIMEOUT_MS` (10000).
+(120000), `ALERT_REPEAT_MS` (1800000), `ALERT_TIMEOUT_MS` (10000),
+`ALERT_BUSINESS_DATE_GRACE_MIN` (120), `ALERT_BUSINESS_DATE_REPEAT_MS` (10800000).
+
+### Uptime monitoring (required)
+
+Everything above is sent **by the worker**, so it cannot report the worker,
+Docker or the server being down. Two outside checks close that gap; any
+monitoring service with phone or SMS alerts will do (UptimeRobot, Better
+Stack, healthchecks.io, Cronitor).
+
+1. **HTTP checks**, every 1 to 5 minutes, alert after two failures:
+
+   | Check              | URL                                        | Expect         |
+   | ------------------ | ------------------------------------------ | -------------- |
+   | API and database   | `https://<API_DOMAIN>/api/v1/health/ready` | 200            |
+   | Guest booking site | `https://<BOOKING_DOMAIN>/<hotel slug>`    | 200            |
+   | Staff app          | `https://<ADMIN_DOMAIN>/login`             | 200            |
+   | TLS certificate    | all three hosts                            | > 14 days left |
+
+2. **Heartbeat** (dead-man's switch) from this server's cron, which also
+   covers the worker, backups and off-site copies:
+
+   ```bash
+   # crontab -e  (as a user in the docker group)
+   */5 * * * * cd /opt/easeit/deploy && HEALTHWATCH_PING_URL=https://hc-ping.com/<uuid> HEALTHWATCH_FAIL_URL=https://hc-ping.com/<uuid>/fail bash ./healthwatch.sh >> /var/log/easeit-healthwatch.log 2>&1
+   ```
+
+   `deploy/healthwatch.sh` pings only while every long-running service is
+   running and none is unhealthy (a backup or off-site copy older than 26
+   hours makes its service unhealthy). Set the heartbeat's period to 5 minutes
+   and its grace to 10: a missed ping means a dead container, a failed backup,
+   or the machine itself is gone.
 
 Staff see who changed what in the admin app under **Audit Log** (permission
 `audit_log:read`, held by property administrators).
@@ -249,7 +329,12 @@ Staff see who changed what in the admin app under **Audit Log** (permission
 | `easeit-ops`           | `ops.sh migrate` (default) or `ops.sh provision`   |
 | `easeit-web-admin`     | staff dashboard (Next.js standalone)               |
 | `easeit-web-booking`   | public booking engine                              |
-| `easeit-web-marketing` | marketing site                                     |
+| `easeit-web-marketing` | marketing site (built by hand only; not deployed)  |
+
+`web-marketing` describes EaseIt the software, not a hotel, so a single-hotel
+deployment does not run it: Caddy answers `MARKETING_DOMAIN` with a temporary
+(302) redirect to the booking site, and the release workflow no longer builds
+or publishes that image.
 
 All five build from the repository's root `Dockerfile` (`--target <name>`);
 `deploy/smoke.sh` starts this stack from locally built images and checks it,

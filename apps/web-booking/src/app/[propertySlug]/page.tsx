@@ -1,15 +1,14 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
 import {
   MAX_ONLINE_NIGHTS,
   availabilityQuerySchema,
   availabilityResponseSchema,
-  bookingEnginePropertySchema,
   type AvailabilityResponse,
 } from '@repo/types';
 import { Badge } from '@repo/ui';
 
 import { BookingApiError, bookingApi } from '@/lib/booking-api';
+import { cancellationSummary, loadProperty, policiesOf } from '@/lib/property';
 import { RoomResults } from './room-results';
 
 export const dynamic = 'force-dynamic';
@@ -19,21 +18,23 @@ type Params = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-async function loadProperty(slug: string) {
-  try {
-    return await bookingApi(`/${encodeURIComponent(slug)}`, bookingEnginePropertySchema);
-  } catch (error) {
-    if (error instanceof BookingApiError && error.status === 404) notFound();
-    throw error;
-  }
-}
-
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { propertySlug } = await params;
   const property = await loadProperty(propertySlug);
+  const description = `Book direct at ${property.name}${property.city ? `, ${property.city}` : ''}: live availability, the hotel's own rates, taxes shown before you book.`;
+  // A search (?arrivalDate=...) is the same page: one canonical address.
+  const canonical = `/${property.slug}`;
   return {
     title: property.name,
-    description: `Book direct at ${property.name}${property.city ? `, ${property.city}` : ''}.`,
+    description,
+    alternates: { canonical },
+    openGraph: {
+      type: 'website',
+      url: canonical,
+      siteName: property.name,
+      title: `Book direct · ${property.name}`,
+      description,
+    },
   };
 }
 
@@ -182,6 +183,12 @@ export default async function PropertyBookingPage({ params, searchParams }: Para
             slug={propertySlug}
             results={results}
             prepayAvailable={property.prepayAvailable}
+            cancellation={
+              cancellationSummary(policiesOf(property, 'CANCELLATION')[0]) ??
+              (policiesOf(property, 'CANCELLATION').length > 0
+                ? 'See the cancellation policy before you book.'
+                : 'Contact the hotel to confirm its cancellation terms before you book.')
+            }
           />
         ))}
     </main>

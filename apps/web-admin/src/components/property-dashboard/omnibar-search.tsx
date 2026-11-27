@@ -124,9 +124,14 @@ function Highlighted({ value, query }: { value: string; query: string }) {
 export interface OmnibarSearchProps {
   /** Property code or uuid. Null disables the box — nothing to search. */
   hotelId: string | null;
+  /**
+   * Sizing and visibility of the box. The default is the desktop bar's own;
+   * the narrow-screen row in OpsTopBar passes a full-width one.
+   */
+  className?: string;
 }
 
-export function OmnibarSearch({ hotelId }: OmnibarSearchProps) {
+export function OmnibarSearch({ hotelId, className }: OmnibarSearchProps) {
   const router = useRouter();
   const listId = useId();
 
@@ -150,6 +155,9 @@ export function OmnibarSearch({ hotelId }: OmnibarSearchProps) {
       // whatever letter that physical key produces, and the shortcut would
       // move around the keyboard.
       if (event.code !== 'KeyK' || !(event.metaKey || event.ctrlKey)) return;
+      // Two boxes are mounted (desktop bar, narrow-screen row) and CSS hides
+      // one; only the visible one answers the shortcut.
+      if (inputRef.current === null || inputRef.current.offsetParent === null) return;
       event.preventDefault();
       inputRef.current?.focus();
       inputRef.current?.select();
@@ -311,7 +319,7 @@ export function OmnibarSearch({ hotelId }: OmnibarSearchProps) {
     open && (loading || hits.length > 0 || error !== null || query.trim().length >= MIN_QUERY);
 
   return (
-    <div className="relative mx-auto hidden w-72 md:w-96 lg:block">
+    <div className={cn('relative', className ?? 'mx-auto hidden w-72 md:w-96 lg:block')}>
       <div
         className={cn(
           'relative flex items-center rounded-full',

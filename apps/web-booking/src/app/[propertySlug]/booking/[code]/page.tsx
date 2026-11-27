@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { bookingEnginePropertySchema, format, money, publicBookingSchema } from '@repo/types';
+import { format, money, publicBookingSchema } from '@repo/types';
 import { Badge, Card, CardContent, CardHeader, CardTitle } from '@repo/ui';
 
 import { BookingApiError, bookingApi } from '@/lib/booking-api';
+import { loadProperty } from '@/lib/property';
 import { PayButton } from './pay-button';
 
 export const dynamic = 'force-dynamic';
@@ -38,7 +39,7 @@ export default async function BookingPage({
         `/${encodeURIComponent(propertySlug)}/bookings/${encodeURIComponent(code)}?access=${encodeURIComponent(access)}`,
         publicBookingSchema,
       ),
-      bookingApi(`/${encodeURIComponent(propertySlug)}`, bookingEnginePropertySchema),
+      loadProperty(propertySlug),
     ]);
     booking = found;
     // Offer online payment only where the hotel takes it (found in the browser

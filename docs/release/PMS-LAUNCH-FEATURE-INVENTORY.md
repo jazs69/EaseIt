@@ -78,11 +78,11 @@ Counted mechanically from the status column of the inventory tables in §2, not 
 
 | Status                     | Count   | Share |
 | -------------------------- | ------- | ----- |
-| `CV` COMPLETE AND VERIFIED | 108     | 52.7% |
-| `PI` PARTIALLY IMPLEMENTED | 90      | 43.9% |
+| `CV` COMPLETE AND VERIFIED | 108     | 52.4% |
+| `PI` PARTIALLY IMPLEMENTED | 91      | 44.2% |
 | `NI` NOT IMPLEMENTED       | 5       | 2.4%  |
 | `BU` BLOCKED / UNKNOWN     | 2       | 1.0%  |
-| **Total feature IDs**      | **205** |       |
+| **Total feature IDs**      | **206** |       |
 
 Verification command and result (re-run 2026-11-15):
 
@@ -467,6 +467,7 @@ Parent status: **`CV`** (2026-11-21), through Channex; not yet exercised against
 | BR-02 | Restore into a separate target  | `CV` | `backup.sh restore` always `createdb`s a new `<db>_restored_<stamp>` (fails if the name exists), refuses the live name; `activate` takes only a `_restored_` name, refuses while anything is connected, renames the live database to `<db>_before_<stamp>` (kept) and the restored one into place; `migrate` re-grants the app role on the next `up`. The `release.yml` step (CI-12) is unchanged                                                                                                            | ✔/–/✔/–/– | **Local, Docker 28.1.1, 2026-11-17:** `deploy/smoke.sh` exit 0 on the full stack: restore into a new database, activate refused while the API was connected, stop, activate, `up`; the API came back ready as `easeit_app` with the provisioned property and accepted invitation, previous database kept. Activate of a non-restore name refused                                 | Restore always targets a fresh database; never the source or development             | BR-01 | 1   | M      | 2026-11-17 | TR local |
 | BR-03 | Four-layer restore verification | `CV` | Four layers on every restore and rehearsal (`backup.sh restore_and_check`): (1) object inventory = manifest; (2) the 4 double-booking guards present and no unvalidated constraint; (3) every table's row count = manifest; (4) no oversold/negative `inventory_day`, no orphan `reservation_room`, no unfinished migration. Checksum checked first                                                                                                                                                          | ✔/–/✔/–/– | Negative cases: one flipped byte refused at the checksum; a manifest claiming one extra row refused at layer 3 with the diff, and no `.verified` written. Positive: every smoke and scratch run                                                                                                                                                                                  | Object inventory, constraints, per-table counts and business invariants all verified | BR-02 | 1   | M      | 2026-11-17 | TR local |
 | BR-04 | Point-in-time recovery          | `NI` | WAL archiving not configured                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | ✖/✖/✖/✖/– | none                                                                                                                                                                                                                                                                                                                                                                             | Documented RPO/RTO with a tested PITR to a timestamp                                 | BR-01 | 2   | A      | 2026-10-29 | SI       |
+| BR-05 | Encrypted off-site backup copy  | `PI` | 2026-11-27: `deploy/offsite.sh` in an `offsite` compose service (`rclone/rclone:1.75.2`): uploads only `.verified` backups to an rclone `crypt` remote (refuses any other type), reads each upload back, marks `.offsite`, prunes the remote only while uploads succeed, unhealthy after 26 h. Tested against a local crypt remote (ciphertext only, plain remote refused, fetch byte-identical). Smoke stage 6b added; not yet run, no real provider configured |
 
 ### 2.22 Background workers and the transactional outbox
 
@@ -796,6 +797,127 @@ compliance.
 ## 8. Change history
 
 Newest first. Every status transition records the date, the feature IDs, the evidence and the reason.
+
+### 2026-11-27 (fifty-third pass) - monitoring and the phone/tablet pass (checklist items 11, 12)
+
+**Status transitions.** None. FD-10 (instant check-in) and CA-03 (create modal) stay `PI` with the
+defects below fixed; counts unchanged at 108 `CV` / 91 `PI` / 5 `NI` / 2 `BU` = 206.
+
+**Changes.**
+
+- **Business date behind (OB-06, NA-03).** The worker's `AlertMonitorService` sends a
+  `BUSINESS_DATE_BEHIND` alert when a property's business date was not rolled by
+  `NIGHT_AUDIT_LOCAL_TIME` + `ALERT_BUSINESS_DATE_GRACE_MIN` (120) in its own timezone; repeats every
+  `ALERT_BUSINESS_DATE_REPEAT_MS` (3 h), at once when another day is lost, re-arms when caught up.
+  On by default in production only (`ALERT_BUSINESS_DATE_LAG`). Pure rule in
+  `platform/alerting/business-date-lag.ts`.
+- **External heartbeat.** `deploy/healthwatch.sh` (host cron) pings a dead-man's switch only while
+  every long-running service is running and none is unhealthy; README section 7 lists the HTTP
+  uptime checks.
+- **Staff app below 1024 px.** The property navigation was `hidden md:flex` with no substitute and
+  search `lg:block`, so a phone or portrait tablet reached only the dashboard. Now a full-width
+  search row below `lg` and a scrollable labelled navigation strip below `md`; "More apps" shown at
+  every width, its panel capped to the screen.
+- **Calendar "+ Create" (CA-03).** Its three items opened forms that could not submit (pre-dating the
+  reservations module, with developer text). Now "New reservation" and "Walk-in (check in now)"
+  open the real `CreateReservationModal`; `booking-modals.tsx` deleted. The room dropdown marks rooms
+  the grid shows as taken for the chosen dates `(occupied)` and disables them (hint only; the
+  server decides). The dialog shows the API's field message, not the generic validation line.
+- **Instant check-in without ID (FD-10).** `POST .../reservations` with `isInstantCheckIn: true`
+  reached CHECKED_IN with no government ID, bypassing `CheckInService`'s MISSING_GOVT_ID rule. Now
+  refused before any lock, keyed `guests.0.govtIdNumber`. Every existing fixture already sent an ID.
+- **Staff login.** Dead `#terms` / `#privacy` links and the close button to the (undeployed)
+  marketing site removed.
+
+**Verified.**
+
+- vitest: api 248 (6 new); typecheck, lint, `pnpm gate --no-format` pass.
+- `alerting.test.mjs` section 10 (7 new checks) and the whole suite; `check-in.test.mjs` with the new
+  refusal check.
+- After the write-path change: `pnpm gate:integration` on `easeit_test` (throwaway container) - 35
+  suites passed in the gate; the booking-engine suite failed only its AV-09 cache-hit check because
+  the API had been pointed at a Redis that was not running, and passed 60/0 with Redis up; channels
+  89/0 (it needs `APP_DATABASE_URL` outside CI). `pnpm test:concurrency` on `easeit_ci`: passed
+  (exactly one of N, counter 1).
+- Browser: guest site at a 440 px viewport (search, quote, consent, legal, 404); staff screens at
+  390 px, 834 px and 1194 px through same-origin iframes (dashboard, calendar, arrivals/departures,
+  housekeeping, folio, rates, rooms, guests, reports, settings, maintenance, night audit, payments):
+  no horizontal page overflow; a walk-in created and checked in from "+ Create" at 390 px.
+
+**Not verified / still open.**
+
+- The group dashboard's 256 px sidebar at phone width (portfolio owners only).
+- Guest booking fields are labelled by placeholders only; the floating theme button overlaps
+  content on narrow staff screens; date inputs clip the year at 390 px.
+- The guest site at true tablet width in a browser (its layout is a single centred column).
+
+### 2026-11-27 (fifty-second pass) - production-readiness fixes for a one-hotel launch
+
+**Context.** A production-readiness audit for one 46-room property; the owner approved fixing the
+pre-launch checklist in order. This pass covers checklist items 1-6 and 8.
+
+**Status transitions.** New ID BR-05 (`PI`). No other status changes. Counts: `PI` 90→91, total
+205→206 (recounted). CI-11 stays `CV` as the owner set it on 2026-10-30, but see "CI findings".
+
+**Changes.**
+
+- **Dependencies.** next 16.4.1→16.4.6 (all three apps, eslint-config-next too), nodemailer
+  10.1.1→10.1.7. `pnpm audit --prod`: every next and nodemailer advisory gone; remaining are the
+  Prisma CLI's transitive deepmerge-ts/mysql2/effect, fastify 5.12.5 (low) and fast-uri.
+- **GST (PS-03, FO-10).** Bands are now `(min, max]` with the lowest owning its floor: the statute
+  says "less than or equal to Rs 7,500", so Rs 7,500.00 is 5%, Rs 7,500.01 is 18%. The nil-rated
+  band up to Rs 1,000 is removed from the defaults (owner's decision; exemption withdrawn
+  18 Jul 2022). Engine, statutory fallback, provisioning and portfolio seeds, the two integration
+  helpers and the admin Taxes hint all changed together. Existing properties' configured slabs are
+  untouched. Confirm both points with the property's tax adviser.
+- **Booking engine (BE-01..05).** `API_INTERNAL_URL=http://api:4000` for web-booking in compose:
+  through the public host Caddy replaced the guest address and every guest shared one hotel-wide
+  throttle. Public profile now carries the hotel's contact details and published policies (never
+  `CUSTOM`). A booking requires `acceptedPolicies: true` (server-side); the audit row records the
+  privacy notice version (`PRIVACY_NOTICE_VERSION`) and each policy's `updatedAt`.
+- **Guest site (BE-02).** Terms, cancellation and refund policy, privacy notice and contact pages
+  per hotel, footer on every hotel page, consent checkbox and cancellation line before "Book";
+  root redirects to `DEFAULT_PROPERTY_SLUG`; branded error and 404 pages; robots.txt (booking pages
+  disallowed), sitemap, canonical and Open Graph tags, icon; CSP with `frame-ancestors 'none'` and
+  X-Frame-Options in `next.config.ts`; theme customizer removed from the guest site.
+  `NEXT_PUBLIC_BOOKING_URL` is now a Docker build arg (it was never passed, so metadata named
+  localhost).
+- **Backups (BR-05).** Encrypted off-site copies (see the row). Default `BACKUP_TIME` 22:00 UTC
+  (03:30 IST, after the 03:00 audit; the old comment claimed 02:00 was after it).
+- **Marketing site.** Not deployed (owner's decision): removed from compose, smoke and publish;
+  Caddy 302-redirects `MARKETING_DOMAIN` to the booking site; dropped from `API_CORS_ORIGINS`.
+
+**Verified.**
+
+- vitest 333 (types 91, api 242); typecheck, lint, `pnpm gate --no-format` pass.
+- `pnpm gate:integration`, all 37 suites, against a throwaway `postgres:17` container
+  (`easeit_test` on :5442), API on :4100 as `easeit_app` from a scratch directory with a test-only
+  env (mail capture, Razorpay/Channex stand-ins): 2206 PASS / 0 FAIL. Includes the new
+  booking-engine checks (profile policies and contact, CUSTOM excluded, 400 without consent with
+  nothing sold, accepted versions recorded) and both rate-pricing suites under the new bands.
+- `pnpm gate:resilience` (outbox through BullMQ, parallel-booking stress) on `easeit_ci`, Redis
+  :6380: 39 PASS / 0 FAIL.
+- Browser (desktop): root redirect, search, quote, unticked consent blocked, booking confirmed,
+  footer and policy pages; acceptance row present for that booking.
+- `offsite.sh` against a local crypt remote; compose and Caddyfile validate.
+
+**CI findings (not changed; the owner decides).**
+
+- 20 suites hard-require `current_database() = 'easeit_test'` (`room-fixture.mjs`
+  `assertLiveDatabaseIsTest` and peers), while `pr.yml` and `release.yml` provision `easeit_ci`:
+  the integration job stops at "room type CRUD". Locally the gate passes only on `easeit_test`.
+- `tenant-isolation.test.mjs` derives its app login from `apps/api/.env` unless
+  `APP_DATABASE_URL` is set (correct in CI, which writes that file).
+- `outbox-redis.test.mjs` refuses without `EASEIT_REDIS_BOUNDARY` or `EASEIT_REDIS_CONTAINER`;
+  `release.yml` sets neither, so the resilience job would refuse too.
+
+**Not verified.**
+
+- Smoke stage 6b and the image builds (no images built in this pass); a real off-site provider.
+- The guest site at phone width; Lighthouse.
+- Legal text has not had legal review; the seeded Grand Marine/Heritage policies show the
+  structured terms (100% after 48 h) disagreeing with their prose (one night), which a hotel must
+  keep consistent.
 
 ### 2026-11-21 (fifty-first pass) - the channel manager (CM-01..CM-05, WK-12)
 

@@ -21,7 +21,8 @@
  * ===========================================================================
  */
 
-export type AlertKind = 'OUTBOX_DEAD_LETTER' | 'OUTBOX_STALE_LEASE' | 'API_ERRORS';
+export type AlertKind =
+  'OUTBOX_DEAD_LETTER' | 'OUTBOX_STALE_LEASE' | 'API_ERRORS' | 'BUSINESS_DATE_BEHIND';
 
 export interface Alert {
   kind: AlertKind;

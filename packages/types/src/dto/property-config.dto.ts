@@ -30,9 +30,11 @@ const ratePercentSchema = z.number().min(0).max(100);
 /**
  * One tariff band and the rate inside it.
  *
- * The band is half-open — `[minTariffMinor, maxTariffMinor)` — so adjacent
- * slabs can share a boundary without both claiming the tariff that sits on it.
- * `maxTariffMinor: null` is the open-ended top band.
+ * The band is half-open — `(minTariffMinor, maxTariffMinor]`, the lowest band
+ * also owning its floor — so adjacent slabs can share a boundary without both
+ * claiming the tariff that sits on it, and the ceiling claims it ("up to and
+ * including ₹7,500", as the statute words it). `maxTariffMinor: null` is the
+ * open-ended top band.
  */
 export const taxSlabSchema = z
   .object({

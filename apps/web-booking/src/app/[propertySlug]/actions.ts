@@ -55,6 +55,7 @@ export async function bookStay(
     guest: { firstName: string; lastName: string; email: string; phone: string };
     specialRequests: string | null;
     paymentChoice: PaymentChoice;
+    acceptedPolicies: true;
   },
 ): Promise<ActionResult<PublicBooking>> {
   return attempt(() =>

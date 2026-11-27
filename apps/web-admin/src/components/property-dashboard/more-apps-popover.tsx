@@ -201,7 +201,8 @@ export function MoreAppsPopover({ isOpen, onClose, hotelId, roles }: MoreAppsPop
         role="dialog"
         aria-label="More apps"
         className={cn(
-          'absolute right-0 z-50 mt-2 w-80 rounded-2xl p-5',
+          // Capped by the screen: the launcher is shown on phones too.
+          'absolute right-0 z-50 mt-2 w-[min(20rem,calc(100vw-1.5rem))] rounded-2xl p-5',
           'border border-border bg-card/95 shadow-2xl backdrop-blur-xl',
         )}
       >

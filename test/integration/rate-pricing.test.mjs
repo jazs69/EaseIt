@@ -56,8 +56,8 @@ const other = createHarness({
 });
 
 const WINDOW_NIGHTS = 21;
-/** Statutory GST bands: 0 below 1,000; 5% to 7,500; 18% above (minor units). */
-const gstPercent = (rateMinor) => (rateMinor < 100000 ? 0 : rateMinor < 750000 ? 5 : 18);
+/** Statutory GST bands: 5% up to and including 7,500; 18% above (minor units). */
+const gstPercent = (rateMinor) => (rateMinor <= 750000 ? 5 : 18);
 const taxOf = (rateMinor) => Math.round((rateMinor * gstPercent(rateMinor)) / 100);
 const dow = (iso) => new Date(`${iso}T12:00:00.000Z`).getUTCDay();
 

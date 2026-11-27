@@ -42,6 +42,7 @@
 
 import { Injectable, Logger } from '@nestjs/common';
 import {
+  CHECK_IN_BLOCKER_MESSAGES,
   Permission,
   ReservationStatus,
   type CreateReservationCommand,
@@ -293,6 +294,20 @@ export class CreateReservationService {
     const roomType = await this.loadRoomType(property.id, command.roomTypeId);
 
     this.assertStayWindow(command.arrivalDate, command.departureDate);
+
+    /**
+     * An instant check-in is a check-in, so it needs what a check-in needs:
+     * the primary guest's government photo ID, which Indian hotels must record
+     * (the same MISSING_GOVT_ID rule `CheckInService` enforces). Without this
+     * a walk-in created with "check in now" reached CHECKED_IN with no ID at
+     * all, while the same guest checked in from an existing booking would have
+     * been refused. Found in the 2026-11-27 production-readiness pass.
+     */
+    if (command.isInstantCheckIn && (command.guests[0]?.govtIdNumber ?? '').trim().length === 0) {
+      throw new ValidationFailedError({
+        'guests.0.govtIdNumber': CHECK_IN_BLOCKER_MESSAGES.MISSING_GOVT_ID,
+      });
+    }
 
     // The room, if one was chosen, must belong to this property *and* to the
     // room type being sold. Checked here rather than trusted: a roomId is a

@@ -12,7 +12,8 @@
     "JWT_EXPIRES_IN",
     "API_CORS_ORIGINS",
     "SWAGGER_ENABLED",
-    "API_INTERNAL_URL"
+    "API_INTERNAL_URL",
+    "DEFAULT_PROPERTY_SLUG"
   ],
   "tasks": {
     "build": {

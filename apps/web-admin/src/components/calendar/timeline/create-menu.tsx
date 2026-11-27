@@ -24,7 +24,13 @@
 import { ChevronDown, ChevronUp, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-export type BookingModal = 'walkin' | 'enquiry' | 'group';
+/**
+ * What the Create menu opens: the real booking form (`CreateReservationModal`),
+ * either as an ordinary reservation or as a walk-in checked in on creation.
+ * Enquiry and group booking used to be listed too, opening forms that could
+ * not be submitted; they are gone until the product supports them.
+ */
+export type BookingModal = 'new' | 'walkin';
 
 interface MenuItem {
   id: BookingModal;
@@ -35,9 +41,8 @@ interface MenuItem {
 }
 
 const ITEMS: readonly MenuItem[] = [
-  { id: 'walkin', label: 'Walk-in', code: 'KeyW', shortcut: 'Alt+W' },
-  { id: 'enquiry', label: 'Enquiry', code: 'KeyE', shortcut: 'Alt+E' },
-  { id: 'group', label: 'Group Booking', code: 'KeyG', shortcut: 'Alt+G' },
+  { id: 'new', label: 'New reservation', code: 'KeyN', shortcut: 'Alt+N' },
+  { id: 'walkin', label: 'Walk-in (check in now)', code: 'KeyW', shortcut: 'Alt+W' },
 ];
 
 /** True when the key event came from somewhere the user is typing. */

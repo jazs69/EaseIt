@@ -73,7 +73,7 @@ export function TaxesTab({ state }: { state: PropertySettingsState }) {
     <div className="flex flex-col gap-4">
       <Section
         title="GST slabs on room tariff"
-        description="The rate depends on what the room costs per night. The band is decided by the nightly tariff, never by the stay total — four nights at ₹3,000 is a ₹3,000 room, not a ₹12,000 one."
+        description="The rate depends on what the room costs per night. The band is decided by the nightly tariff, never by the stay total — four nights at ₹3,000 is a ₹3,000 room, not a ₹12,000 one. “To” is inclusive: a band to ₹7,500 includes a ₹7,500.00 room, and the next band starts just above it."
         action={
           <SaveBar
             dirty={dirty && valid}

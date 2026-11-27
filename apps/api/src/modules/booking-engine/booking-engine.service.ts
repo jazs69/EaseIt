@@ -34,6 +34,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import {
   MAX_ONLINE_LEAD_DAYS,
   MAX_ONLINE_NIGHTS,
+  PRIVACY_NOTICE_VERSION,
   QUOTE_HOLD_MINUTES,
   availabilityResponseSchema,
   businessDateSchema,
@@ -45,6 +46,8 @@ import {
   type PaymentChoice,
   type PaymentLink,
   type PublicBookRequest,
+  type PublicPolicy,
+  type PublicPropertyContact,
   type PublicBooking,
   type PublicQuote,
   type PublicQuoteRequest,
@@ -104,9 +107,11 @@ export class BookingEngineService {
   /* ------------------------------------------------------------ profile -- */
 
   async profile(ctx: PublicPropertyContext): Promise<BookingEngineProperty> {
-    const [types, prepay] = await Promise.all([
+    const [types, prepay, contact, policies] = await Promise.all([
       this.repository.roomTypes(ctx.id),
       this.payments.canTakeOnlinePayments(ctx.id),
+      this.contact(ctx.id),
+      this.policies(ctx.id),
     ]);
     return {
       slug: ctx.slug,
@@ -124,7 +129,41 @@ export class BookingEngineService {
         maxGuests: t.maxGuests,
         maxAdults: t.maxAdults,
       })),
+      contact,
+      policies,
     };
+  }
+
+  private async contact(propertyId: string): Promise<PublicPropertyContact> {
+    const row = await this.repository.contact(propertyId);
+    // The guard resolved this property a moment ago; it cannot be missing.
+    if (row === null) throw new EntityNotFoundError('Property');
+    return {
+      legalName: row.legalName,
+      addressLine1: row.addressLine1,
+      addressLine2: row.addressLine2,
+      city: row.city,
+      state: row.state,
+      postalCode: row.postalCode,
+      countryCode: row.countryCode.trim(),
+      phone: row.phone,
+      email: row.email,
+      gstin: row.settings?.gstin?.trim() ?? null,
+    };
+  }
+
+  private async policies(propertyId: string): Promise<PublicPolicy[]> {
+    const rows = await this.repository.publicPolicies(propertyId);
+    return rows.map((p) => ({
+      // Narrowed by the repository's own filter on PUBLIC_POLICY_TYPES.
+      type: p.type as PublicPolicy['type'],
+      title: p.title,
+      content: p.content,
+      freeCancellationHours: p.freeCancellationHours,
+      retentionChargePercent:
+        p.retentionChargePercent === null ? null : Number(p.retentionChargePercent),
+      updatedAt: p.updatedAt.toISOString(),
+    }));
   }
 
   /* ------------------------------------------------------------- search -- */
@@ -390,6 +429,17 @@ export class BookingEngineService {
       });
     }
 
+    // What the guest agreed to (the request schema refuses a booking without
+    // `acceptedPolicies: true`): the privacy notice version and each published
+    // policy's last edit, recorded with the booking as evidence of consent.
+    const accepted = {
+      privacyNotice: PRIVACY_NOTICE_VERSION,
+      policies: (await this.policies(ctx.id)).map((p) => ({
+        type: p.type,
+        updatedAt: p.updatedAt,
+      })),
+    };
+
     const command = createReservationSchema.parse({
       roomTypeId: held.roomTypeId,
       roomId: null,
@@ -439,6 +489,7 @@ export class BookingEngineService {
               totalMinor: held.quote.totalMinor,
               currency: held.quote.currency,
               paymentChoice: request.paymentChoice,
+              accepted,
             },
             request.paymentChoice === 'PAY_NOW' ? held.quote.currency : null,
           );

@@ -354,23 +354,9 @@ export function LoginForm({ onChallenge, onAuthenticated, initialError = null }:
 
         {/* Legal */}
         <p className="mt-6 text-center text-[11px] leading-relaxed text-muted-foreground/80">
-          <span>
-            By signing in, you agree to property audit logging and our{' '}
-            <a
-              href="#terms"
-              className="text-muted-foreground underline-offset-2 hover:text-foreground/80 hover:underline"
-            >
-              Terms of Service
-            </a>{' '}
-            &amp;{' '}
-            <a
-              href="#privacy"
-              className="text-muted-foreground underline-offset-2 hover:text-foreground/80 hover:underline"
-            >
-              Privacy Policy
-            </a>
-            .
-          </span>
+          {/* Stated, not linked: there are no staff terms or privacy documents
+              to point at, and `#terms` / `#privacy` links led nowhere. */}
+          <span>Everything you do after signing in is recorded in the property’s audit log.</span>
         </p>
       </div>
     </div>

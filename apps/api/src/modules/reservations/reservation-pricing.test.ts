@@ -171,9 +171,10 @@ describe('quoteStay', () => {
     const quote = quoteStay({ ...base, departureDate: '2026-12-02', targetTotalMinor: 800_000 });
     expect(quote.targetAdjustment).toEqual({
       requestedTotalMinor: 800_000,
-      achievedTotalMinor: 787_499,
+      // Rs 7,500.00 at 5%: the 5% ceiling is inclusive (statute: "<= Rs 7,500").
+      achievedTotalMinor: 787_500,
     });
-    expect(quote.totalMinor).toBe(787_499);
+    expect(quote.totalMinor).toBe(787_500);
   });
 
   it('carries plan extras and the promotion discount total through', () => {

@@ -61,3 +61,7 @@ https://shadcn-dashboard.kiranism.dev/
 # deployment backups and smoke-test scratch
 deploy/backups/
 deploy/.smoke-*/
+
+# off-site backup config: holds the backup encryption password
+deploy/rclone.conf
+deploy/.smoke-rclone-*.conf

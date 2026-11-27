@@ -602,6 +602,34 @@ async function main() {
     console.log('  SKIP  no second room of that category free for these dates');
   } else {
     restoreRooms.push({ id: instantRoom.id, status: instantRoom.status });
+
+    // An instant check-in is a check-in: no government ID, no check-in. It
+    // used to reach CHECKED_IN without one (found 2026-11-27).
+    const soldBefore = await prisma.reservation.count({
+      where: { propertyId: property.id, status: 'CHECKED_IN' },
+    });
+    const noId = await call('POST', `/properties/${PROPERTY_CODE}/reservations`, cookie, {
+      roomTypeId: roomType.id,
+      roomId: instantRoom.id,
+      arrivalDate: businessDate,
+      departureDate: departure,
+      adults: 1,
+      mealPlan: 'EP',
+      source: 'WALK_IN',
+      guests: [{ firstName: 'Instant', lastName: 'NoId' }],
+      isInstantCheckIn: true,
+    });
+    if (noId.status === 201) created.push(noId.payload.id);
+    check(
+      'an instant check-in without a government ID is refused, naming the field',
+      noId.status === 400 &&
+        JSON.stringify(noId.payload).includes('guests.0.govtIdNumber') &&
+        (await prisma.reservation.count({
+          where: { propertyId: property.id, status: 'CHECKED_IN' },
+        })) === soldBefore,
+      `${String(noId.status)} ${JSON.stringify(noId.payload).slice(0, 160)}`,
+    );
+
     const instant = await createProbeBooking(
       cookie,
       property,

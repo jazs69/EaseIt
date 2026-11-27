@@ -26,6 +26,14 @@
  * grace period, and repeated at a slower interval while it persists. Its
  * cooldown is in memory, per process: a restart may send it once more.
  *
+ * BUSINESS DATE BEHIND. A property whose business date has not been rolled by
+ * the night audit when it should have (see business-date-lag.ts). One alert
+ * per incident, naming every lagging property, repeated every
+ * ALERT_BUSINESS_DATE_REPEAT_MS while any lag persists or a new day is lost,
+ * and re-armed once every property is caught up. On by default in production
+ * only, like the night-audit scheduler: a development database sits weeks
+ * behind the calendar on purpose. Cooldown in memory, per process.
+ *
  * Runs in the WORKER only (`worker.ts` calls `start()`), like the dispatcher.
  * Cross-property by design: the night-audit-orchestration exception of
  * section 3.2, through the logged `withoutTenantScope`.
@@ -35,10 +43,12 @@
 import { Inject, Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { withoutTenantScope } from '@repo/database';
+import { OPERABLE_PROPERTY_STATUSES, type BusinessDate } from '@repo/types';
 
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import { ClockService } from '../clock.service.js';
 import { ALERT_SINKS, type Alert, type AlertSink } from './alert.js';
+import { businessDateLag } from './business-date-lag.js';
 
 /** Dead letters per alert. Enough to read at a glance; the rest follow on the next pass. */
 const DEAD_LETTER_BATCH = 20;
@@ -54,7 +64,15 @@ interface DeadLetterRow {
 export interface MonitorPassResult {
   deadLettersAlerted: number;
   staleLeaseAlerted: boolean;
+  /** Property codes named in a business-date alert sent on this pass. */
+  businessDateBehind: string[];
 }
+
+const NOTHING: MonitorPassResult = {
+  deadLettersAlerted: 0,
+  staleLeaseAlerted: false,
+  businessDateBehind: [],
+};
 
 @Injectable()
 export class AlertMonitorService implements OnModuleDestroy {
@@ -63,6 +81,8 @@ export class AlertMonitorService implements OnModuleDestroy {
   private running = false;
   /** When the current stale-lease incident was last alerted; null when there is none. */
   private staleAlertedAt: number | null = null;
+  /** The lag last alerted ("code@businessDate,..."), and when; null when caught up. */
+  private lagAlerted: { signature: string; at: number } | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -101,15 +121,16 @@ export class AlertMonitorService implements OnModuleDestroy {
 
   /** One pass, never overlapping another in this process. Exposed for tests. */
   async runPass(): Promise<MonitorPassResult> {
-    if (this.running) return { deadLettersAlerted: 0, staleLeaseAlerted: false };
+    if (this.running) return NOTHING;
     this.running = true;
     try {
       return await withoutTenantScope(
-        'alert monitor: outbox dead letters and stale leases',
+        'alert monitor: outbox dead letters, stale leases and business dates',
         async () => {
           const deadLettersAlerted = await this.alertDeadLetters();
           const staleLeaseAlerted = await this.alertStaleLeases();
-          return { deadLettersAlerted, staleLeaseAlerted };
+          const businessDateBehind = await this.alertBusinessDateLag();
+          return { deadLettersAlerted, staleLeaseAlerted, businessDateBehind };
         },
       );
     } catch (cause) {
@@ -118,7 +139,7 @@ export class AlertMonitorService implements OnModuleDestroy {
       this.logger.error(
         `Alert monitor pass failed: ${cause instanceof Error ? cause.message : String(cause)}`,
       );
-      return { deadLettersAlerted: 0, staleLeaseAlerted: false };
+      return NOTHING;
     } finally {
       this.running = false;
     }
@@ -205,6 +226,77 @@ export class AlertMonitorService implements OnModuleDestroy {
     if (!(await this.deliver(alert))) return false;
     this.staleAlertedAt = now;
     return true;
+  }
+
+  private async alertBusinessDateLag(): Promise<string[]> {
+    const enabled =
+      this.config.get<boolean | undefined>('ALERT_BUSINESS_DATE_LAG') ??
+      this.config.get<string>('NODE_ENV', 'development') === 'production';
+    if (!enabled) return [];
+
+    const auditTime = this.config.get<string>('NIGHT_AUDIT_LOCAL_TIME', '03:00');
+    const graceMinutes = this.config.get<number>('ALERT_BUSINESS_DATE_GRACE_MIN', 120);
+    const now = this.clock.now();
+    const properties = await this.prisma.client.property.findMany({
+      where: { status: { in: [...OPERABLE_PROPERTY_STATUSES] } },
+      select: { code: true, timezone: true, businessDate: true },
+      orderBy: { code: 'asc' },
+    });
+
+    const behind = properties
+      .map((property) => {
+        // `@db.Date`: the UTC rendering is the hotel's calendar date itself.
+        const businessDate = property.businessDate.toISOString().slice(0, 10) as BusinessDate;
+        return {
+          code: property.code,
+          businessDate,
+          ...businessDateLag({
+            businessDate,
+            timeZone: property.timezone,
+            now,
+            auditTime,
+            graceMinutes,
+          }),
+        };
+      })
+      .filter((row) => row.daysBehind > 0);
+
+    if (behind.length === 0) {
+      // Caught up; the next lag alerts at once.
+      this.lagAlerted = null;
+      return [];
+    }
+
+    // A changed signature (another property, or another day lost) is news.
+    const signature = behind.map((row) => `${row.code}@${row.businessDate}`).join(',');
+    const repeatMs = this.config.get<number>('ALERT_BUSINESS_DATE_REPEAT_MS', 10_800_000);
+    const nowMs = now.getTime();
+    if (
+      this.lagAlerted !== null &&
+      this.lagAlerted.signature === signature &&
+      nowMs - this.lagAlerted.at < repeatMs
+    ) {
+      return [];
+    }
+
+    const alert: Alert = {
+      kind: 'BUSINESS_DATE_BEHIND',
+      summary: `The night audit has not closed the day at ${String(behind.length)} property(ies): the business date is behind`,
+      details: [
+        ...behind.map(
+          (row) =>
+            `Property ${row.code}: business date ${row.businessDate}, should be ${row.expected} ` +
+            `(${String(row.daysBehind)} day(s) behind; local date ${row.localDate}).`,
+        ),
+        'Until it is rolled, room charges and no-shows for those nights are not posted and the ' +
+          'booking engine still treats the old date as today. The scheduler does not catch up a ' +
+          'missed night on its own: open Night audit and run it for each day, oldest first.',
+      ],
+      raisedAt: now.toISOString(),
+    };
+    if (!(await this.deliver(alert))) return [];
+    this.lagAlerted = { signature, at: nowMs };
+    return behind.map((row) => row.code);
   }
 
   /**

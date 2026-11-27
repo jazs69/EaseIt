@@ -18,9 +18,13 @@
  *   four-night stay at 3,000 a night is 12,000 in total and still a 3,000
  *   room. Banding on the total would push it up a slab and overcharge it.
  *
- *   **Bands are half-open, `[min, max)`.** Adjacent slabs share a boundary
- *   without both claiming the tariff sitting exactly on it. A 7,500 tariff
- *   falls in the slab whose floor is 7,500, not the one whose ceiling is.
+ *   **Bands are half-open, `(min, max]`, the lowest closed at its floor.**
+ *   Adjacent slabs share a boundary without both claiming the tariff sitting
+ *   exactly on it, and the ceiling is the one that claims it, because that is
+ *   how the statute words every band: "value of supply ... less than or equal
+ *   to ₹7,500". A ₹7,500.00 tariff is in the 5% band, not the 18% one. The
+ *   table's lowest band also owns its own floor (normally 0), or a ₹0 line
+ *   would fall in no band at all.
  *
  *   **The components are read, not halved.** CGST+SGST is an intra-state
  *   split; an inter-state supply is IGST and is not split at all. The slab
@@ -47,11 +51,17 @@ import type { TaxComponents, TaxSlab } from '@repo/types';
  * no slab and therefore 0% — would silently under-collect GST on a live
  * booking, which is the one failure mode worse than refusing to quote.
  *
- * **These are the rates in force since 22 September 2025**: accommodation is
- * exempt up to ₹1,000 a night, 5% without input tax credit from ₹1,001 to
- * ₹7,500, and 18% with ITC above that. The middle band carried 12% with ITC
- * before that date, and this constant said 12% until it was corrected — which
- * over-charged every mid-market room by seven points.
+ * **These are the rates in force since 22 September 2025**: 5% without input
+ * tax credit up to and including ₹7,500 a night, and 18% with ITC above that.
+ * The band up to ₹7,500 carried 12% with ITC before that date, and this
+ * constant said 12% until it was corrected — which over-charged every
+ * mid-market room by seven points.
+ *
+ * There is no nil-rated band. The exemption for accommodation up to ₹1,000 a
+ * night was withdrawn from 18 July 2022 (47th GST Council), and the 2025
+ * rationalisation did not restore it; this table carried a 0% band up to
+ * ₹1,000 until 2026-11-27. Confirm with the property's tax adviser, and
+ * configure `PropertyTaxSlab` if their reading differs.
  *
  * A statutory default is the wrong place to be wrong, because it is reached
  * precisely when nobody has configured anything. It is a *fallback*, not the
@@ -61,16 +71,8 @@ import type { TaxComponents, TaxSlab } from '@repo/types';
  */
 export const STATUTORY_ROOM_TARIFF_SLABS: readonly TaxSlab[] = [
   {
-    slabName: 'Exempt tariff (statutory default)',
-    minTariffMinor: 0,
-    maxTariffMinor: 100_000,
-    taxRatePercent: 0,
-    cgstRatePercent: 0,
-    sgstRatePercent: 0,
-  },
-  {
     slabName: 'Standard tariff (statutory default)',
-    minTariffMinor: 100_000,
+    minTariffMinor: 0,
     maxTariffMinor: 750_000,
     taxRatePercent: 5,
     cgstRatePercent: 2.5,
@@ -128,13 +130,21 @@ export function resolveTaxSlab(
   nightlyRateMinor: number,
   slabs: readonly TaxSlab[],
 ): TaxSlab | null {
-  return (
-    slabs.find(
-      (slab) =>
-        nightlyRateMinor >= slab.minTariffMinor &&
-        (slab.maxTariffMinor === null || nightlyRateMinor < slab.maxTariffMinor),
-    ) ?? null
-  );
+  if (slabs.length === 0) return null;
+  const lowestFloor = Math.min(...slabs.map((slab) => slab.minTariffMinor));
+  return slabs.find((slab) => tariffInSlab(nightlyRateMinor, slab, lowestFloor)) ?? null;
+}
+
+/**
+ * `(min, max]`, except that the table's lowest band also owns its floor.
+ * See the file header for why the ceiling, not the floor, claims a boundary.
+ */
+function tariffInSlab(nightlyRateMinor: number, slab: TaxSlab, lowestFloor: number): boolean {
+  const aboveFloor =
+    nightlyRateMinor > slab.minTariffMinor ||
+    (slab.minTariffMinor === lowestFloor && nightlyRateMinor === slab.minTariffMinor);
+  const withinCeiling = slab.maxTariffMinor === null || nightlyRateMinor <= slab.maxTariffMinor;
+  return aboveFloor && withinCeiling;
 }
 
 /** The full split for a nightly tariff, for an invoice to print. */
@@ -212,6 +222,7 @@ export function solveUnitNetForGross(
   if (units <= 0) throw new Error('A gross total must cover at least one unit.');
 
   const table = slabs.length === 0 ? STATUTORY_ROOM_TARIFF_SLABS : slabs;
+  const lowestFloor = Math.min(...table.map((slab) => slab.minTariffMinor));
   let nearest: { unitNetMinor: number; distance: number } | null = null;
 
   for (const slab of table) {
@@ -224,16 +235,18 @@ export function solveUnitNetForGross(
     /**
      * Otherwise keep it as a fallback, clamped into the band it belongs to.
      *
-     * The ceiling is exclusive, so the top of a closed band is one minor unit
-     * below it — a rate exactly on the ceiling belongs to the next slab. An
-     * open-ended band has no ceiling to clamp against, and clamping it to the
-     * candidate instead would undo the floor clamp in the same expression and
-     * hand back a rate outside the band it was supposedly forced into.
+     * The floor is exclusive (except for the lowest band), so the bottom of a
+     * band is one minor unit above it — a rate exactly on a floor belongs to
+     * the slab below. The ceiling is inclusive. An open-ended band has no
+     * ceiling to clamp against, and clamping it to the candidate instead would
+     * undo the floor clamp in the same expression and hand back a rate
+     * outside the band it was supposedly forced into.
      */
+    const bottom = slab.minTariffMinor === lowestFloor ? slab.minTariffMinor : slab.minTariffMinor + 1;
     const clamped =
       slab.maxTariffMinor === null
-        ? Math.max(candidate, slab.minTariffMinor)
-        : Math.min(Math.max(candidate, slab.minTariffMinor), slab.maxTariffMinor - 1);
+        ? Math.max(candidate, bottom)
+        : Math.min(Math.max(candidate, bottom), slab.maxTariffMinor);
     const gross = units * (clamped + taxOnNight(clamped, slab.taxRatePercent));
     const distance = Math.abs(gross - grossTotalMinor);
 

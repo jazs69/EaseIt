@@ -1,12 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 
-import {
-  COLOR_THEME_INIT_SCRIPT,
-  DEFAULT_COLOR_THEME,
-  ThemeCustomizer,
-  ThemeProviders,
-} from '@repo/ui';
+import { COLOR_THEME_INIT_SCRIPT, DEFAULT_COLOR_THEME, ThemeProviders } from '@repo/ui';
 
 import { fontVariables } from './fonts';
 import './globals.css';
@@ -46,10 +41,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         className="min-h-screen bg-background font-sans text-foreground antialiased"
         suppressHydrationWarning
       >
-        <ThemeProviders>
-          {children}
-          <ThemeCustomizer />
-        </ThemeProviders>
+        {/* No theme customizer here: this is the hotel's public site, and a
+            floating palette button is a staff-app feature, not a guest one. */}
+        <ThemeProviders>{children}</ThemeProviders>
       </body>
     </html>
   );

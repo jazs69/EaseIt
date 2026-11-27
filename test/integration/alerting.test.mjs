@@ -25,6 +25,10 @@
  *   8. A lease left expired past the grace period alerts once, does not
  *      repeat inside the cooldown, repeats after it, and re-arms once the
  *      incident clears.
+ *  10. A business date the night audit did not roll alerts when enabled (on by
+ *      default in production only), names the property, is not repeated
+ *      inside the cooldown unless another day is lost, and re-arms once
+ *      caught up. (Runs before 9 in the file.)
  *   9. Production refuses to boot without a sink; an empty webhook value
  *      from compose counts as unset; addresses are validated.
  *
@@ -432,6 +436,83 @@ async function main() {
   await monitor.runPass();
   check('a new incident alerts at once (the cooldown re-armed)', staleAlerts() === 3);
   await prisma.outboxEvent.delete({ where: { id: again } });
+
+  /* -- 10. business date behind ----------------------------------------------- */
+  section('10. A business date the night audit did not roll alerts, with a cooldown');
+  // Every property's date is saved and restored: this is a disposable
+  // database, but other suites read these rows.
+  const savedDates = await prisma.property.findMany({ select: { id: true, businessDate: true } });
+  const lagAlerts = () =>
+    receiver.received.filter((entry) => entry.body.alert?.kind === 'BUSINESS_DATE_BEHIND');
+  // Relative to each property's own local date, computed by PostgreSQL.
+  const setLocalOffset = (days, where) =>
+    prisma.$executeRawUnsafe(
+      `UPDATE "property" SET "businessDate" = (now() AT TIME ZONE "timezone")::date + ${Number(days)} ${where}`,
+    );
+  try {
+    // Everyone else ahead of the calendar (never "behind"), the subject 3 days back.
+    await setLocalOffset(30, '');
+    await prisma.$executeRaw`
+      UPDATE "property" SET "businessDate" = (now() AT TIME ZONE "timezone")::date - 3
+       WHERE "id" = ${property.id}::uuid`;
+
+    const offByDefault = await monitor.runPass();
+    check(
+      'off outside production unless enabled: no alert from the default monitor',
+      offByDefault.businessDateBehind.length === 0 && lagAlerts().length === 0,
+    );
+
+    const lagMonitor = new AlertMonitorService(
+      prismaStub,
+      configStub({
+        ALERT_BUSINESS_DATE_LAG: true,
+        NIGHT_AUDIT_LOCAL_TIME: '03:00',
+        ALERT_BUSINESS_DATE_GRACE_MIN: 120,
+        ALERT_BUSINESS_DATE_REPEAT_MS: 3_600_000,
+      }),
+      clock,
+      [webhook],
+    );
+    const first = await lagMonitor.runPass();
+    const firstAlert = lagAlerts()[0];
+    check(
+      'a date 3 days back is alerted, naming the property and how far behind',
+      first.businessDateBehind.length === 1 &&
+        first.businessDateBehind[0] === property.code &&
+        lagAlerts().length === 1 &&
+        firstAlert.raw.includes(`Property ${property.code}`) &&
+        /\d day\(s\) behind/.test(firstAlert.raw),
+      firstAlert?.body?.text ?? JSON.stringify(first),
+    );
+    await lagMonitor.runPass();
+    check('the next pass, nothing changed: not repeated', lagAlerts().length === 1);
+
+    await prisma.$executeRaw`
+      UPDATE "property" SET "businessDate" = "businessDate" - 1 WHERE "id" = ${property.id}::uuid`;
+    await lagMonitor.runPass();
+    check('another day lost is news: alerted again inside the cooldown', lagAlerts().length === 2);
+
+    clock.at += 3_600_000;
+    await lagMonitor.runPass();
+    check('past the cooldown, still behind: repeated', lagAlerts().length === 3);
+
+    await setLocalOffset(0, `WHERE "id" = '${property.id}'`);
+    const caughtUp = await lagMonitor.runPass();
+    check(
+      'caught up: no alert, and the incident clears',
+      caughtUp.businessDateBehind.length === 0 && lagAlerts().length === 3,
+    );
+    await setLocalOffset(-2, `WHERE "id" = '${property.id}'`);
+    await lagMonitor.runPass();
+    check('a new lag alerts at once (re-armed)', lagAlerts().length === 4);
+  } finally {
+    for (const row of savedDates) {
+      await prisma.property.update({
+        where: { id: row.id },
+        data: { businessDate: row.businessDate },
+      });
+    }
+  }
 
   /* -- 9. configuration ------------------------------------------------------- */
   section('9. Configuration: production needs a sink');

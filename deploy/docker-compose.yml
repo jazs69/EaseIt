@@ -21,7 +21,7 @@ x-api-env: &api-env
   AUTH_COOKIE_DOMAIN: ${AUTH_COOKIE_DOMAIN:?set AUTH_COOKIE_DOMAIN (the shared parent domain, e.g. .example.com)}
   AUTH_COOKIE_SECURE: 'true'
   WEB_ADMIN_URL: https://${ADMIN_DOMAIN:?set ADMIN_DOMAIN}
-  API_CORS_ORIGINS: https://${ADMIN_DOMAIN},https://${BOOKING_DOMAIN:?set BOOKING_DOMAIN},https://${MARKETING_DOMAIN:?set MARKETING_DOMAIN}
+  API_CORS_ORIGINS: https://${ADMIN_DOMAIN},https://${BOOKING_DOMAIN:?set BOOKING_DOMAIN}
   SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
   SMTP_HOST: ${SMTP_HOST:?set SMTP_HOST (sign-in codes are emailed)}
   SMTP_PORT: ${SMTP_PORT:-587}
@@ -133,11 +133,21 @@ services:
   web-booking:
     image: ${EASEIT_REGISTRY:-ghcr.io/your-org}/easeit-web-booking:${EASEIT_VERSION}
     restart: unless-stopped
+    environment:
+      # Every booking-site call to the API is made server-side
+      # (apps/web-booking/src/lib/booking-api.ts) and forwards the guest's
+      # address, which the API throttles per guest. It must go straight to the
+      # API over this network: through the public hostname it would pass Caddy
+      # a second time, Caddy would replace that header with this container's
+      # address, and every guest would share one hotel-wide booking limit.
+      API_INTERNAL_URL: http://api:4000
+      # One hotel: the bare booking address redirects to it, and the sitemap
+      # lists it. Empty: a neutral page and an empty sitemap.
+      DEFAULT_PROPERTY_SLUG: ${DEFAULT_PROPERTY_SLUG:-}
     depends_on: [api]
 
-  web-marketing:
-    image: ${EASEIT_REGISTRY:-ghcr.io/your-org}/easeit-web-marketing:${EASEIT_VERSION}
-    restart: unless-stopped
+  # web-marketing (the EaseIt product site) is deliberately not deployed: for
+  # a single-hotel launch, Caddy redirects MARKETING_DOMAIN to the booking site.
 
   # Nightly pg_dump with a restore rehearsal after every dump (deploy/backup.sh).
   # Same image as the database, so the client always matches the server.
@@ -152,7 +162,7 @@ services:
       PGUSER: ${POSTGRES_USER:-easeit}
       PGPASSWORD: ${POSTGRES_PASSWORD}
       PGDATABASE: ${POSTGRES_DB:-easeit}
-      BACKUP_TIME: ${BACKUP_TIME:-20:30}
+      BACKUP_TIME: ${BACKUP_TIME:-22:00}
       BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
       BACKUP_MIN_KEEP: ${BACKUP_MIN_KEEP:-3}
     volumes:
@@ -167,6 +177,28 @@ services:
       timeout: 5s
       start_period: 1h
 
+  # Encrypted copies of every verified backup, off this server (deploy/offsite.sh).
+  # Refuses any rclone remote that is not `crypt`. Unhealthy when no pass has
+  # succeeded for 26 hours. Set up once with `rclone config` (README section 6).
+  offsite:
+    image: rclone/rclone:1.75.2
+    restart: unless-stopped
+    entrypoint: ['sh', '/offsite.sh']
+    command: ['schedule']
+    environment:
+      OFFSITE_REMOTE: ${OFFSITE_REMOTE:?set OFFSITE_REMOTE (an rclone crypt remote, e.g. easeit-crypt:) -- see README section 6}
+      OFFSITE_RETENTION_DAYS: ${OFFSITE_RETENTION_DAYS:-90}
+      OFFSITE_INTERVAL_MIN: ${OFFSITE_INTERVAL_MIN:-60}
+    volumes:
+      - ./offsite.sh:/offsite.sh:ro
+      - ${RCLONE_CONFIG_FILE:-./rclone.conf}:/config/rclone/rclone.conf:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+    healthcheck:
+      test: ['CMD-SHELL', 'test -n "$$(find /backups/last-offsite-success -mmin -1560 2>/dev/null)"']
+      interval: 30s
+      timeout: 5s
+      start_period: 2h
+
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
@@ -178,13 +210,13 @@ services:
       API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN}
       ADMIN_DOMAIN: ${ADMIN_DOMAIN}
       BOOKING_DOMAIN: ${BOOKING_DOMAIN}
-      MARKETING_DOMAIN: ${MARKETING_DOMAIN}
+      MARKETING_DOMAIN: ${MARKETING_DOMAIN:?set MARKETING_DOMAIN (redirected to the booking site)}
       ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL (certificate expiry notices)}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddydata:/data
       - caddyconfig:/config
-    depends_on: [api, web-admin, web-booking, web-marketing]
+    depends_on: [api, web-admin, web-booking]
 
 volumes:
   pgdata:

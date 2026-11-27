@@ -6,7 +6,6 @@ import { ShowcasePanel } from '@/components/login/showcase-panel';
 import { signedInDestination } from '@/lib/auth-routing';
 import { fetchSession } from '@/lib/auth-client';
 import { requireCookieHeader } from '@/lib/server-session';
-import { X } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Log in',
@@ -56,8 +55,6 @@ async function alreadySignedIn(): Promise<boolean> {
     return false;
   }
 }
-
-const MARKETING_URL = process.env.NEXT_PUBLIC_MARKETING_URL ?? 'http://localhost:3000';
 
 /**
  * Blurred suggestion of the reservation grid behind the dialog.
@@ -167,16 +164,9 @@ export default async function LoginPage({
         aria-labelledby="login-heading"
         className="relative w-full max-w-5xl overflow-hidden rounded-2xl border border-border bg-background/95 shadow-2xl backdrop-blur-2xl"
       >
-        {/* Dismiss back to the public site — the modal's close affordance, but
-            pointing somewhere real since there is no page underneath. */}
-        <a
-          href={MARKETING_URL}
-          aria-label="Back to easeit.com"
-          className="absolute top-4 right-4 z-10 grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
-        >
-          <X className="size-4" aria-hidden="true" />
-        </a>
-
+        {/* No close button: it used to leave for the EaseIt marketing site,
+            which a single-hotel deployment does not run (deploy/Caddyfile
+            redirects that address to the guest booking site). */}
         <div className="grid lg:grid-cols-[minmax(0,26rem)_1fr]">
           <SignInPanel />
           <ShowcasePanel />

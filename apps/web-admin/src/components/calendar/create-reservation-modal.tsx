@@ -69,6 +69,8 @@ export interface CreateReservationSeed {
   roomTypeId: string;
   roomTypeName: string;
   arrivalDate: string;
+  /** Opened as a walk-in: "check in now" starts ticked. The clerk can untick it. */
+  instantCheckIn?: boolean;
 }
 
 export interface CreateReservationModalProps {
@@ -265,7 +267,7 @@ export function CreateReservationModal({
   const [paymentAmount, setPaymentAmount] = useState('');
   const [paymentRemark, setPaymentRemark] = useState('');
 
-  const [instantCheckIn, setInstantCheckIn] = useState(false);
+  const [instantCheckIn, setInstantCheckIn] = useState(seed.instantCheckIn ?? false);
 
   // The last price the server returned. `quote` below is the one that applies
   // to the window currently on screen — a stay of zero nights has no price,
@@ -481,6 +483,20 @@ export function CreateReservationModal({
         : `Tax (${String(uniformTaxPercent)}% GST)`;
 
   const roomsForType = calendar.rooms.filter((room) => room.roomTypeId === roomTypeId);
+  /**
+   * Rooms the grid already shows as taken for these dates: a stay on the room
+   * overlapping [arrival, departure), the same half-open rule as the database's
+   * exclusion constraint. A hint only -- the grid knows the visible window, and
+   * the server still decides -- but it stops a clerk choosing a room that is
+   * visibly occupied and finding out only on submit.
+   */
+  const takenRoomIds = new Set(
+    roomsForType
+      .filter((room) =>
+        room.blocks.some((block) => block.startDate < departureDate && block.endDate > arrivalDate),
+      )
+      .map((room) => room.id),
+  );
   const nameMissing = (guests[0]?.firstName ?? '').trim().length === 0;
   const paymentMinor = collectPayment ? Math.round(Number(paymentAmount) * 100) : 0;
   const paymentTooBig = collectPayment && quote !== null && paymentMinor > quote.totalMinor;
@@ -544,7 +560,14 @@ export function CreateReservationModal({
     } catch (caught) {
       // Surfaced, never swallowed. A booking that silently failed is how a
       // room gets sold twice by two clerks who both think they succeeded.
-      setError(caught instanceof Error ? caught.message : 'The booking could not be created.');
+      // A validation refusal names the field in `details.issues` (e.g. the
+      // government ID an instant check-in needs); show that, not the generic line.
+      const issues = (caught as { details?: { issues?: Record<string, string> } }).details?.issues;
+      const firstIssue = issues === undefined ? undefined : Object.values(issues)[0];
+      setError(
+        firstIssue ??
+          (caught instanceof Error ? caught.message : 'The booking could not be created.'),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -762,11 +785,19 @@ export function CreateReservationModal({
                           <option value="" className="bg-card">
                             Unassigned
                           </option>
-                          {roomsForType.map((room) => (
-                            <option key={room.id} value={room.id} className="bg-card">
-                              {room.roomNumber}
-                            </option>
-                          ))}
+                          {roomsForType.map((room) => {
+                            const taken = takenRoomIds.has(room.id) && room.id !== roomId;
+                            return (
+                              <option
+                                key={room.id}
+                                value={room.id}
+                                disabled={taken}
+                                className="bg-card"
+                              >
+                                {taken ? `${room.roomNumber} (occupied)` : room.roomNumber}
+                              </option>
+                            );
+                          })}
                         </select>
                         {roomId !== null && roomId === seed.roomId ? (
                           <span className="shrink-0 rounded border border-warning/30 bg-warning/[0.14] px-1.5 py-0.5 text-[9px] font-semibold text-warning">

@@ -30,13 +30,28 @@ project="easeit-smoke-$$"
 env_file="$(mktemp)"
 # A host directory, as on a server. `pwd -W` gives Docker Desktop a Windows path.
 backup_dir="$(cd "$here" && (pwd -W 2>/dev/null || pwd))/.smoke-backups-$$"
+# The off-site copy goes to an rclone `crypt` remote over a plain directory
+# inside the backup volume: no cloud account, but the real encryption path.
+rclone_conf="$(cd "$here" && (pwd -W 2>/dev/null || pwd))/.smoke-rclone-$$.conf"
 cleanup() {
   # The backup files belong to root inside the container; remove them from there.
-  docker compose -p "$project" --env-file "$env_file" -f "$here/docker-compose.yml" run --rm -T --no-deps     --entrypoint sh backup -c 'rm -rf /backups/* /backups/.partial-*' >/dev/null 2>&1 || true
+  docker compose -p "$project" --env-file "$env_file" -f "$here/docker-compose.yml" run --rm -T --no-deps     --entrypoint sh backup -c 'rm -rf /backups/* /backups/.partial-* /backups/.offsite-remote /backups/.aside' >/dev/null 2>&1 || true
   docker compose -p "$project" --env-file "$env_file" -f "$here/docker-compose.yml" down -v --remove-orphans >/dev/null 2>&1 || true
-  rm -rf "$here/.smoke-backups-$$" "$env_file"
+  rm -rf "$here/.smoke-backups-$$" "$here/.smoke-rclone-$$.conf" "$env_file"
 }
 trap cleanup EXIT
+
+rclone_image="$(sed -n 's/^ *image: *\(rclone\/rclone:[^ ]*\).*/\1/p' "$here/docker-compose.yml")"
+[ -n "$rclone_image" ] || { echo "no rclone image in docker-compose.yml" >&2; exit 1; }
+cat > "$here/.smoke-rclone-$$.conf" <<EOF
+[smoke-plain]
+type = local
+
+[smoke-crypt]
+type = crypt
+remote = smoke-plain:/backups/.offsite-remote
+password = $(docker run --rm "$rclone_image" obscure "$(openssl rand -hex 16)")
+EOF
 
 cat > "$env_file" <<EOF
 EASEIT_REGISTRY=${EASEIT_REGISTRY:?}
@@ -62,12 +77,14 @@ GST_ENVIRONMENT=live
 METRICS_TOKEN=$(openssl rand -hex 32)
 ALERT_EMAIL_TO=ops@smoke.invalid
 BACKUP_DIR=${backup_dir}
+OFFSITE_REMOTE=smoke-crypt:
+RCLONE_CONFIG_FILE=${rclone_conf}
 EOF
 
 compose() { docker compose -p "$project" --env-file "$env_file" -f "$here/docker-compose.yml" "$@"; }
 
 echo "== up (without caddy)"
-compose up -d postgres redis migrate api worker web-admin web-booking web-marketing
+compose up -d postgres redis migrate api worker web-admin web-booking
 
 wait_healthy() {
   local service="$1" id status
@@ -110,7 +127,7 @@ sleep 5
 echo "   worker running"
 
 echo "== 4. web apps"
-for service in web-admin web-booking web-marketing; do wait_healthy "$service"; done
+for service in web-admin web-booking; do wait_healthy "$service"; done
 
 echo "== 5. provision"
 out="$(compose run --rm -T \
@@ -132,6 +149,31 @@ compose up -d backup
 wait_healthy backup
 compose run --rm -T --no-deps backup list
 
+echo "== 6b. off-site copy (encrypted)"
+compose run --rm -T --no-deps offsite now
+compose run --rm -T --no-deps offsite list | grep -qE 'easeit-[0-9TZ]+\.dump$' \
+  || { echo "   the remote does not list the backup" >&2; exit 1; }
+in_offsite() { compose run --rm -T --no-deps --entrypoint sh offsite -c "$1"; }
+if in_offsite 'ls -R /backups/.offsite-remote | grep -q easeit-'; then
+  echo "   plaintext file names on the remote" >&2; exit 1
+fi
+if in_offsite 'grep -rlq PGDMP /backups/.offsite-remote'; then
+  echo "   an unencrypted dump on the remote" >&2; exit 1
+fi
+echo "   remote holds only ciphertext"
+if compose run --rm -T --no-deps -e OFFSITE_REMOTE=smoke-plain: offsite now 2>/dev/null; then
+  echo "   an unencrypted remote was accepted" >&2; exit 1
+fi
+echo "   a plain (unencrypted) remote is refused"
+name="$(in_offsite 'cd /backups && ls -1 easeit-*.dump | sort | tail -n 1' | tr -d '\r')"
+stamp="${name#easeit-}"; stamp="${stamp%.dump}"
+in_offsite "mkdir -p /backups/.aside && mv /backups/easeit-$stamp.dump /backups/easeit-$stamp.dump.sha256 /backups/easeit-$stamp.manifest /backups/.aside/"
+compose run --rm -T --no-deps offsite fetch "$stamp"
+in_offsite "cd /backups && for f in dump dump.sha256 manifest; do cmp .aside/easeit-$stamp.\$f easeit-$stamp.\$f || exit 1; done && rm -rf .aside" \
+  || { echo "   the fetched copy differs from the original" >&2; exit 1; }
+compose run --rm -T --no-deps backup verify "/backups/easeit-$stamp.dump"
+echo "   fetched back identical, and it restores and verifies"
+
 echo "== 7. disaster recovery"
 out="$(compose run --rm -T --no-deps backup restore)"
 restored="$(echo "$out" | sed -n 's/^RESTORED_DATABASE=//p')"
@@ -143,7 +185,7 @@ fi
 echo "   activate refused while the API is connected"
 compose stop api worker
 compose run --rm -T --no-deps backup activate "$restored"
-compose up -d postgres redis migrate api worker web-admin web-booking web-marketing backup
+compose up -d postgres redis migrate api worker web-admin web-booking backup
 wait_healthy api
 compose exec -T api node -e "
 fetch('http://127.0.0.1:4000/api/v1/health/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1));"

@@ -16,7 +16,6 @@ import { useSearchParams } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
 import type { TimelineBlock, TimelineCalendar } from '@repo/types';
 
-import { BookingModals } from './booking-modals';
 import { CheckInModal } from './check-in-modal';
 import type { BookingModal } from './create-menu';
 import { ReservationDrawer } from './reservation-drawer';
@@ -33,7 +32,6 @@ export interface TimelineContainerProps {
 export function TimelineContainer({ calendar, hotelId }: TimelineContainerProps) {
   const searchParams = useSearchParams();
   const [selectedBlock, setSelectedBlock] = useState<TimelineBlock | null>(null);
-  const [activeModal, setActiveModal] = useState<BookingModal | null>(null);
   const [unassignedOpen, setUnassignedOpen] = useState(false);
   const [createSeed, setCreateSeed] = useState<CreateReservationSeed | null>(null);
   /** Which stay the check-in sheet is open for, if any. */
@@ -118,13 +116,25 @@ export function TimelineContainer({ calendar, hotelId }: TimelineContainerProps)
   // Stable across renders, because `CreateMenu` lists it as an effect
   // dependency for the global Alt listener — an inline arrow would tear down
   // and re-attach that listener on every parent render.
-  const openModal = useCallback((modal: BookingModal) => {
-    setActiveModal(modal);
-  }, []);
-
-  const closeModal = useCallback(() => {
-    setActiveModal(null);
-  }, []);
+  //
+  // Opens the real booking form without a clicked cell: the first category,
+  // any room, arriving on the hotel's business date. Every one of those is a
+  // field the clerk can change in the form.
+  const openModal = useCallback(
+    (modal: BookingModal) => {
+      const category = calendar.categories[0];
+      if (category === undefined) return;
+      setCreateSeed({
+        roomId: null,
+        roomNumber: null,
+        roomTypeId: category.id,
+        roomTypeName: category.name,
+        arrivalDate: calendar.property.businessDate,
+        instantCheckIn: modal === 'walkin',
+      });
+    },
+    [calendar.categories, calendar.property.businessDate],
+  );
 
   const closeUnassigned = useCallback(() => {
     setUnassignedOpen(false);
@@ -206,8 +216,6 @@ export function TimelineContainer({ calendar, hotelId }: TimelineContainerProps)
           onClose={closeCheckIn}
         />
       )}
-
-      <BookingModals modal={activeModal} calendar={calendar} onClose={closeModal} />
 
       {/* Mounted only when there is a cell to create from, and keyed on that
           cell: clicking a different room or date remounts the form with fresh

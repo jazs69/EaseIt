@@ -214,6 +214,80 @@ export function OpsTopBar({ session }: OpsTopBarProps) {
    * no grant at would bounce them through an authorisation failure to reach
    * the same place.
    */
+  /**
+   * The quick links, drawn two ways from one list: icon buttons in the bar
+   * from `md` up, and below it a labelled strip that scrolls sideways. Below
+   * `md` the bar used to hide them with nothing in their place, so a phone or
+   * a portrait tablet could reach no screen but the dashboard.
+   */
+  function renderQuickLinks(variant: 'icons' | 'labelled') {
+    return QUICK_LINKS.map((link) => {
+      const Icon = link.icon;
+      // Section-aware: a sub-route like `/rates-inventory/restrictions`
+      // still lights its parent. Matched on a trailing slash rather than a
+      // bare `startsWith`, so `/calendar-archive` would not light `/calendar`.
+      const isActive = pathname === link.href || pathname.startsWith(`${link.href}/`);
+      // Most links say the same thing twice; a few need a longer accessible
+      // name than the tooltip text.
+      const ariaLabel = 'ariaLabel' in link ? link.ariaLabel : link.label;
+
+      if (!link.ready) {
+        // A strip of labelled links has no room for a control that does nothing.
+        if (variant === 'labelled') return null;
+        return (
+          <button
+            key={link.label}
+            type="button"
+            disabled
+            aria-label={ariaLabel}
+            title={`${link.label} arrives with its module`}
+            className="grid size-8 cursor-not-allowed place-items-center rounded-lg text-muted-foreground disabled:opacity-40"
+          >
+            <Icon className="size-4.5" aria-hidden="true" />
+          </button>
+        );
+      }
+
+      const href =
+        link.scoped && hotelId !== null
+          ? `${link.href}?hotelId=${encodeURIComponent(hotelId)}`
+          : link.href;
+      const tone = isActive
+        ? 'bg-foreground/10 text-foreground'
+        : 'text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground';
+
+      if (variant === 'labelled') {
+        return (
+          <Link
+            key={link.label}
+            href={href}
+            aria-current={isActive ? 'page' : undefined}
+            className={cn(
+              'flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium whitespace-nowrap transition-colors',
+              tone,
+            )}
+          >
+            <Icon className="size-4" aria-hidden="true" />
+            {link.label}
+          </Link>
+        );
+      }
+
+      return (
+        <Link
+          key={link.label}
+          href={href}
+          title={link.label}
+          aria-label={ariaLabel}
+          aria-current={isActive ? 'page' : undefined}
+          className={cn('grid size-8 place-items-center rounded-lg transition-colors', tone)}
+        >
+          <Icon className="size-4.5" aria-hidden="true" />
+        </Link>
+      );
+    });
+  }
+
   const brandHref =
     hotelId === null
       ? '/group-dashboard'
@@ -243,55 +317,7 @@ export function OpsTopBar({ session }: OpsTopBarProps) {
         </Link>
 
         <nav aria-label="Property navigation" className="hidden items-center gap-0.5 md:flex">
-          {QUICK_LINKS.map((link) => {
-            const Icon = link.icon;
-            // Section-aware: a sub-route like `/rates-inventory/restrictions`
-            // still lights its parent. Matched on a trailing slash rather than
-            // a bare `startsWith`, so `/calendar-archive` would not light
-            // `/calendar`.
-            const isActive = pathname === link.href || pathname.startsWith(`${link.href}/`);
-            // Most links say the same thing twice; a few need a longer
-            // accessible name than the tooltip text.
-            const ariaLabel = 'ariaLabel' in link ? link.ariaLabel : link.label;
-
-            if (!link.ready) {
-              return (
-                <button
-                  key={link.label}
-                  type="button"
-                  disabled
-                  aria-label={ariaLabel}
-                  title={`${link.label} arrives with its module`}
-                  className="grid size-8 cursor-not-allowed place-items-center rounded-lg text-muted-foreground disabled:opacity-40"
-                >
-                  <Icon className="size-4.5" aria-hidden="true" />
-                </button>
-              );
-            }
-
-            const href =
-              link.scoped && hotelId !== null
-                ? `${link.href}?hotelId=${encodeURIComponent(hotelId)}`
-                : link.href;
-
-            return (
-              <Link
-                key={link.label}
-                href={href}
-                title={link.label}
-                aria-label={ariaLabel}
-                aria-current={isActive ? 'page' : undefined}
-                className={cn(
-                  'grid size-8 place-items-center rounded-lg transition-colors',
-                  isActive
-                    ? 'bg-foreground/10 text-foreground'
-                    : 'text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground',
-                )}
-              >
-                <Icon className="size-4.5" aria-hidden="true" />
-              </Link>
-            );
-          })}
+          {renderQuickLinks('icons')}
         </nav>
 
         {/* Global reservation search — live, and the only control in this bar
@@ -420,7 +446,7 @@ export function OpsTopBar({ session }: OpsTopBarProps) {
 
           {/* App launcher. Anchored by a `relative` wrapper so the popover
               hangs off this button rather than the whole bar. */}
-          <div className="relative hidden sm:block">
+          <div className="relative">
             <button
               type="button"
               onClick={() => {
@@ -459,6 +485,18 @@ export function OpsTopBar({ session }: OpsTopBarProps) {
             userEmail={session.email}
           />
         </div>
+      </div>
+
+      {/* Narrow screens: search gets a full-width row (the bar has no room for
+          it below lg), and below md the quick links follow as a strip. */}
+      <div className="flex flex-col gap-1.5 border-t border-border px-3 py-2 lg:hidden">
+        <OmnibarSearch hotelId={hotelId} className="w-full" />
+        <nav
+          aria-label="Property navigation"
+          className="-mx-3 flex gap-1 overflow-x-auto px-3 md:hidden"
+        >
+          {renderQuickLinks('labelled')}
+        </nav>
       </div>
     </header>
   );

@@ -1,5 +1,5 @@
 /**
- * Banded GST: band by the nightly tariff, half-open bands, rounded once per
+ * Banded GST: band by the nightly tariff, (min, max] bands, rounded once per
  * night, and a reverse solve that only accepts a self-consistent slab.
  */
 
@@ -36,17 +36,41 @@ const slab = (
 const grossOf = (net: number, slabs: readonly TaxSlab[]): number =>
   net + taxOnNight(net, taxPercentFor(net, slabs));
 
-describe('resolveTaxSlab: bands are [min, max)', () => {
-  // Statutory since 22 Sep 2025: 0% to Rs 1,000; 5% to Rs 7,500; 18% above.
+describe('resolveTaxSlab: bands are (min, max], the lowest closed at its floor', () => {
+  // Statutory since 22 Sep 2025: 5% up to and including Rs 7,500; 18% above.
   it.each([
-    [0, 0],
-    [99_999, 0], // Rs 999.99
-    [100_000, 5], // Rs 1,000.00 sits on the boundary: the slab whose FLOOR it is
+    [0, 5], // the lowest band owns its floor
+    [99_999, 5],
+    [100_000, 5], // Rs 1,000.00: no nil-rated band (withdrawn 18 Jul 2022)
     [749_999, 5],
-    [750_000, 18], // Rs 7,500.00: the premium slab, not the standard one
+    [750_000, 5], // Rs 7,500.00: "less than or equal to Rs 7,500" is the 5% band
+    [750_001, 18], // Rs 7,500.01: the first paisa above it
     [5_000_000, 18], // open-ended top band
   ])('a nightly tariff of %i paise is taxed at %i%%', (tariff, rate) => {
     expect(taxPercentFor(tariff, STATUTORY_ROOM_TARIFF_SLABS)).toBe(rate);
+  });
+
+  it('a tariff on a shared boundary belongs to the band whose CEILING it is', () => {
+    const three = [
+      slab('nil', 0, 100_000, 0),
+      slab('mid', 100_000, 750_000, 5),
+      slab('top', 750_000, null, 18),
+    ];
+    expect(resolveTaxSlab(0, three)?.slabName).toBe('nil');
+    expect(resolveTaxSlab(100_000, three)?.slabName).toBe('nil');
+    expect(resolveTaxSlab(100_001, three)?.slabName).toBe('mid');
+    expect(resolveTaxSlab(750_000, three)?.slabName).toBe('mid');
+    expect(resolveTaxSlab(750_001, three)?.slabName).toBe('top');
+  });
+
+  it('only the lowest band owns its floor, whatever order the table is in', () => {
+    const reversed = [slab('top', 750_000, null, 18), slab('low', 0, 750_000, 5)];
+    expect(resolveTaxSlab(0, reversed)?.slabName).toBe('low');
+    expect(resolveTaxSlab(750_000, reversed)?.slabName).toBe('low');
+  });
+
+  it('returns null for an empty table', () => {
+    expect(resolveTaxSlab(100_000, [])).toBeNull();
   });
 
   it('returns null for a tariff in a gap of a populated table, rather than 0%', () => {
@@ -119,15 +143,23 @@ describe('solveUnitNetForGross: only a self-consistent slab is accepted', () => 
   });
 
   it('an unreachable gross lands on the nearest achievable figure, inside a real band', () => {
-    // Between 787,499 (749,999 at 5%) and 885,000 (750,000 at 18%) no net
-    // produces the gross. 800,000 is nearer the 5% ceiling.
+    // Between 787,500 (750,000 at 5%) and 885,001 (750,001 at 18%) no net
+    // produces the gross. 800,000 is nearer the 5% ceiling, which is inclusive.
     const net = solveUnitNetForGross(800_000, 1, []);
-    expect(net).toBe(749_999);
-    expect(grossOf(net, STATUTORY_ROOM_TARIFF_SLABS)).toBe(787_499);
+    expect(net).toBe(750_000);
+    expect(grossOf(net, STATUTORY_ROOM_TARIFF_SLABS)).toBe(787_500);
+  });
+
+  it('clamps into the band above a floor at floor + 1, never onto the floor itself', () => {
+    // 18% candidate 677,966 is below the top band; clamped it must be 750,001,
+    // because 750,000 belongs to the 5% band.
+    const net = solveUnitNetForGross(885_001, 1, []);
+    expect(net).toBe(750_001);
+    expect(taxPercentFor(net, STATUTORY_ROOM_TARIFF_SLABS)).toBe(18);
   });
 
   it('round-trips: pricing forward from the solved net gives the gross back, when reachable', () => {
-    for (const net of [50_000, 100_000, 250_000, 749_999, 750_000, 1_234_567]) {
+    for (const net of [0, 50_000, 100_000, 250_000, 749_999, 750_000, 750_001, 1_234_567]) {
       const gross = grossOf(net, STATUTORY_ROOM_TARIFF_SLABS);
       const solved = solveUnitNetForGross(gross, 1, []);
       expect(grossOf(solved, STATUTORY_ROOM_TARIFF_SLABS)).toBe(gross);

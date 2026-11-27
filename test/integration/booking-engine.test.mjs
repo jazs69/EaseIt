@@ -285,6 +285,45 @@ async function body() {
     profile.payload?.roomTypes?.length === 3,
     JSON.stringify(profile.payload?.roomTypes?.map((t) => t.name)),
   );
+  // Legal pages: the hotel's published policies and contact details reach the
+  // public profile; a CUSTOM policy (free-form, may be staff-only) never does.
+  await prisma.propertyPolicy.createMany({
+    data: [
+      {
+        propertyId: P,
+        type: 'CANCELLATION',
+        title: 'Cancellation',
+        content: 'Free until 48 hours before arrival.',
+        freeCancellationHours: 48,
+        retentionChargePercent: '100.00',
+      },
+      { propertyId: P, type: 'CUSTOM', title: 'Staff note', content: 'internal only' },
+    ],
+  });
+  await prisma.property.update({
+    where: { id: P },
+    data: { legalName: `ZZ Legal ${run}`, email: 'desk@bea.invalid', phone: '+91 80 1234 5678' },
+  });
+  const withPolicies = await pub('GET', `/${slugA}`);
+  const policyTypes = (withPolicies.payload?.policies ?? []).map((x) => x.type);
+  h.check(
+    'profile carries the cancellation policy, structured terms included',
+    withPolicies.payload?.policies?.some(
+      (x) =>
+        x.type === 'CANCELLATION' &&
+        x.freeCancellationHours === 48 &&
+        x.retentionChargePercent === 100,
+    ) === true,
+    show(withPolicies),
+  );
+  h.check('a CUSTOM policy is never published', !policyTypes.includes('CUSTOM'), policyTypes.join());
+  h.check(
+    'profile carries the supplier and how to reach them',
+    withPolicies.payload?.contact?.legalName === `ZZ Legal ${run}` &&
+      withPolicies.payload?.contact?.email === 'desk@bea.invalid' &&
+      withPolicies.payload?.contact?.phone === '+91 80 1234 5678',
+    JSON.stringify(withPolicies.payload?.contact),
+  );
   h.check('an unknown slug: 404', (await pub('GET', '/zz-no-such-hotel-anywhere')).status === 404);
   h.check('a malformed slug: 404', (await pub('GET', '/..%2Fadmin')).status === 404);
   await prisma.property.update({ where: { id: B.propertyId }, data: { status: 'INACTIVE' } });
@@ -403,6 +442,7 @@ async function body() {
     guest: guest(1),
     specialRequests: 'High floor',
     paymentChoice: 'PAY_AT_HOTEL',
+    acceptedPolicies: true,
   });
   h.check(
     'booked: 201, CONFIRMED, at the held price despite the rate change',
@@ -446,11 +486,21 @@ async function body() {
   );
   const audit1 = await prisma.auditLog.findFirst({
     where: { propertyId: P, event: 'RESERVATION_BOOKED_ONLINE', entityId: res1?.id },
-    select: { actorUserId: true },
+    select: { actorUserId: true, after: true },
   });
   h.check(
     'audited in the same transaction, with no staff actor',
     audit1 !== null && audit1.actorUserId === null,
+  );
+  const accepted = audit1?.after?.accepted;
+  h.check(
+    'the accepted privacy notice version and policy versions are recorded',
+    typeof accepted?.privacyNotice === 'string' &&
+      /^\d{4}-\d{2}-\d{2}$/.test(accepted.privacyNotice) &&
+      accepted.policies?.some((x) => x.type === 'CANCELLATION' && typeof x.updatedAt === 'string') ===
+        true &&
+      !accepted.policies?.some((x) => x.type === 'CUSTOM'),
+    JSON.stringify(accepted),
   );
   const email1 = await prisma.outboxEvent.count({
     where: {
@@ -494,6 +544,7 @@ async function body() {
     guest: guest(1),
     specialRequests: null,
     paymentChoice: 'PAY_AT_HOTEL',
+    acceptedPolicies: true,
   });
   h.check(
     'the same quote again: the first booking, replayed',
@@ -510,6 +561,7 @@ async function body() {
         guest: guest(2),
         specialRequests: null,
         paymentChoice: 'PAY_AT_HOTEL',
+        acceptedPolicies: true,
       }),
     ),
   );
@@ -541,12 +593,14 @@ async function body() {
     guest: guest(3),
     specialRequests: null,
     paymentChoice: 'PAY_AT_HOTEL',
+    acceptedPolicies: true,
   });
   await pub('POST', `/${slugA}/bookings`, {
     quoteToken: qCache2.payload.quoteToken,
     guest: guest(4),
     specialRequests: null,
     paymentChoice: 'PAY_AT_HOTEL',
+    acceptedPolicies: true,
   });
   const after = await pub('GET', cacheProbe);
   h.check(
@@ -580,6 +634,7 @@ async function body() {
     guest: guest(5),
     specialRequests: null,
     paymentChoice: 'PAY_AT_HOTEL',
+    acceptedPolicies: true,
   });
   h.check(
     'a lowered price: refused',
@@ -591,6 +646,7 @@ async function body() {
     guest: guest(5),
     specialRequests: null,
     paymentChoice: 'PAY_AT_HOTEL',
+    acceptedPolicies: true,
   });
   h.check(
     'an expired hold: refused, says expired',
@@ -602,6 +658,7 @@ async function body() {
     guest: guest(5),
     specialRequests: null,
     paymentChoice: 'PAY_AT_HOTEL',
+    acceptedPolicies: true,
   });
   h.check(
     "hotel A's quote at hotel B: refused",
@@ -618,8 +675,30 @@ async function body() {
     guest: { ...guest(5), email: 'not-an-email' },
     specialRequests: null,
     paymentChoice: 'PAY_AT_HOTEL',
+    acceptedPolicies: true,
   });
   h.check('a malformed email: 400', badGuest.status === 400, show(badGuest));
+  const soldBeforeNoConsent = await soldOn(A.categoryA, D);
+  const { acceptedPolicies: _omitted, ...withoutConsent } = {
+    quoteToken: q3.payload.quoteToken,
+    guest: guest(6),
+    specialRequests: null,
+    paymentChoice: 'PAY_AT_HOTEL',
+    acceptedPolicies: true,
+  };
+  const noConsent = await pub('POST', `/${slugA}/bookings`, withoutConsent);
+  const falseConsent = await pub('POST', `/${slugA}/bookings`, {
+    ...withoutConsent,
+    acceptedPolicies: false,
+  });
+  h.check(
+    'without accepting the policies: 400 naming acceptedPolicies, nothing sold',
+    noConsent.status === 400 &&
+      falseConsent.status === 400 &&
+      JSON.stringify(noConsent.payload).includes('acceptedPolicies') &&
+      (await soldOn(A.categoryA, D)) === soldBeforeNoConsent,
+    `${show(noConsent)} ${show(falseConsent)}`,
+  );
 
   /* -------------------------------------------------------------- 9 */
   console.log('9. Eight guests race for the last room (CLAUDE.md 3.1).');
@@ -648,6 +727,7 @@ async function body() {
         guest: guest(10 + i),
         specialRequests: null,
         paymentChoice: 'PAY_AT_HOTEL',
+        acceptedPolicies: true,
       }),
     ),
   );
@@ -688,6 +768,7 @@ async function body() {
     guest: guest(30),
     specialRequests: null,
     paymentChoice: 'PAY_AT_HOTEL',
+    acceptedPolicies: true,
   });
   h.check(
     'a valid held quote still cannot book into it: 409, sold stays 1',
@@ -704,6 +785,7 @@ async function body() {
     guest: guest(40),
     specialRequests: null,
     paymentChoice: 'PAY_NOW',
+    acceptedPolicies: true,
   });
   h.check(
     'pay now without an active gateway: refused, nothing booked',
@@ -729,6 +811,7 @@ async function body() {
     guest: guest(41),
     specialRequests: null,
     paymentChoice: 'PAY_NOW',
+    acceptedPolicies: true,
   });
   h.check(
     'pay now: booked and a link for the whole total',
@@ -812,6 +895,7 @@ async function body() {
             guest: guest(50),
             specialRequests: null,
             paymentChoice: 'PAY_AT_HOTEL',
+            acceptedPolicies: true,
           },
           { ip },
         )

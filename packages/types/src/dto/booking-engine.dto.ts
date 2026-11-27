@@ -38,6 +38,54 @@ export const publicRoomTypeSchema = z.object({
 });
 export type PublicRoomType = z.infer<typeof publicRoomTypeSchema>;
 
+/**
+ * The version of the booking site's privacy notice
+ * (`apps/web-booking/src/app/[propertySlug]/legal/[doc]/page.tsx`). Bump it
+ * whenever that text changes materially: each online booking records the
+ * version the guest accepted, which is the evidence the DPDP Act puts on the
+ * hotel (section 6(10)).
+ */
+export const PRIVACY_NOTICE_VERSION = '2026-11-27';
+
+/**
+ * Policy types a hotel publishes to guests. `CUSTOM` is left out on purpose:
+ * it is free-form and may hold notes meant only for staff.
+ */
+export const PUBLIC_POLICY_TYPES = [
+  'CANCELLATION',
+  'AMENDMENT',
+  'CHECK_IN_CHECK_OUT',
+  'HOUSE_RULES',
+  'TERMS_AND_CONDITIONS',
+] as const;
+export type PublicPolicyType = (typeof PUBLIC_POLICY_TYPES)[number];
+
+export const publicPolicySchema = z.object({
+  type: z.enum(PUBLIC_POLICY_TYPES),
+  title: z.string(),
+  content: z.string(),
+  /** Structured cancellation terms, where the hotel set them. */
+  freeCancellationHours: z.number().int().nullable(),
+  retentionChargePercent: z.number().nullable(),
+  updatedAt: z.iso.datetime({ offset: true }),
+});
+export type PublicPolicy = z.infer<typeof publicPolicySchema>;
+
+/** Who the guest is dealing with: the supplier on the invoice, and how to reach them. */
+export const publicPropertyContactSchema = z.object({
+  legalName: z.string().nullable(),
+  addressLine1: z.string().nullable(),
+  addressLine2: z.string().nullable(),
+  city: z.string().nullable(),
+  state: z.string().nullable(),
+  postalCode: z.string().nullable(),
+  countryCode: z.string(),
+  phone: z.string().nullable(),
+  email: z.string().nullable(),
+  gstin: z.string().nullable(),
+});
+export type PublicPropertyContact = z.infer<typeof publicPropertyContactSchema>;
+
 export const bookingEnginePropertySchema = z.object({
   slug: z.string(),
   name: z.string(),
@@ -50,6 +98,8 @@ export const bookingEnginePropertySchema = z.object({
   /** Whether "Pay now" is offered: the hotel has an active payment gateway. */
   prepayAvailable: z.boolean(),
   roomTypes: z.array(publicRoomTypeSchema),
+  contact: publicPropertyContactSchema,
+  policies: z.array(publicPolicySchema),
 });
 export type BookingEngineProperty = z.infer<typeof bookingEnginePropertySchema>;
 
@@ -166,6 +216,15 @@ export const publicBookRequestSchema = z.object({
   }),
   specialRequests: z.string().trim().max(500).nullable().default(null),
   paymentChoice: paymentChoiceSchema,
+  /**
+   * The guest ticked "I agree" to the hotel's terms, cancellation and refund
+   * policy and privacy notice. Checked here, on the server, not only by the
+   * form: a booking without it is refused, and the accepted versions are
+   * recorded with the booking.
+   */
+  acceptedPolicies: z.literal(true, {
+    error: 'Please accept the terms, cancellation policy and privacy notice to book.',
+  }),
 });
 export type PublicBookRequest = z.infer<typeof publicBookRequestSchema>;
 

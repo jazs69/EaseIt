@@ -8,6 +8,7 @@
 
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@repo/database';
+import { PUBLIC_POLICY_TYPES } from '@repo/types';
 
 import { PrismaService } from '../../prisma/prisma.service.js';
 
@@ -24,6 +25,41 @@ export type PublicPlan = {
 @Injectable()
 export class BookingEngineRepository {
   constructor(private readonly prisma: PrismaService) {}
+
+  /** The hotel's public identity: who the supplier is and how to reach them. */
+  contact(propertyId: string) {
+    return this.prisma.client.property.findFirst({
+      where: { id: propertyId },
+      select: {
+        legalName: true,
+        addressLine1: true,
+        addressLine2: true,
+        city: true,
+        state: true,
+        postalCode: true,
+        countryCode: true,
+        phone: true,
+        email: true,
+        settings: { select: { gstin: true } },
+      },
+    });
+  }
+
+  /** The policies a hotel publishes to guests (never `CUSTOM`; see the DTO). */
+  publicPolicies(propertyId: string) {
+    return this.prisma.client.propertyPolicy.findMany({
+      where: { propertyId, type: { in: [...PUBLIC_POLICY_TYPES] } },
+      select: {
+        type: true,
+        title: true,
+        content: true,
+        freeCancellationHours: true,
+        retentionChargePercent: true,
+        updatedAt: true,
+      },
+      orderBy: [{ type: 'asc' }, { createdAt: 'asc' }],
+    });
+  }
 
   roomTypes(propertyId: string) {
     return this.prisma.client.roomType.findMany({

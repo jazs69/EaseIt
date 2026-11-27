@@ -290,6 +290,21 @@ export const envSchema = z
     ALERT_REPEAT_MS: z.coerce.number().int().min(60_000).max(86_400_000).default(1_800_000),
     /** Per-attempt bound on a webhook delivery. */
     ALERT_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(60_000).default(10_000),
+    /**
+     * Alert when a property's business date was not rolled by the night audit
+     * (business-date-lag.ts). Unset means on in production, off elsewhere: a
+     * development database is weeks behind the calendar on purpose.
+     */
+    ALERT_BUSINESS_DATE_LAG: booleanFromEnv.optional(),
+    /** Minutes after NIGHT_AUDIT_LOCAL_TIME before a missing roll counts as behind. */
+    ALERT_BUSINESS_DATE_GRACE_MIN: z.coerce.number().int().min(0).max(720).default(120),
+    /** While a business date stays behind, repeat its alert this often. */
+    ALERT_BUSINESS_DATE_REPEAT_MS: z.coerce
+      .number()
+      .int()
+      .min(600_000)
+      .max(86_400_000)
+      .default(10_800_000),
   })
   .superRefine((env, ctx) => {
     // Applies in every environment: a transport configured with a username

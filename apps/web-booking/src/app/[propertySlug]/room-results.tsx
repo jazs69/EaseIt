@@ -9,6 +9,7 @@
  * address carries the booking's access token.
  */
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import {
@@ -26,14 +27,20 @@ import { bookStay, quoteStay } from './actions';
 const price = (minor: number, currency: string) => format(money(minor, currency));
 const input = 'h-10 w-full rounded-md border border-input bg-background px-3 text-sm';
 
+const legal = (slug: string, doc: 'terms' | 'cancellation' | 'privacy') =>
+  `/${encodeURIComponent(slug)}/legal/${doc}`;
+
 export function RoomResults({
   slug,
   results,
   prepayAvailable,
+  cancellation,
 }: {
   slug: string;
   results: AvailabilityResponse;
   prepayAvailable: boolean;
+  /** One sentence on the hotel's cancellation terms, shown before "Book". */
+  cancellation: string;
 }) {
   const router = useRouter();
   const [quote, setQuote] = useState<PublicQuote | null>(null);
@@ -60,6 +67,12 @@ export function RoomResults({
   const book = (form: FormData) => {
     if (quote === null) return;
     setError(null);
+    // The checkbox is `required`, so the browser normally stops this first;
+    // the API refuses a booking without it regardless.
+    if (form.get('acceptedPolicies') !== 'on') {
+      setError('Please accept the terms, cancellation policy and privacy notice to book.');
+      return;
+    }
     start(async () => {
       const text = (key: string) => String(form.get(key) ?? '').trim();
       const result = await bookStay(slug, {
@@ -72,6 +85,7 @@ export function RoomResults({
         },
         specialRequests: text('specialRequests') === '' ? null : text('specialRequests'),
         paymentChoice: choice,
+        acceptedPolicies: true,
       });
       if (!result.ok) {
         setError(result.message);
@@ -183,6 +197,41 @@ export function RoomResults({
                 {prepayAvailable ? '' : ' — not available at this hotel'}
               </label>
             </fieldset>
+            <p className="text-sm sm:col-span-2">
+              <span className="font-medium">Cancellation: </span>
+              {cancellation}{' '}
+              <Link
+                className="underline"
+                href={legal(slug, 'cancellation')}
+                target="_blank"
+                rel="noopener"
+              >
+                Read the policy
+              </Link>
+            </p>
+            <label className="flex items-start gap-2 text-sm sm:col-span-2">
+              <input type="checkbox" name="acceptedPolicies" required className="mt-1" />
+              <span>
+                I agree to the{' '}
+                <Link className="underline" href={legal(slug, 'terms')} target="_blank" rel="noopener">
+                  terms of booking
+                </Link>
+                , the{' '}
+                <Link
+                  className="underline"
+                  href={legal(slug, 'cancellation')}
+                  target="_blank"
+                  rel="noopener"
+                >
+                  cancellation and refund policy
+                </Link>{' '}
+                and the{' '}
+                <Link className="underline" href={legal(slug, 'privacy')} target="_blank" rel="noopener">
+                  privacy notice
+                </Link>
+                .
+              </span>
+            </label>
             {error !== null && (
               <p role="alert" className="text-sm text-destructive sm:col-span-2">
                 {error}
