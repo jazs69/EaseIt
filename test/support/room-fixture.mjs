@@ -32,7 +32,11 @@
 import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
-import { assertIsolatedDatabase, apiMismatchMessage } from './isolation-guard.mjs';
+import {
+  WHOLLY_DISPOSABLE,
+  assertIsolatedDatabase,
+  apiMismatchMessage,
+} from './isolation-guard.mjs';
 
 const DAY_MS = 86_400_000;
 
@@ -179,19 +183,27 @@ export function createHarness({ suiteName, prefix, slugPrefix, emailDomain, pris
   }
 
   /**
-   * Assert from the SERVER that this is easeit_test.
+   * Assert from the SERVER that this is a test database.
    *
    * `assertIsolatedDatabase` already classifies the connection string; this
    * asks PostgreSQL what database it actually opened, which is the only answer
    * that cannot be wrong about itself.
+   *
+   * `easeit_test` or one of the wholly disposable names -- the same rule the
+   * suites that do not use this fixture apply (audit-log, booking-engine, ...).
+   * It used to accept `easeit_test` alone, which refused `easeit_ci`, the
+   * database both CI workflows provision: the integration job stopped at the
+   * first suite built on this fixture. A development database is still
+   * refused, by `assertIsolatedDatabase` before this and by name here.
    */
   async function assertLiveDatabaseIsTest() {
     const rows = await prisma.$queryRaw`SELECT current_database() AS db`;
     const live = rows[0]?.db;
-    if (live !== 'easeit_test') {
+    if (live !== 'easeit_test' && !WHOLLY_DISPOSABLE.includes(live)) {
       throw new Error(
         `REFUSING TO RUN: the server reports current_database() = "${String(live)}". ` +
-          'These suites run against easeit_test only. Nothing was created.',
+          `These suites run against easeit_test or ${WHOLLY_DISPOSABLE.join(', ')} only. ` +
+          'Nothing was created.',
       );
     }
     return live;

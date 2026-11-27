@@ -163,11 +163,18 @@ jobs:
           MAIL_CAPTURE_DIR: /tmp/easeit-mail
         run: pnpm gate:integration
 
+      # EASEIT_REDIS_BOUNDARY: the outbox suite obliterates its queue, so it
+      # refuses to run until someone states who owns the Redis it was given
+      # (test/support/isolation-guard.mjs, REDIS_BOUNDARIES). Here it is this
+      # job's own `redis` service container, created and destroyed with the
+      # job: exactly what `ci-job-service` declares. Without it the suite
+      # refused before doing anything and the job failed.
       - name: Resilience gate
         env:
           EASEIT_TEST_DBS: easeit_ci
           EASEIT_API_URL: http://127.0.0.1:4100/api/v1
           REDIS_URL: redis://127.0.0.1:6380
+          EASEIT_REDIS_BOUNDARY: ci-job-service
         run: pnpm gate:resilience
 
       # The one layer with no automated coverage. Running it here proves the
