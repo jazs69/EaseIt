@@ -38,7 +38,7 @@ import {
   Building2,
   CalendarDays,
   Check,
-  ChevronDown,
+  ChevronRight,
   Copy,
   FileText,
   Footprints,
@@ -47,7 +47,6 @@ import {
   Mail,
   NotebookPen,
   Phone,
-  Printer,
   StickyNote,
   Users,
   X,
@@ -245,7 +244,7 @@ export function ReservationDrawer({
           onClose={onClose}
         />
         <GuestsCard detail={detail} />
-        <PaymentCard block={block} detail={detail} />
+        <PaymentCard block={block} detail={detail} hotelId={hotelId} />
         <NotesCard
           detail={detail}
           hotelId={hotelId}
@@ -332,6 +331,14 @@ function BookingCard({
           hotelId={hotelId}
           reservationId={block.id}
           bookingCode={block.bookingCode}
+          stay={{
+            status: block.status,
+            arrivalDate: block.startDate,
+            departureDate: block.endDate,
+          }}
+          onChanged={() => {
+            router.refresh();
+          }}
           onCancelled={() => {
             // Order matters only for the eye: refresh first so the grid is
             // already correct underneath by the time the drawer gets out of
@@ -444,18 +451,6 @@ function BookingCard({
           label="View folio"
           enabled
           href={`/folio/${encodeURIComponent(block.bookingCode)}?hotelId=${encodeURIComponent(hotelId)}`}
-        />
-        <ActionButton
-          icon={Mail}
-          label="Email"
-          enabled={false}
-          why="Needs the platform module's mail outbox (CLAUDE.md section 2)"
-        />
-        <ActionButton
-          icon={Printer}
-          label="Reg card"
-          enabled={false}
-          why="Needs the frontdesk module's registration card (CLAUDE.md section 2)"
         />
         {detail?.canCheckOut === true ? (
           <CheckOutButton
@@ -611,7 +606,7 @@ function checkOutGuidance(refusal: CheckOutRefusal): CheckOutGuidance {
   }
 }
 
-function CheckOutButton({
+export function CheckOutButton({
   hotelId,
   reservationId,
   bookingCode,
@@ -784,14 +779,6 @@ function GuestsCard({ detail }: { detail: ReservationDetail | null }) {
             <span className="text-muted-foreground/80">({detail.guests.length})</span>
           )}
         </h3>
-        <button
-          type="button"
-          disabled
-          title="Needs the reservations module's guest-management path (CLAUDE.md section 2)"
-          className="cursor-not-allowed rounded-lg border border-border px-2 py-1 text-[10px] font-bold tracking-wider text-muted-foreground uppercase opacity-60"
-        >
-          Manage guests
-        </button>
       </div>
 
       {detail === null ? (
@@ -877,9 +864,11 @@ function GuestsCard({ detail }: { detail: ReservationDetail | null }) {
 function PaymentCard({
   block,
   detail,
+  hotelId,
 }: {
   block: TimelineBlock;
   detail: ReservationDetail | null;
+  hotelId: string;
 }) {
   const stay = detail?.money.stay ?? null;
   const folio = detail?.money.folio ?? null;
@@ -966,15 +955,14 @@ function PaymentCard({
         </div>
       ) : null}
 
-      <button
-        type="button"
-        disabled
-        title="Needs the folios module's settlement path (CLAUDE.md section 2)"
-        className="mt-1 flex w-full cursor-not-allowed items-center justify-center gap-1.5 rounded-lg border border-border py-2 text-[11px] font-bold tracking-wider text-muted-foreground uppercase opacity-60"
+      {/* Payments, refunds and closing the folio live on the folio page. */}
+      <Link
+        href={`/folio/${encodeURIComponent(block.bookingCode)}?hotelId=${encodeURIComponent(hotelId)}`}
+        className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-lg border border-border py-2 text-[11px] font-bold tracking-wider text-foreground uppercase transition-colors hover:border-foreground/25 hover:bg-foreground/[0.04]"
       >
-        Settle dues
-        <ChevronDown className="size-3" aria-hidden="true" />
-      </button>
+        {settled ? 'Open folio' : 'Settle dues'}
+        <ChevronRight className="size-3" aria-hidden="true" />
+      </Link>
     </section>
   );
 }

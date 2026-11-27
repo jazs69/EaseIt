@@ -31,7 +31,9 @@ export function ReportCardGrid({ hotelId }: ReportCardGridProps) {
 
   return (
     <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-      {REPORT_CATALOGUE.map((report) => {
+      {/* Only reports that exist are listed; unbuilt ones used to show as
+          "Unavailable" cards that could not be opened. */}
+      {REPORT_CATALOGUE.filter((report) => report.availability.available).map((report) => {
         const open = report.availability.available;
 
         return (

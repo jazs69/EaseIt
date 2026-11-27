@@ -148,14 +148,12 @@ export function PropertiesOverviewAccordion({ properties }: PropertiesOverviewAc
                           Open property PMS
                           <ExternalLink className="size-3" aria-hidden="true" />
                         </Link>
-                        <button
-                          type="button"
-                          disabled
-                          title="Needs the rates module (CLAUDE.md section 2)"
-                          className="cursor-not-allowed rounded-lg border border-border bg-foreground/[0.02] px-3 py-1.5 text-[11px] text-muted-foreground opacity-60"
+                        <Link
+                          href={`/rates-inventory?hotelId=${encodeURIComponent(property.propertyCode)}`}
+                          className="inline-flex items-center rounded-lg border border-border bg-foreground/[0.04] px-3 py-1.5 text-[11px] font-medium text-foreground transition hover:border-foreground/25"
                         >
                           Manage rates &amp; inventory
-                        </button>
+                        </Link>
                       </>
                     ) : (
                       <p className="text-[11px] text-warning/80">

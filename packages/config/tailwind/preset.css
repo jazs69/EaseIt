@@ -332,6 +332,48 @@
     text-rendering: optimizeLegibility;
   }
 
+  /* Clickable things show a pointer.
+   *
+   * Tailwind v4's preflight no longer gives buttons `cursor: pointer` (v3 did),
+   * so every <button> in all three apps showed the arrow. Restored here, in the
+   * base layer, so a utility on the element (`cursor-not-allowed`,
+   * `cursor-default` on a click-away backdrop) still wins. Disabled controls
+   * get `not-allowed`, which says "this is a control, and it is off". */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='menuitem']:not([aria-disabled='true']),
+  [role='menuitemradio'],
+  [role='menuitemcheckbox'],
+  [role='option']:not([aria-disabled='true']),
+  [role='tab']:not([aria-disabled='true']),
+  [role='switch']:not([aria-disabled='true']),
+  [role='checkbox']:not([aria-disabled='true']),
+  [role='radio']:not([aria-disabled='true']),
+  a[href],
+  summary,
+  select:not(:disabled),
+  label:has(> input:not(:disabled):is([type='checkbox'], [type='radio'])),
+  input:not(:disabled):is(
+      [type='checkbox'],
+      [type='radio'],
+      [type='submit'],
+      [type='button'],
+      [type='reset'],
+      [type='file'],
+      [type='color'],
+      [type='range']
+    ),
+  input:not(:disabled)::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
   /* Operational numbers (rates, folio balances, occupancy) must line up in
    * columns - tabular figures are functional here, not cosmetic. */
   .tabular {

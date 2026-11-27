@@ -16,11 +16,8 @@ import {
   Check,
   ChevronDown,
   Download,
-  FileSpreadsheet,
   FileText,
-  FileType2,
   Printer,
-  Share2,
 } from 'lucide-react';
 import type { MasterReportDimension } from '@repo/types';
 import { MASTER_REPORT_DIMENSION_LABELS, MASTER_REPORT_DIMENSION_ORDER } from '@repo/types';
@@ -307,65 +304,8 @@ export function ExportMenu({ csvUrl }: { csvUrl: string }) {
             <Printer className="size-3.5" aria-hidden="true" />
             Print
           </button>
-
-          <div className="mt-1 border-t border-border pt-1">
-            {/*
-              Three formats the brief asked for, each needing something this
-              repository has not taken on. Shown rather than omitted: an
-              operator looking for "Excel" should find out why it is not here,
-              not conclude the menu is broken.
-
-              Excel and PDF each need a new runtime dependency — a spreadsheet
-              writer and a PDF engine — which is a call for the repository to
-              make under CLAUDE.md section 6.4, not something to add behind an
-              export menu. Tally needs an actual integration: a ledger
-              mapping, an XML schema and credentials, none of which exist.
-            */}
-            <Unavailable
-              icon={FileSpreadsheet}
-              label="Excel (.xlsx)"
-              reason="Needs a spreadsheet library. CSV opens in Excel with the same figures."
-            />
-            <Unavailable
-              icon={FileType2}
-              label="PDF (.pdf)"
-              reason="Needs a PDF engine. Print produces a PDF through the browser."
-            />
-            <Unavailable
-              icon={Share2}
-              label="Sync to Tally"
-              reason="Needs a Tally integration: ledger mapping, XML schema and credentials."
-            />
-          </div>
         </div>
       )}
     </ActionMenu>
-  );
-}
-
-/** A format that is named, explained, and not offered. */
-function Unavailable({
-  icon: Icon,
-  label,
-  reason,
-}: {
-  icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
-  label: string;
-  reason: string;
-}) {
-  return (
-    <span
-      title={reason}
-      aria-disabled="true"
-      className="flex cursor-not-allowed items-start gap-2 px-2.5 py-1.5 text-xs text-muted-foreground/80"
-    >
-      <Icon className="mt-0.5 size-3.5 shrink-0" aria-hidden={true} />
-      <span>
-        {label}
-        <span className="mt-0.5 block text-[10px] leading-snug text-muted-foreground/60">
-          {reason}
-        </span>
-      </span>
-    </span>
   );
 }

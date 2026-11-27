@@ -36,14 +36,12 @@ import { Permission, permissionsForRoles, type Role } from '@repo/types';
 import {
   Activity,
   ArrowDownUp,
-  Boxes,
   CreditCard,
   FileText,
   Lock,
   Moon,
   ScrollText,
   Settings,
-  ShoppingBag,
   UsersRound,
   Wallet,
   Wrench,
@@ -69,7 +67,6 @@ interface AppItem {
 
 const APPS: readonly AppItem[] = [
   { id: 'reports', name: 'Reports', icon: FileText, href: '/reports/property-reports' },
-  { id: 'shops', name: 'Shops', icon: ShoppingBag, isLocked: true },
   {
     id: 'maintenance',
     name: 'Maintenance',
@@ -119,7 +116,6 @@ const APPS: readonly AppItem[] = [
     href: '/channels',
     requiredPermission: Permission.CHANNELS_READ,
   },
-  { id: 'stock', name: 'Stock', icon: Boxes, isLocked: true },
   {
     id: 'night-audit',
     name: 'Night Audit',

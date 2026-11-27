@@ -45,7 +45,7 @@ import {
   type ReservationQuote,
   type TimelineCalendar,
 } from '@repo/types';
-import { CalendarDays, CreditCard, Loader2, Lock, Plus, User, X } from 'lucide-react';
+import { CalendarDays, CreditCard, Loader2, Plus, User, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
@@ -603,15 +603,6 @@ export function CreateReservationModal({
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled
-              title="Blocking a room is maintenance inventory, which the inventory module owns"
-              className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase opacity-60"
-            >
-              <Lock className="size-3" aria-hidden="true" />
-              Block room?
-            </button>
             <button
               type="button"
               onClick={onClose}

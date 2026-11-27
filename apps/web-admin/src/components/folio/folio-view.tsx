@@ -29,13 +29,10 @@ import {
   Copy,
   CreditCard,
   FileText,
-  IdCard,
   Loader2,
   Lock,
-  Mail,
   Percent,
   Plus,
-  RotateCcw,
   TriangleAlert,
   Undo2,
 } from 'lucide-react';
@@ -64,6 +61,7 @@ import {
   type PaymentMethod,
 } from '@repo/types';
 
+import { CheckOutButton } from '../calendar/timeline/reservation-drawer';
 import { BookingActionsMenu } from './booking-actions-menu';
 import { BillToCompany } from './bill-to-company';
 import { PaymentLinks } from './payment-links';
@@ -117,15 +115,10 @@ function formatInstant(iso: string): string {
 }
 
 const TABS = [
-  { id: 'summary', label: 'Summary', ready: true },
-  { id: 'itemized', label: 'Itemized', ready: true },
-  { id: 'taxes', label: 'Taxes', ready: true },
-  { id: 'payments', label: 'Payments', ready: true },
-  { id: 'guests', label: 'Guest management', ready: false, needs: 'the guest-management path' },
-  { id: 'deposits', label: 'Deposits', ready: false, needs: 'a deposit instrument in the schema' },
-  { id: 'notes', label: 'Notes', ready: false, needs: 'folio-scoped notes' },
-  { id: 'audit', label: 'Audit log', ready: false, needs: 'the audit-log reader' },
-  { id: 'documents', label: 'Documents', ready: false, needs: 'document storage' },
+  { id: 'summary', label: 'Summary' },
+  { id: 'itemized', label: 'Itemized' },
+  { id: 'taxes', label: 'Taxes' },
+  { id: 'payments', label: 'Payments' },
 ] as const;
 
 type TabId = (typeof TABS)[number]['id'];
@@ -241,15 +234,17 @@ export function FolioView({ folio: initial, hotelId }: FolioViewProps) {
               value={money(totals.paidMinor, currency)}
               tone={totals.paidMinor > 0 ? 'text-success' : undefined}
             />
+            {/* The same check-out the calendar drawer offers (FD-04): it refuses
+                with the balance and a hint when the folio is not settled. */}
             {reservation.canCheckOut ? (
-              <button
-                type="button"
-                disabled
-                title="Needs the frontdesk module's check-out path (CLAUDE.md section 2)"
-                className="cursor-not-allowed rounded-lg border border-border px-3 py-2 text-xs font-semibold text-muted-foreground opacity-60"
-              >
-                Check out →
-              </button>
+              <CheckOutButton
+                hotelId={hotelId}
+                reservationId={reservation.id}
+                bookingCode={reservation.bookingCode}
+                onDone={() => {
+                  router.refresh();
+                }}
+              />
             ) : null}
           </div>
         </div>
@@ -306,11 +301,6 @@ export function FolioView({ folio: initial, hotelId }: FolioViewProps) {
               // from the reservation, so the same refetch covers it.
               router.refresh();
             }}
-          />
-          <ActionPill
-            icon={IdCard}
-            label="Registration card"
-            needs="the frontdesk module's registration card"
           />
           {/* FO-15: a Razorpay link; a captured payment posts to this folio. */}
           <PaymentLinks
@@ -370,12 +360,6 @@ export function FolioView({ folio: initial, hotelId }: FolioViewProps) {
           />
           {/* GP-07: settle the balance onto the stay's company account. */}
           <BillToCompany hotelId={hotelId} folio={folio} onBilled={setFolio} />
-          <ActionPill icon={Mail} label="Email folio" needs="the platform module's mail outbox" />
-          <ActionPill
-            icon={RotateCcw}
-            label="Rollback"
-            needs="reversing entries in the folios module"
-          />
           {/* FO-14: issued from a closed folio, then downloaded as PDF or CSV. */}
           <InvoiceActions
             hotelId={hotelId}
@@ -435,19 +419,15 @@ export function FolioView({ folio: initial, hotelId }: FolioViewProps) {
           <button
             key={entry.id}
             type="button"
-            disabled={!entry.ready}
             onClick={() => {
-              if (entry.ready) setTab(entry.id);
+              setTab(entry.id);
             }}
-            title={entry.ready ? undefined : `Not built yet — needs ${entry.needs}`}
             aria-current={tab === entry.id ? 'page' : undefined}
             className={cn(
               'shrink-0 border-b-2 px-3 py-2.5 text-xs font-medium transition-colors',
               tab === entry.id
                 ? 'border-primary text-foreground'
-                : entry.ready
-                  ? 'border-transparent text-muted-foreground hover:text-foreground'
-                  : 'cursor-not-allowed border-transparent text-muted-foreground/80 opacity-60',
+                : 'border-transparent text-muted-foreground hover:text-foreground',
             )}
           >
             {entry.label}

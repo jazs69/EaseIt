@@ -22,90 +22,72 @@
  * `AccountPopover` already use — Escape listener torn down with the panel, a
  * transparent click-away sibling, no global handler to leak.
  *
- * EVERY ITEM IS DISABLED, DELIBERATELY
- * All ten of these need write paths the `reservations` module does not have:
- * holding, cancelling, no-show, room locking, unassignment, date changes,
- * splitting and moving are each a transactional state change with inventory
- * and folio consequences (sections 3.1 and 3.4). Wiring them to handlers that
- * close the menu and do nothing would be worse than leaving them inert: a
- * front desk that discovers "Cancel booking" silently did nothing has lost
- * trust in every other button on the screen, including the ones that work.
- *
- * So each carries the reason in its tooltip and the menu says so at the foot.
- * The shape is complete; the engine behind it is not, and the UI admits it.
+ * ONLY WHAT WORKS IS LISTED
+ * Each item opens the same dialog the folio's Booking actions menu uses:
+ * changing dates (RS-11/12), moving or assigning a room (FD-05), a no-show
+ * (RS-13) and cancellation (RS-04). Hold, lock, edit and split were listed
+ * here as disabled placeholders until 2026-11-28; they have no write path,
+ * so they are gone rather than shown and refused.
  * ===========================================================================
  */
 
 import { cn } from '@repo/ui';
 import {
+  ArrowLeftRight,
   Ban,
-  BedDouble,
-  CalendarCheck,
   CalendarClock,
   ChevronDown,
   ChevronUp,
-  EyeOff,
-  Lock,
-  Move,
-  Pause,
-  Split,
   SquarePen,
+  UserX,
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { CancelBookingDialog } from '@/components/folio/cancel-booking-dialog';
+import { ChangeDatesDialog } from '@/components/folio/change-dates-dialog';
+import { RoomMoveSheet } from '@/components/folio/room-move-sheet';
+
+type ModifyActionId = 'dates' | 'room' | 'no-show' | 'cancel';
 
 interface ModifyAction {
+  id: ModifyActionId;
   label: string;
   icon: LucideIcon;
   /** Rose hover tint: this one ends a booking or forfeits money. */
   destructive?: boolean;
-  /**
-   * Which unbuilt module the action waits on. `null` means it is built, and
-   * the item is live rather than inert.
-   */
-  needs: string | null;
+  title: string;
 }
 
-/**
- * The ten actions, in the order the reference puts them.
- *
- * Ordered by how far each one goes rather than alphabetically: the three that
- * change a booking's *state* come first, then the two that change how it is
- * held, then the five that change its dates, content or room. A clerk reaching
- * for "Cancel booking" in a hurry should not have to read past "Split room".
- */
+/** Ordered by how far each goes: changes to the stay first, endings last. */
 const ACTIONS: readonly ModifyAction[] = [
-  { label: 'Hold booking', icon: Pause, needs: 'the reservation state machine (ON_HOLD)' },
-  /**
-   * Built. Releases inventory and records the cancellation; it does **not**
-   * calculate a fee - the dialog says so, and the retention charge is posted
-   * on the folio by hand until that rule is decided.
-   */
-  { label: 'Cancel booking', icon: Ban, destructive: true, needs: null },
   {
-    label: 'Set to no show',
-    icon: EyeOff,
-    destructive: true,
-    needs: 'no-show: inventory release and the retention charge',
-  },
-  { label: 'Lock booking', icon: Lock, needs: 'room-assignment locking' },
-  { label: 'Unassign booking', icon: BedDouble, needs: 'the unassign path' },
-  {
-    label: 'Modify checkin',
+    id: 'dates',
+    label: 'Change dates',
     icon: CalendarClock,
-    needs: 'date changes: re-pricing and re-locking inventory',
+    title: 'Extend or shorten the stay; nights are re-priced and inventory re-checked.',
   },
   {
-    label: 'Modify checkout',
-    icon: CalendarCheck,
-    needs: 'date changes: re-pricing and re-locking inventory',
+    id: 'room',
+    label: 'Move or assign room',
+    icon: ArrowLeftRight,
+    title: 'Assign a room, or move the stay to another one.',
   },
-  { label: 'Edit reservation', icon: SquarePen, needs: 'the reservation edit path' },
-  { label: 'Split room', icon: Split, needs: 'stay-segment splitting' },
-  { label: 'Move room', icon: Move, needs: 'the room-move path' },
+  {
+    id: 'no-show',
+    label: 'Mark no-show',
+    icon: UserX,
+    destructive: true,
+    title: 'The guest never arrived: releases the nights.',
+  },
+  {
+    id: 'cancel',
+    label: 'Cancel booking',
+    icon: Ban,
+    destructive: true,
+    title: 'Releases the nights and records the cancellation. No fee is calculated.',
+  },
 ];
 
 export interface ModifyMenuProps {
@@ -114,8 +96,12 @@ export interface ModifyMenuProps {
   hotelId: string;
   reservationId: string;
   bookingCode?: string | null;
-  /** Called after a successful cancellation so the timeline can refetch. */
+  /** The stay as it is, for the date-change dialog. */
+  stay: { status: string; arrivalDate: string; departureDate: string };
+  /** Called after a successful cancellation or no-show so the timeline can refetch. */
   onCancelled?: () => void;
+  /** Called after the dates or the room changed, so the timeline can refetch. */
+  onChanged?: () => void;
 }
 
 export function ModifyMenu({
@@ -123,10 +109,15 @@ export function ModifyMenu({
   hotelId,
   reservationId,
   bookingCode,
+  stay,
   onCancelled,
+  onChanged,
 }: ModifyMenuProps) {
   const [open, setOpen] = useState(false);
-  const [cancelOpen, setCancelOpen] = useState(false);
+  const [dialog, setDialog] = useState<ModifyActionId | null>(null);
+  // As on the folio: dates change only for a confirmed or in-house stay.
+  const datesAllowed = stay.status === 'CONFIRMED' || stay.status === 'CHECKED_IN';
+  const actions = ACTIONS.filter((action) => action.id !== 'dates' || datesAllowed);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [anchor, setAnchor] = useState<{ top: number; right: number } | null>(null);
@@ -253,53 +244,31 @@ export function ModifyMenu({
                   'origin-top-right animate-menu-in focus:outline-none',
                 )}
               >
-                {ACTIONS.map((action) => {
+                {actions.map((action) => {
                   const Icon = action.icon;
-                  const live = action.needs === null;
+                  const destructive = action.destructive === true;
                   return (
                     <button
-                      key={action.label}
+                      key={action.id}
                       type="button"
                       role="menuitem"
-                      disabled={!live}
-                      title={
-                        live
-                          ? 'Releases the nights and records the cancellation. No fee is calculated.'
-                          : `Not built yet — needs ${String(action.needs)} (CLAUDE.md section 2)`
-                      }
-                      onClick={
-                        live
-                          ? () => {
-                              setOpen(false);
-                              setCancelOpen(true);
-                            }
-                          : undefined
-                      }
+                      title={action.title}
+                      onClick={() => {
+                        setOpen(false);
+                        setDialog(action.id);
+                      }}
                       className={cn(
                         'group flex w-full items-center gap-2.5 rounded-lg px-3 py-2',
                         'text-left text-xs font-medium transition-colors duration-150 outline-none select-none',
-                        live
-                          ? action.destructive === true
-                            ? 'cursor-pointer text-destructive hover:bg-destructive/10'
-                            : 'cursor-pointer text-foreground hover:bg-foreground/[0.06]'
-                          : cn(
-                              'cursor-not-allowed',
-                              action.destructive === true
-                                ? 'text-destructive/50'
-                                : 'text-muted-foreground',
-                            ),
+                        destructive
+                          ? 'text-destructive hover:bg-destructive/10'
+                          : 'text-foreground hover:bg-foreground/[0.06]',
                       )}
                     >
                       <Icon
                         className={cn(
                           'size-4 shrink-0',
-                          live
-                            ? action.destructive === true
-                              ? 'text-destructive'
-                              : 'text-foreground/80'
-                            : action.destructive === true
-                              ? 'text-destructive/40'
-                              : 'text-muted-foreground/80',
+                          destructive ? 'text-destructive' : 'text-foreground/80',
                         )}
                         aria-hidden="true"
                       />
@@ -307,28 +276,57 @@ export function ModifyMenu({
                     </button>
                   );
                 })}
-
-                <p className="mt-1 border-t border-border px-3 pt-2 pb-1 text-[10px] leading-snug text-muted-foreground/80">
-                  Only cancellation is wired. The rest are transactional changes to inventory or the
-                  folio and ship with the reservations module.
-                </p>
               </div>
             </>,
             document.body,
           )}
 
-      {cancelOpen ? (
+      {dialog === 'cancel' || dialog === 'no-show' ? (
         <CancelBookingDialog
+          mode={dialog}
           hotelId={hotelId}
           reservationId={reservationId}
           guestName={guestName}
           confirmationCode={bookingCode ?? null}
           onClose={() => {
-            setCancelOpen(false);
+            setDialog(null);
           }}
           onCancelled={() => {
-            setCancelOpen(false);
+            setDialog(null);
             onCancelled?.();
+          }}
+        />
+      ) : null}
+
+      {dialog === 'dates' && datesAllowed ? (
+        <ChangeDatesDialog
+          hotelId={hotelId}
+          reservationId={reservationId}
+          status={stay.status}
+          arrivalDate={stay.arrivalDate}
+          departureDate={stay.departureDate}
+          guestName={guestName}
+          confirmationCode={bookingCode ?? null}
+          onClose={() => {
+            setDialog(null);
+          }}
+          onChanged={() => {
+            setDialog(null);
+            onChanged?.();
+          }}
+        />
+      ) : null}
+
+      {dialog === 'room' ? (
+        <RoomMoveSheet
+          hotelId={hotelId}
+          reservationId={reservationId}
+          onClose={() => {
+            setDialog(null);
+          }}
+          onMoved={() => {
+            setDialog(null);
+            onChanged?.();
           }}
         />
       ) : null}

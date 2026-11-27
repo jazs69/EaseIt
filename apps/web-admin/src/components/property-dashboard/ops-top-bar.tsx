@@ -38,13 +38,10 @@ import {
   CalendarRange,
   Check,
   ChevronDown,
-  CircleQuestionMark,
   ConciergeBell,
   Grip,
   LayoutGrid,
   SlidersHorizontal,
-  Sparkles,
-  Star,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
@@ -136,7 +133,6 @@ const QUICK_LINKS = [
     scoped: true,
     ready: true,
   },
-  { href: '/favourites', label: 'Favourites', icon: Star, scoped: true, ready: false },
 ] as const;
 
 /**
@@ -326,26 +322,6 @@ export function OpsTopBar({ session }: OpsTopBarProps) {
         <OmnibarSearch hotelId={hotelId} />
 
         <div className="ml-auto flex items-center gap-1.5">
-          <button
-            type="button"
-            disabled
-            title="EaseIt AI arrives with the reporting module"
-            className="hidden cursor-not-allowed items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary transition hover:bg-primary/20 disabled:opacity-70 sm:inline-flex"
-          >
-            <Sparkles className="size-3.5" aria-hidden="true" />
-            EaseIt AI
-          </button>
-
-          <button
-            type="button"
-            disabled
-            title="Help centre not wired up yet"
-            className="hidden cursor-not-allowed items-center gap-1 px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground disabled:opacity-70 sm:inline-flex"
-          >
-            <CircleQuestionMark className="size-3.5" aria-hidden="true" />
-            Help?
-          </button>
-
           {/* Property switcher, or plain text for property staff.
               Every entry is a real navigation, not a client-side select:
               switching property re-authorises server-side and reissues the
