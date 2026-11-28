@@ -257,10 +257,7 @@ export class AuthController {
     // keeps it (see session-cookie.ts).
     reply.header(
       'set-cookie',
-      serializeClearedSessionCookie(
-        this.cookieName,
-        clearSessionCookieAttributes(this.config),
-      ),
+      serializeClearedSessionCookie(this.cookieName, clearSessionCookieAttributes(this.config)),
     );
   }
 
@@ -319,8 +316,8 @@ export class AuthController {
  * email and for rate-limit keys.
  *
  * `request.ip` is Fastify's, which honours `trustProxy` as configured in
- * main.ts — so behind a load balancer this is the client address rather than
- * the balancer's. The User-Agent is truncated: it is attacker-controlled free
+ * main.ts (one trusted hop) — so behind Caddy this is the address Caddy saw,
+ * not Caddy's own, and not whatever the visitor wrote into X-Forwarded-For. The User-Agent is truncated: it is attacker-controlled free
  * text that ends up in a database column and an email body.
  */
 function originOf(request: FastifyRequest): RequestOrigin {

@@ -41,9 +41,15 @@ export class BookingApiError extends Error {
   }
 }
 
+/**
+ * The guest's address as Caddy saw it: the LAST X-Forwarded-For entry, which
+ * Caddy wrote. Earlier entries, if any, came from the visitor and can say
+ * anything; forwarding one would let a guest pick their own rate-limit key.
+ */
 async function clientAddress(): Promise<string | null> {
   const h = await headers();
-  return h.get('x-forwarded-for')?.split(',')[0]?.trim() ?? h.get('x-real-ip');
+  const last = h.get('x-forwarded-for')?.split(',').at(-1)?.trim();
+  return last !== undefined && last.length > 0 ? last : h.get('x-real-ip');
 }
 
 export async function bookingApi<T>(

@@ -11,6 +11,7 @@ import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fa
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 import { AppModule } from './app.module.js';
+import { trustImmediatePrivateProxy } from './config/trust-proxy.js';
 import { DomainExceptionFilter } from './common/filters/domain-exception.filter.js';
 import { RedactingLogger } from './common/logging/redacting-logger.js';
 import { ErrorReporter } from './common/observability/error-reporter.service.js';
@@ -31,7 +32,10 @@ async function bootstrap(): Promise<void> {
       // Nest's logger is the one source of application logs; Fastify's own
       // would duplicate every line.
       logger: false,
-      trustProxy: true,
+      // One trusted hop, our own private-network proxy: `request.ip` is the
+      // address Caddy (or the booking site's server) saw, never one a visitor
+      // wrote into X-Forwarded-For. Why not `true` or `1`: trust-proxy.ts.
+      trustProxy: trustImmediatePrivateProxy,
       // Every response carries this id, and so does every log line for the
       // request, which is what makes a production error report traceable.
       genReqId: () => crypto.randomUUID(),
