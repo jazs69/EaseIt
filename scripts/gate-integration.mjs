@@ -241,6 +241,11 @@ const suites = [
     why: 'single-use expiring reset and invitation links, sessions revoked on reset, invite/accept, deactivation blocks sign-in and sessions; needs MAIL_CAPTURE_DIR shared with the API',
   },
   {
+    name: 'two-factor sign-in (AU-02)',
+    script: 'test/integration/two-factor.test.mjs',
+    why: 'password alone sets no cookie, one emailed code, right code once, replay and superseded codes refused, attempts left, five wrong burn it, expiry spends nothing, resend cooldown, parallel guesses never compare more than five codes (deterministic, under a held row lock); needs MAIL_CAPTURE_DIR shared with the API',
+  },
+  {
     name: 'housekeeping (HK-01 .. HK-05)',
     script: 'test/integration/housekeeping.test.mjs',
     why: 'board, one active task per room and type under a race, assignment and completion tracking, inspection gating, housekeeping blind to folios, tenancy',

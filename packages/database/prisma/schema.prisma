@@ -496,7 +496,9 @@ model TwoFactorChallenge {
   /// Start of the resend cooldown for the current code.
   lastSentAt DateTime @db.Timestamptz(6)
 
-  /// Wrong codes so far. At TWO_FACTOR.MAX_ATTEMPTS the challenge is burned.
+  /// Codes compared so far against the current code, right or wrong: each
+  /// comparison is reserved here first. At TWO_FACTOR.MAX_ATTEMPTS the
+  /// challenge is burned.
   attempts    Int @default(0)
   /// Codes re-issued so far, capped at TWO_FACTOR.MAX_RESENDS.
   resendCount Int @default(0)

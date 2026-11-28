@@ -228,23 +228,36 @@ export class AuthRepository {
   }
 
   /**
-   * Counts one wrong code and reports the new total.
+   * Spends one attempt before a code is compared, and reports the new total,
+   * or null when no attempt was left to spend.
    *
-   * The increment is done by the database (`increment`), not by reading the
-   * count and writing count + 1, so parallel wrong guesses each cost an
-   * attempt. The read-modify-write version lets an attacker fire ten requests
-   * at once and be charged for one.
+   * Every comparison, right or wrong, must first win one of these. The
+   * increment is a single conditional UPDATE (`attempts < maxAttempts` on a
+   * still-open challenge), so however many requests arrive at once, at most
+   * `maxAttempts` of them ever get to compare a code against this challenge.
+   *
+   * Counting only the *wrong* codes after the comparison, as this used to, let
+   * a burst of parallel guesses all pass the "attempts left?" read together;
+   * the right one among them was then accepted however many had been tried.
+   *
+   * Null covers "exhausted" and "consumed or revoked in the meantime"; the
+   * caller re-reads to tell them apart.
    */
-  async recordFailedAttempt(challengeId: string, at: Date): Promise<number> {
+  async reserveAttempt(challengeId: string, maxAttempts: number, at: Date): Promise<number | null> {
     try {
-      const updated = await this.prisma.client.twoFactorChallenge.update({
-        where: { id: challengeId },
+      const updated = await this.prisma.client.twoFactorChallenge.updateManyAndReturn({
+        where: {
+          id: challengeId,
+          consumedAt: null,
+          revokedAt: null,
+          attempts: { lt: maxAttempts },
+        },
         data: { attempts: { increment: 1 }, updatedAt: at },
         select: { attempts: true },
       });
-      return updated.attempts;
+      return updated[0]?.attempts ?? null;
     } catch (error) {
-      throw this.translate(error, 'record a failed verification attempt');
+      throw this.translate(error, 'record a verification attempt');
     }
   }
 

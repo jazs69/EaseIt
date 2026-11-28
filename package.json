@@ -42,6 +42,7 @@
     "test:night-audit": "node test/integration/night-audit.test.mjs",
     "test:tenancy": "node test/integration/tenant-isolation.test.mjs",
     "test:accounts": "node test/integration/account-lifecycle.test.mjs",
+    "test:two-factor": "node test/integration/two-factor.test.mjs",
     "test:housekeeping": "node test/integration/housekeeping.test.mjs",
     "test:alerting": "node test/integration/alerting.test.mjs",
     "test:audit-log": "node test/integration/audit-log.test.mjs",
