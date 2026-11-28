@@ -33,43 +33,53 @@ interface RankCardProps {
 function RankCard({ title, icon: Icon, tone, rank }: RankCardProps) {
   const accent =
     tone === 'positive'
-      ? 'border-emerald-400/20 bg-emerald-500/[0.04]'
-      : 'border-amber-400/20 bg-amber-500/[0.04]';
-  const iconTint = tone === 'positive' ? 'text-emerald-400' : 'text-amber-400';
+      ? 'border-success/20 bg-success/[0.04]'
+      : 'border-warning/20 bg-warning/[0.04]';
+  const iconTint = tone === 'positive' ? 'text-success' : 'text-warning';
 
   return (
     <article className={`flex flex-col gap-3 rounded-xl border p-4 ${accent}`}>
       <header className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-sm text-zinc-300">
+        <span className="flex items-center gap-1.5 text-sm text-foreground/80">
           <Icon className={`size-3.5 ${iconTint}`} aria-hidden="true" />
           {title}
         </span>
-        <span className="text-[10px] tracking-wider text-zinc-600 uppercase">by revenue</span>
+        <span className="text-[10px] tracking-wider text-muted-foreground/80 uppercase">
+          by revenue
+        </span>
       </header>
 
       {rank === null ? (
-        <p className="text-sm text-zinc-500">No property recorded revenue in this period.</p>
+        <p className="text-sm text-muted-foreground">
+          No property recorded revenue in this period.
+        </p>
       ) : (
         <>
           <div className="flex flex-col gap-0.5">
-            <p className="truncate text-base font-semibold text-white">{rank.name}</p>
-            <p className="tabular text-[11px] text-zinc-500">{rank.propertyCode}</p>
+            <p className="truncate text-base font-semibold text-foreground">{rank.name}</p>
+            <p className="tabular text-[11px] text-muted-foreground">{rank.propertyCode}</p>
           </div>
 
           <dl className="grid grid-cols-3 gap-2">
             <div className="flex flex-col gap-0.5">
-              <dt className="text-[10px] tracking-wider text-zinc-600 uppercase">Revenue</dt>
-              <dd className="tabular text-sm font-semibold text-white">
+              <dt className="text-[10px] tracking-wider text-muted-foreground/80 uppercase">
+                Revenue
+              </dt>
+              <dd className="tabular text-sm font-semibold text-foreground">
                 {formatMoneyRounded(rank.revenueMinor, rank.currency)}
               </dd>
             </div>
             <div className="flex flex-col gap-0.5">
-              <dt className="text-[10px] tracking-wider text-zinc-600 uppercase">Occupancy</dt>
-              <dd className="tabular text-sm font-semibold text-white">{rank.occupancy}%</dd>
+              <dt className="text-[10px] tracking-wider text-muted-foreground/80 uppercase">
+                Occupancy
+              </dt>
+              <dd className="tabular text-sm font-semibold text-foreground">{rank.occupancy}%</dd>
             </div>
             <div className="flex flex-col gap-0.5">
-              <dt className="text-[10px] tracking-wider text-zinc-600 uppercase">RevPAR</dt>
-              <dd className="tabular text-sm font-semibold text-white">
+              <dt className="text-[10px] tracking-wider text-muted-foreground/80 uppercase">
+                RevPAR
+              </dt>
+              <dd className="tabular text-sm font-semibold text-foreground">
                 {formatMoney(rank.revParMinor, rank.currency)}
               </dd>
             </div>
@@ -89,8 +99,8 @@ export function TopLowRankings({ rankings }: TopLowRankingsProps) {
   // two cards both reading "no revenue" is a worse way to say it once.
   if (rankings.topPerforming === null && rankings.lowPerforming === null) {
     return (
-      <article className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-4">
-        <p className="text-sm text-zinc-500">
+      <article className="rounded-xl border border-border bg-foreground/[0.02] p-4">
+        <p className="text-sm text-muted-foreground">
           No property recorded revenue in this period, so there is nothing to rank.
         </p>
       </article>
@@ -106,10 +116,10 @@ export function TopLowRankings({ rankings }: TopLowRankingsProps) {
           tone="positive"
           rank={rankings.topPerforming}
         />
-        <article className="flex items-center rounded-xl border border-white/[0.08] bg-white/[0.02] p-4">
-          <p className="text-sm text-zinc-500">
-            Only one property is in scope, so there is nothing to rank against. Widen the
-            property filter to compare.
+        <article className="flex items-center rounded-xl border border-border bg-foreground/[0.02] p-4">
+          <p className="text-sm text-muted-foreground">
+            Only one property is in scope, so there is nothing to rank against. Widen the property
+            filter to compare.
           </p>
         </article>
       </div>
@@ -118,12 +128,7 @@ export function TopLowRankings({ rankings }: TopLowRankingsProps) {
 
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <RankCard
-        title="Top performing"
-        icon={Award}
-        tone="positive"
-        rank={rankings.topPerforming}
-      />
+      <RankCard title="Top performing" icon={Award} tone="positive" rank={rankings.topPerforming} />
       <RankCard
         title="Needs attention"
         icon={TrendingDown}

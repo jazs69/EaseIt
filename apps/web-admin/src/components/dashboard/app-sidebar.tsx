@@ -130,7 +130,7 @@ export function AppSidebar() {
     <aside
       data-collapsed={collapsed}
       className={cn(
-        'sticky top-0 flex h-screen shrink-0 flex-col border-r border-white/[0.08] bg-[#0a0a0b]',
+        'sticky top-0 flex h-screen shrink-0 flex-col border-r border-border bg-background',
         // The only animated property is width, so the transition cannot cause
         // a layout thrash on the main column beside it.
         'transition-[width] duration-200 ease-out',
@@ -138,13 +138,17 @@ export function AppSidebar() {
       )}
     >
       {/* Brand */}
-      <div className="flex h-16 shrink-0 items-center gap-2.5 border-b border-white/[0.06] px-4">
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-600">
-          <Hexagon className="size-4 text-white" strokeWidth={2.5} aria-hidden="true" />
+      <div className="flex h-16 shrink-0 items-center gap-2.5 border-b border-border px-4">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary">
+          <Hexagon
+            className="size-4 text-primary-foreground"
+            strokeWidth={2.5}
+            aria-hidden="true"
+          />
         </span>
         <span
           className={cn(
-            'truncate text-[15px] font-semibold tracking-tight text-white transition-opacity duration-150',
+            'truncate text-[15px] font-semibold tracking-tight text-foreground transition-opacity duration-150',
             collapsed && 'pointer-events-none opacity-0',
           )}
         >
@@ -157,8 +161,8 @@ export function AppSidebar() {
           aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
           aria-expanded={!collapsed}
           className={cn(
-            'ml-auto grid size-7 shrink-0 place-items-center rounded-md text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-zinc-200',
-            collapsed && 'absolute left-1/2 top-[3.25rem] -translate-x-1/2',
+            'ml-auto grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground',
+            collapsed && 'absolute top-[3.25rem] left-1/2 -translate-x-1/2',
           )}
         >
           <ChevronLeft
@@ -176,7 +180,7 @@ export function AppSidebar() {
           ))}
         </ul>
 
-        <div className="my-4 border-t border-white/[0.06]" />
+        <div className="my-4 border-t border-border" />
 
         <ul className="flex flex-col gap-1">
           {SETTINGS_NAV.map((item) => (
@@ -186,9 +190,9 @@ export function AppSidebar() {
       </nav>
 
       {/* Pinned footer */}
-      <div className="shrink-0 border-t border-white/[0.06] p-3">
+      <div className="shrink-0 border-t border-border p-3">
         {session !== null && !collapsed ? (
-          <p className="mb-2 truncate px-2 text-[11px] text-zinc-600">
+          <p className="mb-2 truncate px-2 text-[11px] text-muted-foreground/80">
             {session.firstName} {session.lastName}
           </p>
         ) : null}
@@ -200,7 +204,7 @@ export function AppSidebar() {
           disabled={signingOut}
           title={collapsed ? 'Logout' : undefined}
           className={cn(
-            'flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-sm text-zinc-400 transition-colors hover:bg-rose-500/[0.08] hover:text-rose-300 disabled:opacity-50',
+            'flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-destructive/[0.08] hover:text-destructive disabled:opacity-50',
             collapsed && 'justify-center px-0',
           )}
         >
@@ -238,13 +242,13 @@ function NavLink({
         className={cn(
           'flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm transition-colors',
           active
-            ? 'bg-white/[0.07] font-medium text-white'
-            : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200',
+            ? 'bg-foreground/[0.07] font-medium text-foreground'
+            : 'text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground',
           collapsed && 'justify-center px-0',
         )}
       >
         <Icon
-          className={cn('size-4 shrink-0', active ? 'text-blue-400' : undefined)}
+          className={cn('size-4 shrink-0', active ? 'text-primary' : undefined)}
           aria-hidden="true"
         />
         <span className={cn('truncate', collapsed && 'sr-only')}>{item.label}</span>

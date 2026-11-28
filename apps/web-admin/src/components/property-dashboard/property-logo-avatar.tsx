@@ -89,7 +89,7 @@ export function PropertyBadge({
     <span
       className={cn(
         'relative flex shrink-0 items-center justify-center overflow-hidden rounded-full',
-        'border border-white/10 bg-zinc-900 select-none',
+        'border border-border bg-card select-none',
         size === 'lg' ? 'size-12' : 'size-9',
         className,
       )}
@@ -108,13 +108,13 @@ export function PropertyBadge({
           onError={() => {
             setLogoFailed(true);
           }}
-          className="size-full bg-zinc-900 object-cover"
+          className="size-full bg-card object-cover"
         />
       ) : (
         <span
           className={cn(
             'font-semibold tracking-wider',
-            size === 'lg' ? 'text-base' : 'text-xs text-white',
+            size === 'lg' ? 'text-base' : 'text-xs text-foreground',
           )}
         >
           {propertyInitials(propertyName)}
@@ -157,9 +157,9 @@ export function PropertyLogoAvatar({
         title={propertyCode === '' ? propertyName : `${propertyName} (${propertyCode})`}
         className={cn(
           'flex rounded-full transition-all',
-          'hover:ring-2 hover:ring-white/20',
-          'focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none',
-          open && 'ring-2 ring-white/25',
+          'hover:ring-2 hover:ring-foreground/20',
+          'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+          open && 'ring-2 ring-foreground/25',
         )}
       >
         {/* `alt=""` on the image inside: the button already carries the

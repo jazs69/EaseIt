@@ -15,7 +15,15 @@
  */
 
 import { cn } from '@repo/ui';
-import { CheckCircle2, CircleDashed, Loader2, Moon, Play, TriangleAlert, XCircle } from 'lucide-react';
+import {
+  CheckCircle2,
+  CircleDashed,
+  Loader2,
+  Moon,
+  Play,
+  TriangleAlert,
+  XCircle,
+} from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import type { NightAuditOverview, NightAuditRunView, NightAuditStepView } from '@repo/types';
 
@@ -104,27 +112,33 @@ function StepRow({ step }: { step: NightAuditStepView }) {
       <Icon
         className={cn(
           'mt-0.5 size-4 shrink-0',
-          step.status === 'COMPLETED' && 'text-emerald-400',
-          step.status === 'FAILED' && 'text-rose-400',
-          step.status === 'NOT_STARTED' && 'text-zinc-600',
+          step.status === 'COMPLETED' && 'text-success',
+          step.status === 'FAILED' && 'text-destructive',
+          step.status === 'NOT_STARTED' && 'text-muted-foreground/80',
         )}
         aria-hidden="true"
       />
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-medium text-zinc-200">
+        <p className="text-xs font-medium text-foreground">
           {step.step}. {step.label}
           <span className="sr-only"> — {step.status}</span>
         </p>
         {summary === null ? null : (
-          <p className={cn('mt-0.5 text-[11px]', step.status === 'FAILED' ? 'text-rose-300' : 'text-zinc-500')}>
+          <p
+            className={cn(
+              'mt-0.5 text-[11px]',
+              step.status === 'FAILED' ? 'text-destructive' : 'text-muted-foreground',
+            )}
+          >
             {summary}
           </p>
         )}
         {exceptions.length > 0 ? (
-          <ul className="mt-1 flex flex-col gap-0.5 text-[11px] text-amber-300">
+          <ul className="mt-1 flex flex-col gap-0.5 text-[11px] text-warning">
             {exceptions.map((entry) => (
               <li key={entry.bookingCode}>
-                {entry.bookingCode}: {entry.balanceMinor > 0 ? 'owes' : 'in credit'} {money(Math.abs(entry.balanceMinor))}
+                {entry.bookingCode}: {entry.balanceMinor > 0 ? 'owes' : 'in credit'}{' '}
+                {money(Math.abs(entry.balanceMinor))}
               </li>
             ))}
           </ul>
@@ -137,33 +151,43 @@ function StepRow({ step }: { step: NightAuditStepView }) {
 function RunCard({ run, waitingTooLong }: { run: NightAuditRunView; waitingTooLong: boolean }) {
   const tone =
     run.status === 'COMPLETED'
-      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+      ? 'border-success/30 bg-success/10 text-success'
       : run.status === 'FAILED'
-        ? 'border-rose-500/30 bg-rose-500/10 text-rose-300'
-        : 'border-amber-500/30 bg-amber-500/10 text-amber-300';
+        ? 'border-destructive/30 bg-destructive/10 text-destructive'
+        : 'border-warning/30 bg-warning/10 text-warning';
   return (
-    <section className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-4">
+    <section className="rounded-xl border border-border bg-foreground/[0.02] p-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-zinc-100">Business date {formatDate(run.businessDate)}</h2>
-        <span className={cn('rounded-md border px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase', tone)}>
+        <h2 className="text-sm font-semibold text-foreground">
+          Business date {formatDate(run.businessDate)}
+        </h2>
+        <span
+          className={cn(
+            'rounded-md border px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase',
+            tone,
+          )}
+        >
           {run.status}
         </span>
       </header>
-      <p className="mt-1 text-[11px] text-zinc-500">
+      <p className="mt-1 text-[11px] text-muted-foreground">
         Requested {formatInstant(run.createdAt)} · finished {formatInstant(run.completedAt)}
       </p>
       {run.lastError !== null && run.status === 'FAILED' ? (
-        <p role="alert" className="mt-2 rounded-lg border border-rose-500/25 bg-rose-500/[0.07] px-3 py-2 text-[11px] text-rose-200">
+        <p
+          role="alert"
+          className="mt-2 rounded-lg border border-destructive/25 bg-destructive/[0.07] px-3 py-2 text-[11px] text-destructive"
+        >
           {run.lastError} Fix the cause, then run the audit again — it resumes from this step.
         </p>
       ) : null}
       {waitingTooLong ? (
-        <p className="mt-2 rounded-lg border border-amber-500/25 bg-amber-500/[0.07] px-3 py-2 text-[11px] text-amber-200">
-          Queued but not started. The audit runs in the worker process (<code>pnpm worker:dev</code>), which needs
-          Redis; nothing is draining the queue right now.
+        <p className="mt-2 rounded-lg border border-warning/25 bg-warning/[0.07] px-3 py-2 text-[11px] text-warning">
+          Queued but not started. The audit runs in the worker process (<code>pnpm worker:dev</code>
+          ), which needs Redis; nothing is draining the queue right now.
         </p>
       ) : null}
-      <ol className="mt-2 divide-y divide-white/[0.04]">
+      <ol className="mt-2 divide-y divide-border">
         {run.steps.map((step) => (
           <StepRow key={step.step} step={step} />
         ))}
@@ -224,13 +248,17 @@ export function NightAuditScreen({
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4">
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-foreground/[0.02] p-4">
         <div className="flex items-center gap-3">
-          <Moon className="size-5 text-indigo-300" aria-hidden="true" />
+          <Moon className="size-5 text-primary" aria-hidden="true" />
           <div>
-            <p className="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">Open business date</p>
-            <p className="text-base font-semibold text-zinc-100">{formatDate(overview.businessDate)}</p>
-            <p className="text-[11px] text-zinc-500">Timezone {overview.timezone}</p>
+            <p className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+              Open business date
+            </p>
+            <p className="text-base font-semibold text-foreground">
+              {formatDate(overview.businessDate)}
+            </p>
+            <p className="text-[11px] text-muted-foreground">Timezone {overview.timezone}</p>
           </div>
         </div>
         <button
@@ -240,34 +268,45 @@ export function NightAuditScreen({
             void start();
           }}
           title={canStart ? undefined : 'This business date already has a run'}
-          className="flex items-center gap-1.5 rounded-lg bg-indigo-500 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:bg-primary disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {starting ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <Play className="size-3.5" aria-hidden="true" />}
+          {starting ? (
+            <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+          ) : (
+            <Play className="size-3.5" aria-hidden="true" />
+          )}
           {todays?.status === 'FAILED' ? 'Resume night audit' : 'Run night audit'}
         </button>
       </section>
 
-      <p className="flex items-start gap-2 text-[11px] text-zinc-500">
-        <TriangleAlert className="mt-0.5 size-3.5 shrink-0 text-amber-400" aria-hidden="true" />
-        The audit closes {formatDate(overview.businessDate)}: unarrived guests become no-shows, tonight&apos;s room
-        charges post, settled folios close, the day&apos;s figures are frozen and the business date moves forward.
-        It cannot be undone.
+      <p className="flex items-start gap-2 text-[11px] text-muted-foreground">
+        <TriangleAlert className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden="true" />
+        The audit closes {formatDate(overview.businessDate)}: unarrived guests become no-shows,
+        tonight&apos;s room charges post, settled folios close, the day&apos;s figures are frozen
+        and the business date moves forward. It cannot be undone.
       </p>
 
       {error !== null ? (
-        <p role="alert" className="rounded-lg border border-rose-500/25 bg-rose-500/[0.07] px-3 py-2 text-[11px] text-rose-200">
+        <p
+          role="alert"
+          className="rounded-lg border border-destructive/25 bg-destructive/[0.07] px-3 py-2 text-[11px] text-destructive"
+        >
           {error}
         </p>
       ) : null}
 
       {overview.runs.length === 0 ? (
-        <p className="text-xs text-zinc-500">No night audit has run at this property yet.</p>
+        <p className="text-xs text-muted-foreground">
+          No night audit has run at this property yet.
+        </p>
       ) : (
         overview.runs.map((run) => (
           <RunCard
             key={run.id}
             run={run}
-            waitingTooLong={run.status === 'PENDING' && now - Date.parse(run.createdAt) > WORKER_HINT_AFTER_MS}
+            waitingTooLong={
+              run.status === 'PENDING' && now - Date.parse(run.createdAt) > WORKER_HINT_AFTER_MS
+            }
           />
         ))
       )}

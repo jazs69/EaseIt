@@ -32,12 +32,7 @@ export interface RoomMoveSheetProps {
   onMoved: () => void;
 }
 
-export function RoomMoveSheet({
-  hotelId,
-  reservationId,
-  onClose,
-  onMoved,
-}: RoomMoveSheetProps) {
+export function RoomMoveSheet({ hotelId, reservationId, onClose, onMoved }: RoomMoveSheetProps) {
   const [options, setOptions] = useState<MoveRoomOptions | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -78,7 +73,9 @@ export function RoomMoveSheet({
   const chosen = options?.candidates.find((room) => room.id === selected) ?? null;
   const needsAcknowledgement = chosen?.isCategoryChange === true;
   const canSubmit =
-    options !== null && !saving && (selected !== null || options.currentRoomId !== null) &&
+    options !== null &&
+    !saving &&
+    (selected !== null || options.currentRoomId !== null) &&
     (!needsAcknowledgement || acknowledge);
 
   async function submit(unassign: boolean): Promise<void> {
@@ -116,18 +113,18 @@ export function RoomMoveSheet({
         role="dialog"
         aria-modal="true"
         aria-label="Move room"
-        className="fixed top-1/2 left-1/2 z-[71] flex max-h-[88dvh] w-[min(30rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col rounded-2xl border border-white/[0.08] bg-[#0f141f] shadow-2xl"
+        className="fixed top-1/2 left-1/2 z-[71] flex max-h-[88dvh] w-[min(30rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col rounded-2xl border border-border bg-card shadow-2xl"
       >
-        <header className="flex items-start justify-between gap-3 border-b border-white/[0.06] px-5 py-4">
+        <header className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
           <div className="min-w-0">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
-              <ArrowLeftRight className="size-4 text-blue-400" aria-hidden="true" />
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <ArrowLeftRight className="size-4 text-primary" aria-hidden="true" />
               Move room
             </h2>
             {options === null ? (
-              <p className="mt-0.5 text-[11px] text-zinc-500">Loading the room list…</p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">Loading the room list…</p>
             ) : (
-              <p className="mt-0.5 truncate text-[11px] text-zinc-500">
+              <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
                 {options.guestName} · {options.bookedRoomTypeName} ·{' '}
                 {options.currentRoomNumber === null
                   ? 'unassigned'
@@ -141,16 +138,16 @@ export function RoomMoveSheet({
               if (!saving) onClose();
             }}
             aria-label="Close"
-            className="rounded-lg p-1 text-zinc-500 transition hover:bg-white/[0.06] hover:text-zinc-200"
+            className="rounded-lg p-1 text-muted-foreground transition hover:bg-foreground/[0.06] hover:text-foreground"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
         </header>
 
         {loadError !== null ? (
-          <p className="px-5 py-6 text-xs text-rose-300">{loadError}</p>
+          <p className="px-5 py-6 text-xs text-destructive">{loadError}</p>
         ) : options === null ? (
-          <div className="flex items-center gap-2 px-5 py-10 text-xs text-zinc-500">
+          <div className="flex items-center gap-2 px-5 py-10 text-xs text-muted-foreground">
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />
             Checking which rooms are free for these nights…
           </div>
@@ -182,29 +179,29 @@ export function RoomMoveSheet({
                     className={cn(
                       'flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left transition-colors',
                       selected === room.id
-                        ? 'border-blue-500/60 bg-blue-500/[0.08]'
-                        : 'border-white/[0.06] bg-white/[0.02]',
+                        ? 'border-primary/60 bg-primary/[0.08]'
+                        : 'border-border bg-foreground/[0.02]',
                       disabled
                         ? 'cursor-not-allowed opacity-40'
-                        : 'cursor-pointer hover:border-white/20',
+                        : 'cursor-pointer hover:border-foreground/20',
                     )}
                   >
                     <span className="flex min-w-0 items-center gap-2">
-                      <span className="tabular text-xs font-semibold text-zinc-100">
+                      <span className="tabular text-xs font-semibold text-foreground">
                         {room.number}
                       </span>
-                      <span className="truncate text-[10px] text-zinc-500">
+                      <span className="truncate text-[10px] text-muted-foreground">
                         {room.roomTypeName}
                       </span>
                       {isCurrent ? (
-                        <span className="rounded bg-white/[0.08] px-1.5 py-px text-[9px] font-semibold text-zinc-300">
+                        <span className="rounded bg-foreground/[0.08] px-1.5 py-px text-[9px] font-semibold text-foreground/80">
                           Current
                         </span>
                       ) : null}
                     </span>
                     <span className="flex shrink-0 items-center gap-1.5">
                       {room.isCategoryChange ? (
-                        <span className="rounded bg-amber-500/15 px-1.5 py-px text-[9px] font-semibold text-amber-300">
+                        <span className="rounded bg-warning/15 px-1.5 py-px text-[9px] font-semibold text-warning">
                           Other category
                         </span>
                       ) : null}
@@ -212,8 +209,8 @@ export function RoomMoveSheet({
                         className={cn(
                           'rounded px-1.5 py-px text-[9px] font-semibold',
                           room.isClean
-                            ? 'bg-emerald-500/15 text-emerald-300'
-                            : 'bg-pink-500/15 text-pink-300',
+                            ? 'bg-success/15 text-success'
+                            : 'bg-chart-3/15 text-chart-3',
                         )}
                       >
                         {room.isClean ? 'Clean' : 'Dirty'}
@@ -224,20 +221,20 @@ export function RoomMoveSheet({
               })}
             </div>
 
-            <div className="flex flex-col gap-2.5 border-t border-white/[0.06] px-5 py-3.5">
+            <div className="flex flex-col gap-2.5 border-t border-border px-5 py-3.5">
               {needsAcknowledgement ? (
-                <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-amber-500/25 bg-amber-500/[0.07] px-3 py-2">
+                <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-warning/25 bg-warning/[0.07] px-3 py-2">
                   <input
                     type="checkbox"
                     checked={acknowledge}
                     onChange={(event) => {
                       setAcknowledge(event.target.checked);
                     }}
-                    className="mt-0.5 size-3.5 rounded border-amber-400/40 bg-white/[0.04] accent-amber-500"
+                    className="mt-0.5 size-3.5 rounded border-warning/40 bg-foreground/[0.04] accent-warning"
                   />
-                  <span className="text-[11px] text-amber-100">
-                    {chosen?.roomTypeName} is a different category from{' '}
-                    {options.bookedRoomTypeName}. Confirm to move the inventory with it.
+                  <span className="text-[11px] text-warning">
+                    {chosen?.roomTypeName} is a different category from {options.bookedRoomTypeName}
+                    . Confirm to move the inventory with it.
                   </span>
                 </label>
               ) : null}
@@ -248,11 +245,11 @@ export function RoomMoveSheet({
                   setReason(event.target.value);
                 }}
                 placeholder="Reason (optional) — recorded on the audit log"
-                className="h-9 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 text-xs text-zinc-200 outline-none placeholder:text-zinc-600 focus:border-blue-500/50"
+                className="h-9 rounded-lg border border-border bg-foreground/[0.03] px-3 text-xs text-foreground outline-none placeholder:text-muted-foreground/80 focus:border-primary/50"
               />
 
               {error !== null ? (
-                <p className="rounded-lg border border-rose-500/25 bg-rose-500/[0.07] px-3 py-2 text-[11px] text-rose-200">
+                <p className="rounded-lg border border-destructive/25 bg-destructive/[0.07] px-3 py-2 text-[11px] text-destructive">
                   {error}
                 </p>
               ) : null}
@@ -271,7 +268,7 @@ export function RoomMoveSheet({
                       ? 'Already unassigned'
                       : 'Return this stay to the unassigned queue'
                   }
-                  className="rounded-lg border border-white/[0.08] px-3 py-2 text-[11px] text-zinc-300 transition hover:bg-white/[0.04] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="rounded-lg border border-border px-3 py-2 text-[11px] text-foreground/80 transition hover:bg-foreground/[0.04] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Unassign
                 </button>
@@ -281,7 +278,7 @@ export function RoomMoveSheet({
                     type="button"
                     onClick={onClose}
                     disabled={saving}
-                    className="rounded-lg border border-white/[0.08] px-3 py-2 text-xs text-zinc-300 disabled:opacity-50"
+                    className="rounded-lg border border-border px-3 py-2 text-xs text-foreground/80 disabled:opacity-50"
                   >
                     Cancel
                   </button>
@@ -291,7 +288,7 @@ export function RoomMoveSheet({
                     onClick={() => {
                       void submit(false);
                     }}
-                    className="flex items-center gap-1.5 rounded-lg bg-blue-500 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-400 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:bg-primary disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     {saving ? (
                       <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />

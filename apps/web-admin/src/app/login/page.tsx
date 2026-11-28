@@ -6,7 +6,6 @@ import { ShowcasePanel } from '@/components/login/showcase-panel';
 import { signedInDestination } from '@/lib/auth-routing';
 import { fetchSession } from '@/lib/auth-client';
 import { requireCookieHeader } from '@/lib/server-session';
-import { X } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Log in',
@@ -57,8 +56,6 @@ async function alreadySignedIn(): Promise<boolean> {
   }
 }
 
-const MARKETING_URL = process.env.NEXT_PUBLIC_MARKETING_URL ?? 'http://localhost:3000';
-
 /**
  * Blurred suggestion of the reservation grid behind the dialog.
  *
@@ -71,34 +68,34 @@ const MARKETING_URL = process.env.NEXT_PUBLIC_MARKETING_URL ?? 'http://localhost
 function BackdropGrid() {
   const rows = [
     [
-      { left: '2%', width: '18%', tone: 'bg-emerald-500' },
-      { left: '26%', width: '30%', tone: 'bg-blue-500' },
-      { left: '62%', width: '22%', tone: 'bg-blue-500' },
+      { left: '2%', width: '18%', tone: 'bg-success' },
+      { left: '26%', width: '30%', tone: 'bg-primary' },
+      { left: '62%', width: '22%', tone: 'bg-primary' },
     ],
     [
-      { left: '8%', width: '34%', tone: 'bg-blue-500' },
-      { left: '50%', width: '16%', tone: 'bg-amber-500' },
-      { left: '72%', width: '24%', tone: 'bg-emerald-500' },
+      { left: '8%', width: '34%', tone: 'bg-primary' },
+      { left: '50%', width: '16%', tone: 'bg-warning' },
+      { left: '72%', width: '24%', tone: 'bg-success' },
     ],
     [
-      { left: '0%', width: '24%', tone: 'bg-amber-500' },
-      { left: '30%', width: '40%', tone: 'bg-emerald-500' },
-      { left: '76%', width: '20%', tone: 'bg-blue-500' },
+      { left: '0%', width: '24%', tone: 'bg-warning' },
+      { left: '30%', width: '40%', tone: 'bg-success' },
+      { left: '76%', width: '20%', tone: 'bg-primary' },
     ],
     [
-      { left: '12%', width: '28%', tone: 'bg-blue-500' },
-      { left: '46%', width: '26%', tone: 'bg-emerald-500' },
-      { left: '80%', width: '18%', tone: 'bg-rose-500' },
+      { left: '12%', width: '28%', tone: 'bg-primary' },
+      { left: '46%', width: '26%', tone: 'bg-success' },
+      { left: '80%', width: '18%', tone: 'bg-destructive' },
     ],
     [
-      { left: '4%', width: '20%', tone: 'bg-emerald-500' },
-      { left: '34%', width: '32%', tone: 'bg-blue-500' },
-      { left: '70%', width: '26%', tone: 'bg-blue-500' },
+      { left: '4%', width: '20%', tone: 'bg-success' },
+      { left: '34%', width: '32%', tone: 'bg-primary' },
+      { left: '70%', width: '26%', tone: 'bg-primary' },
     ],
     [
-      { left: '18%', width: '36%', tone: 'bg-blue-500' },
-      { left: '60%', width: '14%', tone: 'bg-amber-500' },
-      { left: '80%', width: '16%', tone: 'bg-emerald-500' },
+      { left: '18%', width: '36%', tone: 'bg-primary' },
+      { left: '60%', width: '14%', tone: 'bg-warning' },
+      { left: '80%', width: '16%', tone: 'bg-success' },
     ],
   ] as const;
 
@@ -108,7 +105,7 @@ function BackdropGrid() {
       className="pointer-events-none absolute inset-0 flex flex-col justify-center gap-6 px-10 opacity-[0.18] blur-[6px]"
     >
       {rows.map((row, rowIndex) => (
-        <div key={rowIndex} className="relative h-8 rounded-md bg-white/[0.04]">
+        <div key={rowIndex} className="relative h-8 rounded-md bg-foreground/[0.04]">
           {row.map((bar, barIndex) => (
             <span
               key={barIndex}
@@ -148,42 +145,35 @@ export default async function LoginPage({
   }
 
   return (
-    <div className="relative grid min-h-screen place-items-center overflow-hidden bg-[#09090b] px-4 py-10 sm:px-6">
+    <div className="relative grid min-h-screen place-items-center overflow-hidden bg-background px-4 py-10 sm:px-6">
       {/* Ambient wash + blurred grid, then a scrim to push both back. */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
           backgroundImage:
-            'radial-gradient(circle at 50% 0%, rgba(37,99,235,0.16), transparent 55%), radial-gradient(circle at 80% 90%, rgba(129,140,248,0.10), transparent 50%)',
+            'radial-gradient(circle at 50% 0%, color-mix(in oklch, var(--primary) 16%, transparent), transparent 55%), radial-gradient(circle at 80% 90%, color-mix(in oklch, var(--chart-2) 10%, transparent), transparent 50%)',
         }}
       />
       <BackdropGrid />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black/55" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-background/55" />
 
       <div
         role="dialog"
         aria-modal="false"
         aria-labelledby="login-heading"
-        className="relative w-full max-w-5xl overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0a0a0b]/95 shadow-[0_32px_120px_-20px_rgba(0,0,0,0.95)] backdrop-blur-2xl"
+        className="relative w-full max-w-5xl overflow-hidden rounded-2xl border border-border bg-background shadow-2xl"
       >
-        {/* Dismiss back to the public site — the modal's close affordance, but
-            pointing somewhere real since there is no page underneath. */}
-        <a
-          href={MARKETING_URL}
-          aria-label="Back to easeit.com"
-          className="absolute top-4 right-4 z-10 grid size-8 place-items-center rounded-lg text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-zinc-200"
-        >
-          <X className="size-4" aria-hidden="true" />
-        </a>
-
+        {/* No close button: it used to leave for the EaseIt marketing site,
+            which a single-hotel deployment does not run (deploy/Caddyfile
+            redirects that address to the guest booking site). */}
         <div className="grid lg:grid-cols-[minmax(0,26rem)_1fr]">
           <SignInPanel />
           <ShowcasePanel />
         </div>
       </div>
 
-      <p className="relative mt-6 text-center text-[11px] text-zinc-700">
+      <p className="relative mt-6 text-center text-[11px] text-muted-foreground/60">
         © 2026 EaseIt Hospitality Systems
       </p>
     </div>

@@ -39,6 +39,9 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm install --frozen-lo
 ARG NEXT_PUBLIC_API_URL
 ARG NEXT_PUBLIC_ADMIN_URL
 ARG NEXT_PUBLIC_MARKETING_URL
+# The booking site's own public origin: canonical links, Open Graph URLs,
+# robots.txt and the sitemap. Without it they would name http://localhost.
+ARG NEXT_PUBLIC_BOOKING_URL
 ARG NEXT_PUBLIC_AUTH_COOKIE_NAME=easeit_session
 # A web image built without its API address would silently call
 # http://localhost:4000 from every guest's browser; refuse instead.
@@ -47,6 +50,7 @@ ENV NEXT_OUTPUT=standalone \
     NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} \
     NEXT_PUBLIC_ADMIN_URL=${NEXT_PUBLIC_ADMIN_URL} \
     NEXT_PUBLIC_MARKETING_URL=${NEXT_PUBLIC_MARKETING_URL} \
+    NEXT_PUBLIC_BOOKING_URL=${NEXT_PUBLIC_BOOKING_URL} \
     NEXT_PUBLIC_AUTH_COOKIE_NAME=${NEXT_PUBLIC_AUTH_COOKIE_NAME}
 RUN pnpm turbo run build
 

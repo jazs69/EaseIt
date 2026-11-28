@@ -20,12 +20,14 @@ import { downloadInvoice, issueInvoice } from '@/lib/properties-client';
 
 function messageOf(cause: unknown): string {
   if (cause instanceof ApiRequestError) {
-    if (cause.status === 403) return 'Your role cannot do this (needs folio:settle to issue, folio:read to download).';
+    if (cause.status === 403)
+      return 'Your role cannot do this (needs folio:settle to issue, folio:read to download).';
     const issues = (cause.details as { issues?: Record<string, string> } | undefined)?.issues;
     const first = issues === undefined ? undefined : Object.values(issues)[0];
     return first ?? cause.message;
   }
-  if (cause instanceof ApiUnreachableError) return 'The server could not be reached. Nothing was changed.';
+  if (cause instanceof ApiUnreachableError)
+    return 'The server could not be reached. Nothing was changed.';
   return 'Something went wrong. Nothing was changed.';
 }
 
@@ -102,12 +104,16 @@ export function InvoiceActions({
           onClick={() => {
             void issue();
           }}
-          title={folioClosed ? 'Issue the numbered invoice for this settled folio' : 'An invoice is issued once the folio is closed'}
+          title={
+            folioClosed
+              ? 'Issue the numbered invoice for this settled folio'
+              : 'An invoice is issued once the folio is closed'
+          }
           className={cn(
             pill,
             folioClosed && folioId !== null
-              ? 'border-sky-500/30 text-sky-200 hover:bg-sky-500/10'
-              : 'cursor-not-allowed border-white/[0.08] text-zinc-500 opacity-60',
+              ? 'border-chart-2/30 text-chart-2 hover:bg-chart-2/10'
+              : 'cursor-not-allowed border-border text-muted-foreground opacity-60',
           )}
         >
           {busy === 'issue' ? spinner : <Receipt className="size-3.5" aria-hidden="true" />}
@@ -122,7 +128,7 @@ export function InvoiceActions({
               void download('pdf');
             }}
             title={`Download invoice ${invoice.number} as PDF`}
-            className={cn(pill, 'border-sky-500/30 text-sky-200 hover:bg-sky-500/10')}
+            className={cn(pill, 'border-chart-2/30 text-chart-2 hover:bg-chart-2/10')}
           >
             {busy === 'pdf' ? spinner : <FileDown className="size-3.5" aria-hidden="true" />}
             {invoice.number}
@@ -134,7 +140,10 @@ export function InvoiceActions({
               void download('csv');
             }}
             title={`Download invoice ${invoice.number} as CSV`}
-            className={cn(pill, 'border-white/[0.08] text-zinc-200 hover:border-white/25 hover:bg-white/[0.04]')}
+            className={cn(
+              pill,
+              'border-border text-foreground hover:border-foreground/25 hover:bg-foreground/[0.04]',
+            )}
           >
             {busy === 'csv' ? spinner : <FileText className="size-3.5" aria-hidden="true" />}
             CSV
@@ -142,7 +151,7 @@ export function InvoiceActions({
         </>
       )}
       {error !== null ? (
-        <span role="alert" className="flex shrink-0 items-center px-1 text-[11px] text-rose-300">
+        <span role="alert" className="flex shrink-0 items-center px-1 text-[11px] text-destructive">
           {error}
         </span>
       ) : null}

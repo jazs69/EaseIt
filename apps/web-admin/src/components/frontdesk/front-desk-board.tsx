@@ -21,20 +21,32 @@ import { fetchFrontDeskBoard } from '@/lib/properties-client';
 type Tab = 'arrivals' | 'departures' | 'inHouse';
 
 const FLAG: Record<FrontDeskRowFlag, { label: string; tone: string }> = {
-  OVERDUE_ARRIVAL: { label: 'Overdue', tone: 'border-rose-500/30 bg-rose-500/10 text-rose-300' },
-  DUE_IN: { label: 'Due in', tone: 'border-sky-500/30 bg-sky-500/10 text-sky-300' },
-  ARRIVED: { label: 'Arrived', tone: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' },
-  OVERSTAY: { label: 'Overstay', tone: 'border-rose-500/30 bg-rose-500/10 text-rose-300' },
-  DUE_OUT: { label: 'Due out', tone: 'border-amber-500/30 bg-amber-500/10 text-amber-300' },
-  DEPARTED: { label: 'Departed', tone: 'border-zinc-500/30 bg-zinc-500/10 text-zinc-300' },
-  STAYING: { label: 'In house', tone: 'border-indigo-500/30 bg-indigo-500/10 text-indigo-300' },
+  OVERDUE_ARRIVAL: {
+    label: 'Overdue',
+    tone: 'border-destructive/30 bg-destructive/10 text-destructive',
+  },
+  DUE_IN: { label: 'Due in', tone: 'border-chart-2/30 bg-chart-2/10 text-chart-2' },
+  ARRIVED: { label: 'Arrived', tone: 'border-success/30 bg-success/10 text-success' },
+  OVERSTAY: { label: 'Overstay', tone: 'border-destructive/30 bg-destructive/10 text-destructive' },
+  DUE_OUT: { label: 'Due out', tone: 'border-warning/30 bg-warning/10 text-warning' },
+  DEPARTED: {
+    label: 'Departed',
+    tone: 'border-muted-foreground/30 bg-muted-foreground/10 text-foreground/80',
+  },
+  STAYING: { label: 'In house', tone: 'border-primary/30 bg-primary/10 text-primary' },
 };
 
 function roomLabel(status: string | null): string {
   return status === null ? '' : status.toLowerCase().replace(/_/g, ' ');
 }
 
-export function FrontDeskBoardView({ hotelId, initial }: { hotelId: string; initial: FrontDeskBoard }) {
+export function FrontDeskBoardView({
+  hotelId,
+  initial,
+}: {
+  hotelId: string;
+  initial: FrontDeskBoard;
+}) {
   const [board, setBoard] = useState(initial);
   const [tab, setTab] = useState<Tab>('arrivals');
   const [refreshing, setRefreshing] = useState(false);
@@ -66,7 +78,12 @@ export function FrontDeskBoardView({ hotelId, initial }: { hotelId: string; init
       icon: LogOut,
       summary: `${String(counts.dueOut)} due · ${String(counts.departed)} left${counts.overstays > 0 ? ` · ${String(counts.overstays)} overstay` : ''}`,
     },
-    { key: 'inHouse', label: 'In house', icon: BedDouble, summary: `${String(counts.inHouse)} stays` },
+    {
+      key: 'inHouse',
+      label: 'In house',
+      icon: BedDouble,
+      summary: `${String(counts.inHouse)} stays`,
+    },
   ];
   const rows = board[tab];
 
@@ -84,15 +101,15 @@ export function FrontDeskBoardView({ hotelId, initial }: { hotelId: string; init
             className={cn(
               'flex min-w-[10rem] flex-col items-start gap-0.5 rounded-xl border px-4 py-2.5 text-left transition',
               tab === key
-                ? 'border-sky-500/40 bg-sky-500/10'
-                : 'border-white/[0.08] bg-white/[0.02] hover:bg-white/[0.05]',
+                ? 'border-chart-2/40 bg-chart-2/10'
+                : 'border-border bg-foreground/[0.02] hover:bg-foreground/[0.05]',
             )}
           >
-            <span className="flex items-center gap-1.5 text-sm font-semibold text-zinc-100">
-              <Icon className="size-4 text-zinc-400" aria-hidden="true" />
+            <span className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+              <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
               {label}
             </span>
-            <span className="text-[11px] text-zinc-400">{summary}</span>
+            <span className="text-[11px] text-muted-foreground">{summary}</span>
           </button>
         ))}
         <button
@@ -101,7 +118,7 @@ export function FrontDeskBoardView({ hotelId, initial }: { hotelId: string; init
             void refresh();
           }}
           disabled={refreshing}
-          className="ml-auto flex items-center gap-1.5 self-center rounded-lg border border-white/[0.08] px-3 py-2 text-xs text-zinc-300 disabled:opacity-50"
+          className="ml-auto flex items-center gap-1.5 self-center rounded-lg border border-border px-3 py-2 text-xs text-foreground/80 disabled:opacity-50"
         >
           <RefreshCw className={cn('size-3.5', refreshing && 'animate-spin')} aria-hidden="true" />
           Refresh
@@ -109,19 +126,19 @@ export function FrontDeskBoardView({ hotelId, initial }: { hotelId: string; init
       </div>
 
       {error !== null ? (
-        <p className="rounded-lg border border-rose-500/25 bg-rose-500/[0.07] px-3 py-2 text-xs text-rose-200">
+        <p className="rounded-lg border border-destructive/25 bg-destructive/[0.07] px-3 py-2 text-xs text-destructive">
           {error}
         </p>
       ) : null}
 
       {rows.length === 0 ? (
-        <p className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-4 py-8 text-center text-sm text-zinc-500">
+        <p className="rounded-xl border border-border bg-foreground/[0.02] px-4 py-8 text-center text-sm text-muted-foreground">
           Nothing on this list for {board.businessDate}.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-white/[0.06]">
+        <div className="overflow-x-auto rounded-xl border border-border">
           <table className="w-full min-w-[44rem] text-left text-xs">
-            <thead className="bg-white/[0.03] text-[11px] tracking-wide text-zinc-500 uppercase">
+            <thead className="bg-foreground/[0.03] text-[11px] tracking-wide text-muted-foreground uppercase">
               <tr>
                 <th className="px-3 py-2 font-medium">Guest</th>
                 <th className="px-3 py-2 font-medium">State</th>
@@ -140,7 +157,13 @@ export function FrontDeskBoardView({ hotelId, initial }: { hotelId: string; init
             </thead>
             <tbody>
               {rows.map((row) => (
-                <BoardRow key={`${tab}:${row.reservationId}`} hotelId={hotelId} row={row} tab={tab} showsBalances={board.showsBalances} />
+                <BoardRow
+                  key={`${tab}:${row.reservationId}`}
+                  hotelId={hotelId}
+                  row={row}
+                  tab={tab}
+                  showsBalances={board.showsBalances}
+                />
               ))}
             </tbody>
           </table>
@@ -166,36 +189,38 @@ function BoardRow({
   const needsRoom = tab === 'arrivals' && row.flag === 'DUE_IN';
 
   return (
-    <tr className={cn('border-t border-white/[0.05]', urgent && 'bg-rose-500/[0.04]')}>
+    <tr className={cn('border-t border-border', urgent && 'bg-destructive/[0.04]')}>
       <td className="px-3 py-2.5">
         <Link
           href={`/folio/${encodeURIComponent(row.bookingCode)}?hotelId=${encodeURIComponent(hotelId)}`}
-          className="font-medium text-zinc-100 hover:underline"
+          className="font-medium text-foreground hover:underline"
         >
           {row.guestName}
         </Link>
-        <div className="text-[11px] text-zinc-500">{row.bookingCode}</div>
+        <div className="text-[11px] text-muted-foreground">{row.bookingCode}</div>
       </td>
       <td className="px-3 py-2.5">
-        <span className={cn('rounded-full border px-2 py-0.5 text-[11px]', flag.tone)}>{flag.label}</span>
+        <span className={cn('rounded-full border px-2 py-0.5 text-[11px]', flag.tone)}>
+          {flag.label}
+        </span>
       </td>
-      <td className="px-3 py-2.5 text-zinc-300">
+      <td className="px-3 py-2.5 text-foreground/80">
         {row.arrivalDate} → {row.departureDate}
-        <div className="text-[11px] text-zinc-500">
+        <div className="text-[11px] text-muted-foreground">
           {row.nights} night{row.nights === 1 ? '' : 's'}
         </div>
       </td>
-      <td className="px-3 py-2.5 text-zinc-300">
-        {row.roomNumber ?? <span className="text-amber-300">Unassigned</span>}
-        <div className="text-[11px] text-zinc-500">
+      <td className="px-3 py-2.5 text-foreground/80">
+        {row.roomNumber ?? <span className="text-warning">Unassigned</span>}
+        <div className="text-[11px] text-muted-foreground">
           {row.roomTypeName ?? ''}
           {row.roomStatus !== null ? ` · ${roomLabel(row.roomStatus)}` : ''}
         </div>
         {needsRoom && row.roomNumber !== null && !row.roomReady ? (
-          <div className="text-[11px] text-amber-300">Room not ready</div>
+          <div className="text-[11px] text-warning">Room not ready</div>
         ) : null}
       </td>
-      <td className="px-3 py-2.5 text-zinc-300">
+      <td className="px-3 py-2.5 text-foreground/80">
         {row.adults}
         {row.children > 0 ? ` + ${String(row.children)}` : ''}
       </td>
@@ -203,7 +228,7 @@ function BoardRow({
         <td
           className={cn(
             'px-3 py-2.5 text-right tabular-nums',
-            (row.balanceMinor ?? 0) > 0 ? 'text-amber-200' : 'text-zinc-400',
+            (row.balanceMinor ?? 0) > 0 ? 'text-warning' : 'text-muted-foreground',
           )}
         >
           {row.balanceMinor === null

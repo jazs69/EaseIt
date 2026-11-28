@@ -1,32 +1,31 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui';
+import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+
+export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = {
+  title: 'Book your stay',
+  robots: { index: false, follow: true },
+};
 
 /**
- * The booking engine is always addressed per property. In production each
- * hotel is served from its own subdomain (`{slug}.book.yourdomain.com`); in
- * development the slug is the first path segment instead.
+ * The booking site's bare address.
  *
- * This root page therefore has no property context of its own and exists only
- * to explain that.
+ * Each hotel's site lives at `/{slug}`. A deployment for one hotel sets
+ * `DEFAULT_PROPERTY_SLUG` (server-side, read at request time) and its bare
+ * address goes straight there; guests should never land on a page that
+ * explains routing. Without it, a neutral page that is never indexed.
  */
 export default function BookingRootPage() {
+  const slug = process.env['DEFAULT_PROPERTY_SLUG']?.trim().toLowerCase() ?? '';
+  if (/^[a-z0-9][a-z0-9-]{0,62}$/.test(slug)) redirect(`/${slug}`);
+
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-20">
-      <Card>
-        <CardHeader>
-          <CardTitle>Choose a property</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-2 text-sm text-muted-foreground">
-          <p>
-            Each hotel has its own booking site. In development, open
-            <code className="mx-1 rounded bg-muted px-1.5 py-0.5">/grand-marine-goa</code>
-            or any other property slug.
-          </p>
-          <p>
-            In production the slug is a subdomain and is resolved to a propertyId server-side — it
-            is never trusted from a client header.
-          </p>
-        </CardContent>
-      </Card>
+    <main className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center gap-3 px-6 py-20 text-center">
+      <h1 className="text-2xl font-semibold tracking-tight">Book your stay</h1>
+      <p className="text-sm text-muted-foreground">
+        Please use the booking link from the hotel’s own website or confirmation email.
+      </p>
     </main>
   );
 }

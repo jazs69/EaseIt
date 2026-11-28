@@ -40,8 +40,11 @@
  * ===========================================================================
  */
 
+import { randomInt } from 'node:crypto';
+
 import { Injectable, Logger } from '@nestjs/common';
 import {
+  CHECK_IN_BLOCKER_MESSAGES,
   Permission,
   ReservationStatus,
   type CreateReservationCommand,
@@ -78,16 +81,48 @@ import { PromotionService } from '../rates/promotion.service.js';
 import { RateCalendarService } from '../rates/rate-calendar.service.js';
 import { OutboxService } from '../platform/outbox/outbox.service.js';
 import { postCheckIn } from './check-in-posting.js';
+import { byRoomNumber, freeRoomWhere } from './free-room.js';
 import { quoteStay, nightsBetween, stayDates, type QuoteInput } from './reservation-pricing.js';
 
 /** Postgres SQLSTATEs that mean "try again", not "give up". */
 const MAX_ATTEMPTS = 3;
 const TRANSACTION_TIMEOUT_MS = 10_000;
-
+/** Matches `property_settings.bookingPrefix`'s default, for a property with no settings row. */
+const DEFAULT_BOOKING_PREFIX = 'EST-';
+/** Candidate codes tried against existing bookings before giving up. */
+const BOOKING_CODE_DRAWS = 25;
 
 function toUtcMidnight(date: string): Date {
   return new Date(`${date}T00:00:00.000Z`);
 }
+
+/** How a booking transaction is run: staff by default, the booking engine with hooks. */
+export type CommitOptions = {
+  /** Staff may sell into a room type's overbooking allowance; the public may not. */
+  allowOverbooking: boolean;
+  /** Runs first inside the transaction, before any inventory lock. */
+  before?: (tx: Prisma.TransactionClient) => Promise<void>;
+  /**
+   * Give the stay a free room of its category, chosen inside the transaction
+   * after the inventory locks, and refuse the booking when no single room is
+   * free for every night. The booking engine's choice: a guest is sold a
+   * category, and the hotel wants every online booking on the room grid.
+   */
+  autoAssignRoom?: boolean;
+  /** Runs after the reservation row exists, in the same transaction. */
+  after?: (
+    tx: Prisma.TransactionClient,
+    reservation: { id: string; bookingCode: string },
+  ) => Promise<void>;
+  /** CM-04: what the channel says about the booking, stored on the reservation. */
+  ota?: {
+    otaBookingId: string;
+    otaCommissionMinor: number;
+    otaPrepaidAmountMinor: number;
+  };
+};
+
+const STAFF_COMMIT: CommitOptions = { allowOverbooking: true };
 
 @Injectable()
 export class CreateReservationService {
@@ -242,11 +277,7 @@ export class CreateReservationService {
     hotelId: string,
     request: ReservationQuoteRequest,
   ): Promise<ReservationQuote> {
-    const property = await this.resolveProperty(
-      userId,
-      hotelId,
-      Permission.RESERVATIONS_CREATE,
-    );
+    const property = await this.resolveProperty(userId, hotelId, Permission.RESERVATIONS_CREATE);
     const roomType = await this.loadRoomType(property.id, request.roomTypeId);
 
     this.assertStayWindow(request.arrivalDate, request.departureDate);
@@ -273,14 +304,24 @@ export class CreateReservationService {
     hotelId: string,
     command: CreateReservationCommand,
   ): Promise<CreatedReservation> {
-    const property = await this.resolveProperty(
-      userId,
-      hotelId,
-      Permission.RESERVATIONS_CREATE,
-    );
+    const property = await this.resolveProperty(userId, hotelId, Permission.RESERVATIONS_CREATE);
     const roomType = await this.loadRoomType(property.id, command.roomTypeId);
 
     this.assertStayWindow(command.arrivalDate, command.departureDate);
+
+    /**
+     * An instant check-in is a check-in, so it needs what a check-in needs:
+     * the primary guest's government photo ID, which Indian hotels must record
+     * (the same MISSING_GOVT_ID rule `CheckInService` enforces). Without this
+     * a walk-in created with "check in now" reached CHECKED_IN with no ID at
+     * all, while the same guest checked in from an existing booking would have
+     * been refused. Found in the 2026-11-27 production-readiness pass.
+     */
+    if (command.isInstantCheckIn && (command.guests[0]?.govtIdNumber ?? '').trim().length === 0) {
+      throw new ValidationFailedError({
+        'guests.0.govtIdNumber': CHECK_IN_BLOCKER_MESSAGES.MISSING_GOVT_ID,
+      });
+    }
 
     // The room, if one was chosen, must belong to this property *and* to the
     // room type being sold. Checked here rather than trusted: a roomId is a
@@ -348,11 +389,188 @@ export class CreateReservationService {
   }
 
   /* -------------------------------------------------------------------- */
+  /*  Guest bookings (BE-03): no staff user, property resolved by the caller */
+  /* -------------------------------------------------------------------- */
+
+  /**
+   * Prices a stay for the public booking engine: the same pricing as `quote`,
+   * for a property the booking engine resolved from its slug, with no staff
+   * grant involved. Advisory, like every quote.
+   */
+  async quoteForProperty(
+    propertyId: string,
+    request: ReservationQuoteRequest,
+  ): Promise<ReservationQuote> {
+    const property = await this.loadProperty(propertyId);
+    const roomType = await this.loadRoomType(property.id, request.roomTypeId);
+    this.assertStayWindow(request.arrivalDate, request.departureDate);
+    return quoteStay({
+      arrivalDate: request.arrivalDate,
+      departureDate: request.departureDate,
+      baseNightlyRateMinor: roomType.baseRateMinor,
+      plan: await this.planFor(property, roomType, request),
+      overrideNightlyRateMinor: undefined,
+      targetTotalMinor: undefined,
+      isTaxExempt: false,
+      currency: roomType.currency,
+      taxSlabs: await this.slabsFor(property),
+    });
+  }
+
+  /**
+   * Books a stay for a guest at the price they were quoted.
+   *
+   * The quote was signed by the booking engine and is honoured as written:
+   * that is the "hold the price" promise. Everything else is the staff
+   * transaction unchanged — the ascending `inventory_day` lock, the oversell
+   * CHECK, the retry budget — except that the overbooking allowance is NOT
+   * sellable to the public: it is a revenue manager's lever, not stock.
+   */
+  async createForGuest(
+    propertyId: string,
+    command: CreateReservationCommand,
+    heldQuote: ReservationQuote,
+    hooks: Pick<CommitOptions, 'before' | 'after'>,
+  ): Promise<CreatedReservation> {
+    if (
+      command.isInstantCheckIn ||
+      command.payment !== null ||
+      command.roomId !== null ||
+      command.companyId !== null
+    ) {
+      throw new ValidationFailedError({
+        request: 'A guest booking cannot check in, pay at the desk, pick a room or bill a company.',
+      });
+    }
+    const property = await this.loadProperty(propertyId);
+    const roomType = await this.loadRoomType(property.id, command.roomTypeId);
+    this.assertStayWindow(command.arrivalDate, command.departureDate);
+    return this.withRetry(() =>
+      this.commit(null, property, roomType, command, heldQuote, {
+        allowOverbooking: false,
+        autoAssignRoom: true,
+        ...hooks,
+      }),
+    );
+  }
+
+  /* -------------------------------------------------------------------- */
+  /*  Channel bookings (CM-04): sold by an OTA, priced by the OTA           */
+  /* -------------------------------------------------------------------- */
+
+  /**
+   * Prices an OTA booking at the nightly amounts the channel sold it for.
+   *
+   * The amounts are the pre-tax nightly rates: they are what this system
+   * pushed (the plan's nightly rate, before tax), echoed back by the channel.
+   * GST is then banded and rounded per night exactly as for any other stay,
+   * through `quoteStay`, so an OTA stay's folio and invoice are built the same
+   * way as a desk booking's. Each night is marked MANUAL: the price was set
+   * outside this system's plans, and a later reprice must not touch it.
+   */
+  async quoteForChannel(
+    propertyId: string,
+    input: {
+      roomTypeId: string;
+      ratePlan: { id: string; code: string } | null;
+      arrivalDate: string;
+      departureDate: string;
+      nights: readonly { stayDate: string; rateMinor: number }[];
+    },
+  ): Promise<ReservationQuote> {
+    const property = await this.loadProperty(propertyId);
+    const roomType = await this.loadRoomType(property.id, input.roomTypeId);
+    this.assertStayWindow(input.arrivalDate, input.departureDate);
+    const quote = quoteStay({
+      arrivalDate: input.arrivalDate,
+      departureDate: input.departureDate,
+      baseNightlyRateMinor: roomType.baseRateMinor,
+      plan: {
+        ratePlanId: input.ratePlan?.id ?? '',
+        ratePlanCode: input.ratePlan?.code ?? '',
+        nights: input.nights.map((night) => ({
+          stayDate: night.stayDate,
+          rateMinor: night.rateMinor,
+          source: 'DATE_OVERRIDE' as const,
+          extraGuestMinor: 0,
+          discountMinor: 0,
+        })),
+        promotion: null,
+      },
+      isTaxExempt: false,
+      currency: roomType.currency,
+      taxSlabs: await this.slabsFor(property),
+    });
+    return {
+      ...quote,
+      ratePlanId: input.ratePlan?.id ?? null,
+      ratePlanCode: input.ratePlan?.code ?? null,
+      isOverridden: true,
+      nightly: quote.nightly.map((night) => ({ ...night, rateSource: 'MANUAL' as const })),
+    };
+  }
+
+  /**
+   * Books a stay an OTA sold, through the staff transaction unchanged.
+   *
+   * Same as `createForGuest` -- ascending `inventory_day` lock, oversell
+   * CHECK, bounded retries, the outbox confirmation -- with one difference
+   * that is deliberate: the overbooking allowance IS sellable here. The
+   * channels are pushed physical stock only, so a channel booking that needs
+   * the allowance is one the OTA sold in the seconds before a push landed,
+   * which is exactly what a revenue manager sets an allowance for. Beyond the
+   * allowance the CHECK refuses it, and the inbound message is handed to a
+   * person (never a silent oversell, never a lost booking).
+   */
+  async createForChannel(
+    propertyId: string,
+    command: CreateReservationCommand,
+    quote: ReservationQuote,
+    options: Pick<CommitOptions, 'before' | 'after' | 'ota'>,
+  ): Promise<CreatedReservation> {
+    if (
+      command.isInstantCheckIn ||
+      command.payment !== null ||
+      command.roomId !== null ||
+      command.companyId !== null
+    ) {
+      throw new ValidationFailedError({
+        request:
+          'A channel booking cannot check in, pay at the desk, pick a room or bill a company.',
+      });
+    }
+    const property = await this.loadProperty(propertyId);
+    const roomType = await this.loadRoomType(property.id, command.roomTypeId);
+    this.assertStayWindow(command.arrivalDate, command.departureDate);
+    return this.withRetry(() =>
+      this.commit(null, property, roomType, command, quote, {
+        allowOverbooking: true,
+        ...options,
+      }),
+    );
+  }
+
+  private async loadProperty(propertyId: string): Promise<{
+    id: string;
+    code: string;
+    currency: string;
+    businessDate: Date;
+    taxRatePercent: Prisma.Decimal | null;
+  }> {
+    const property = await this.prisma.client.property.findFirst({
+      where: { id: propertyId },
+      select: { id: true, code: true, currency: true, businessDate: true, taxRatePercent: true },
+    });
+    if (property === null) throw new TenantScopeViolationError('Property');
+    return property;
+  }
+
+  /* -------------------------------------------------------------------- */
   /*  The transaction                                                     */
   /* -------------------------------------------------------------------- */
 
   private async commit(
-    userId: string,
+    userId: string | null,
     property: {
       id: string;
       code: string;
@@ -363,9 +581,15 @@ export class CreateReservationService {
     roomType: { id: string; name: string; baseRateMinor: number; currency: string },
     command: CreateReservationCommand,
     quote: ReservationQuote,
+    options: CommitOptions = STAFF_COMMIT,
   ): Promise<CreatedReservation> {
+    // A guest booking (no staff user) can neither check in nor post a payment
+    // at the desk; `createForGuest` refuses both before reaching here.
+    const staff = (): string => {
+      if (userId === null) throw new Error('A staff-only step was reached without a staff user.');
+      return userId;
+    };
     const dates = stayDates(command.arrivalDate, command.departureDate);
-    const bookingCode = this.generateBookingCode(property.code);
 
     // Guest 1 is the booker. Their name, email and phone are copied onto the
     // reservation because that is what search, the timeline and every report
@@ -406,6 +630,10 @@ export class CreateReservationService {
         // and forgets (section 3.2).
         await tx.$executeRaw`SELECT set_config('app.current_property_id', ${property.id}, true)`;
 
+        // A caller's own first step (the booking engine's per-quote lock and
+        // duplicate check), before any inventory lock is taken.
+        if (options.before !== undefined) await options.before(tx);
+
         /**
          * Lock every stay date's inventory row, ascending.
          *
@@ -420,7 +648,8 @@ export class CreateReservationService {
          */
         const locked = await tx.$queryRaw<{ stay_date: Date; sellable: number }[]>`
           SELECT "stayDate" AS stay_date,
-                 ("physical" + "overbookingAllowance" - "sold" - "blocked") AS sellable
+                 ("physical" + ${options.allowOverbooking ? Prisma.sql`"overbookingAllowance"` : Prisma.sql`0`}
+                  - "sold" - "blocked") AS sellable
           FROM inventory_day
           WHERE "propertyId" = ${property.id}::uuid
             AND "roomTypeId" = ${roomType.id}::uuid
@@ -473,6 +702,7 @@ export class CreateReservationService {
           data: { sold: { increment: 1 } },
         });
 
+        const bookingCode = await this.generateBookingCode(tx, property);
         const reservation = await tx.reservation.create({
           data: {
             propertyId: property.id,
@@ -496,6 +726,14 @@ export class CreateReservationService {
             mealPlan: command.mealPlan,
             // The plan that priced it, if one did; null for rack or manual.
             ratePlanId: quote.ratePlanId,
+            // CM-04: the channel's own reference and settlement figures.
+            ...(options.ota === undefined
+              ? {}
+              : {
+                  otaBookingId: options.ota.otaBookingId,
+                  otaCommissionMinor: options.ota.otaCommissionMinor,
+                  otaPrepaidAmountMinor: options.ota.otaPrepaidAmountMinor,
+                }),
             totalAmountMinor: quote.totalMinor,
             taxAmountMinor: quote.taxMinor,
             // Recorded, so an exempt stay is never taxed later by a derivation
@@ -601,10 +839,29 @@ export class CreateReservationService {
          * Half-open on both sides, matching the constraint's `'[)'` range: a
          * stay departing on this arrival date does not overlap it.
          */
-        if (command.roomId !== null) {
+        /**
+         * The room this stay gets: the one chosen at the desk, or, for the
+         * booking engine, the first free room of the category.
+         *
+         * Chosen here, after the inventory locks, not before the transaction:
+         * any other booking of this category on an overlapping night locks at
+         * least one of the same `inventory_day` rows, so it has either
+         * committed (and its room is visible to this read) or is waiting
+         * behind us. A same-category room move takes no inventory lock and
+         * can still race the pick; the exclusion constraint then raises 23P01,
+         * which `withRetry` retries with a fresh read. No new lock is taken,
+         * so the lock order in section 3.1.1 is unchanged.
+         */
+        const roomId =
+          command.roomId ??
+          (options.autoAssignRoom === true
+            ? await this.pickFreeRoom(tx, property.id, roomType.id, command)
+            : null);
+
+        if (roomId !== null) {
           const clash = await tx.reservationRoom.findFirst({
             where: {
-              roomId: command.roomId,
+              roomId,
               status: { notIn: [ReservationStatus.CANCELLED, ReservationStatus.NO_SHOW] },
               arrivalDate: { lt: toUtcMidnight(command.departureDate) },
               departureDate: { gt: toUtcMidnight(command.arrivalDate) },
@@ -638,8 +895,7 @@ export class CreateReservationService {
             postalCode: guest.postalCode,
             countryCode: guest.countryCode,
             gender: guest.gender,
-            dateOfBirth:
-              guest.dateOfBirth === null ? null : toUtcMidnight(guest.dateOfBirth),
+            dateOfBirth: guest.dateOfBirth === null ? null : toUtcMidnight(guest.dateOfBirth),
             nationality: guest.nationality,
             occupation: guest.occupation,
             govtIdType: guest.govtIdType,
@@ -656,7 +912,7 @@ export class CreateReservationService {
             propertyId: property.id,
             reservationId: reservation.id,
             roomTypeId: roomType.id,
-            roomId: command.roomId,
+            roomId,
             arrivalDate: toUtcMidnight(command.arrivalDate),
             departureDate: toUtcMidnight(command.departureDate),
             status,
@@ -665,10 +921,10 @@ export class CreateReservationService {
         });
 
         const room =
-          command.roomId === null
+          roomId === null
             ? null
             : ((await tx.room.findUnique({
-                where: { id: command.roomId },
+                where: { id: roomId },
                 select: { id: true, number: true, status: true },
               })) ?? null);
         const roomNumber = room?.number ?? null;
@@ -693,18 +949,20 @@ export class CreateReservationService {
           // The arrival night as priced, not an average: nights can differ (F9).
           const arrivalNight = quote.nightly[0];
           if (arrivalNight === undefined) {
-            throw new ValidationFailedError({ departureDate: 'A stay must cover at least one night.' });
+            throw new ValidationFailedError({
+              departureDate: 'A stay must cover at least one night.',
+            });
           }
 
           await tx.reservation.update({
             where: { id: reservation.id },
-            data: { checkedInBy: userId },
+            data: { checkedInBy: staff() },
           });
 
           await postCheckIn(tx, {
             propertyId: property.id,
             reservationId: reservation.id,
-            staffUserId: userId,
+            staffUserId: staff(),
             // The property's business date, never `now()` (section 3.3).
             businessDate,
             // The arrival night, which is what the charge is for.
@@ -727,9 +985,7 @@ export class CreateReservationService {
             previousRoomId: null,
             keyCardsIssued: 0,
             roomNotCleanAcknowledged:
-              room !== null &&
-              room.status !== 'VACANT_CLEAN' &&
-              room.status !== 'INSPECTED',
+              room !== null && room.status !== 'VACANT_CLEAN' && room.status !== 'INSPECTED',
           });
         } else if (command.payment !== null) {
           /**
@@ -782,7 +1038,7 @@ export class CreateReservationService {
               chargeDate: toUtcMidnight(businessDate),
               paymentMethod: command.payment.method,
               remark: command.payment.remark,
-              postedById: userId,
+              postedById: staff(),
             },
           });
 
@@ -790,7 +1046,7 @@ export class CreateReservationService {
           await tx.auditLog.create({
             data: {
               propertyId: property.id,
-              actorUserId: userId,
+              actorUserId: staff(),
               event: 'FOLIO_ADVANCE_POSTED',
               entityType: 'folio',
               entityId: reservation.id,
@@ -814,7 +1070,15 @@ export class CreateReservationService {
          * a second row for this booking, and a rolled-back attempt takes
          * its row with it.
          */
-        if (status === ReservationStatus.CONFIRMED && booker.email !== null && booker.email !== '') {
+        if (options.after !== undefined) {
+          await options.after(tx, { id: reservation.id, bookingCode });
+        }
+
+        if (
+          status === ReservationStatus.CONFIRMED &&
+          booker.email !== null &&
+          booker.email !== ''
+        ) {
           await this.outbox.enqueue(tx, {
             propertyId: property.id,
             eventType: 'RESERVATION_CONFIRMATION_EMAIL',
@@ -851,6 +1115,38 @@ export class CreateReservationService {
         isolationLevel: 'ReadCommitted',
       },
     );
+  }
+
+  /**
+   * The first free room of the category for the whole stay (`free-room.ts`),
+   * or a refusal. Refused, not booked unassigned: the counter can show a
+   * night free while no single room is free for every night (a stay split
+   * across rooms), and the hotel wants no online booking without a room.
+   * A typed refusal, so the transaction rolls back the nights it sold and
+   * `withRetry` rethrows it rather than retrying.
+   */
+  private async pickFreeRoom(
+    tx: Prisma.TransactionClient,
+    propertyId: string,
+    roomTypeId: string,
+    command: { arrivalDate: string; departureDate: string },
+  ): Promise<string> {
+    const free = await tx.room.findMany({
+      where: freeRoomWhere({
+        propertyId,
+        roomTypeId,
+        arrivalDate: command.arrivalDate,
+        departureDate: command.departureDate,
+      }),
+      select: { id: true, number: true },
+    });
+    const first = free.sort(byRoomNumber)[0];
+    if (first === undefined) {
+      throw new RoomUnavailableError({
+        reason: 'No single room of that type is free for every night of this stay.',
+      });
+    }
+    return first.id;
   }
 
   /* -------------------------------------------------------------------- */
@@ -918,21 +1214,44 @@ export class CreateReservationService {
   /* -------------------------------------------------------------------- */
 
   /**
-   * `SFBOOKING_31336_A7K2P9QX`.
+   * `EST-31001-482137`: the hotel's booking prefix (Settings -> General,
+   * `EST-` unless changed), its property code, a dash, six random digits.
    *
-   * Random, not `Date.now()`. Two clerks submitting in the same millisecond
-   * would collide on a timestamp, and the unique constraint would turn that
-   * into a failed booking for one of them. Collisions here are retried by
-   * `withRetry` on 23505, so the window is a genuine accident rather than a
-   * predictable one.
+   * Random, not `Date.now()` or a counter: a counter would need a locked
+   * sequence row on every booking, and a timestamp collides when two clerks
+   * submit in the same millisecond.
+   *
+   * Six digits are 900,000 codes per property (100000-999999, never a leading
+   * zero for a guest to drop), so collisions with EXISTING bookings become
+   * common as the hotel fills them. Each candidate is therefore checked
+   * against the property's bookings before use; the unique index
+   * `reservation_unique_code_per_property` still backstops two concurrent
+   * bookings drawing the same free code, and `withRetry` retries that 23505
+   * with a fresh draw. Runs inside the booking transaction, after the
+   * inventory locks: a plain read, no new lock.
    */
-  private generateBookingCode(propertyCode: string): string {
-    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    const suffix = Array.from(
-      { length: 8 },
-      () => alphabet[Math.floor(Math.random() * alphabet.length)] ?? 'X',
-    ).join('');
-    return `SFBOOKING_${propertyCode}_${suffix}`;
+  private async generateBookingCode(
+    tx: Prisma.TransactionClient,
+    property: { id: string; code: string },
+  ): Promise<string> {
+    const settings = await tx.propertySettings.findUnique({
+      where: { propertyId: property.id },
+      select: { bookingPrefix: true },
+    });
+    const prefix = settings?.bookingPrefix ?? DEFAULT_BOOKING_PREFIX;
+    for (let attempt = 0; attempt < BOOKING_CODE_DRAWS; attempt += 1) {
+      const code = `${prefix}${property.code}-${String(randomInt(100_000, 1_000_000))}`;
+      const taken = await tx.reservation.findFirst({
+        where: { propertyId: property.id, confirmationCode: code },
+        select: { id: true },
+      });
+      if (taken === null) return code;
+    }
+    // Only when most of the 900,000 codes are in use: years of bookings at one
+    // hotel. Changing the booking prefix in Settings opens a fresh 900,000.
+    throw new Error(
+      `No free booking code after ${String(BOOKING_CODE_DRAWS)} draws for property ${property.code}; change its booking prefix.`,
+    );
   }
 
   private assertStayWindow(arrival: string, departure: string): void {

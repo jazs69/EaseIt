@@ -665,7 +665,7 @@ export function RateCalendar({
         {/* -- Messages ---------------------------------------------------- */}
         {notice !== null ? (
           <p
-            className="rounded-md border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-400"
+            className="rounded-md border border-success/40 bg-success/5 px-3 py-2 text-xs text-success dark:text-success"
             role="status"
           >
             {notice}
@@ -845,20 +845,20 @@ const SOURCE_META: Record<
   SEASONAL: {
     short: 'Season',
     label: 'a season',
-    cell: 'border-violet-500/50 bg-violet-500/10',
-    dot: 'bg-violet-500',
+    cell: 'border-chart-5/50 bg-chart-5/10',
+    dot: 'bg-chart-5',
   },
   WEEKDAY: {
     short: 'Weekday',
     label: 'a weekday rule',
-    cell: 'border-sky-500/50 bg-sky-500/10',
-    dot: 'bg-sky-500',
+    cell: 'border-chart-2/50 bg-chart-2/10',
+    dot: 'bg-chart-2',
   },
   WEEKEND: {
     short: 'Weekend',
     label: 'a weekend rule',
-    cell: 'border-amber-500/50 bg-amber-500/10',
-    dot: 'bg-amber-500',
+    cell: 'border-warning/50 bg-warning/10',
+    dot: 'bg-warning',
   },
   DEFAULT: {
     short: 'Default',

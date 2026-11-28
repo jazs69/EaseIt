@@ -123,7 +123,7 @@ export function GroupDashboardView({ properties, initialStatus }: GroupDashboard
     <div className="flex flex-col gap-6">
       {/* Toolbar */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <p className="text-sm text-zinc-500">
+        <p className="text-sm text-muted-foreground">
           Select a property to open its front desk, folios and reservation calendar.
         </p>
 
@@ -131,7 +131,7 @@ export function GroupDashboardView({ properties, initialStatus }: GroupDashboard
           {/* Search */}
           <div className="relative">
             <Search
-              className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-zinc-500"
+              className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
             />
             <input
@@ -142,14 +142,14 @@ export function GroupDashboardView({ properties, initialStatus }: GroupDashboard
               }}
               placeholder="Search properties..."
               aria-label="Search properties by name, code, city or division"
-              className="w-56 rounded-lg border border-white/10 bg-zinc-900/60 py-2 pr-3 pl-9 text-xs text-white placeholder:text-zinc-600 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none"
+              className="w-56 rounded-lg border border-border bg-card/60 py-2 pr-3 pl-9 text-xs text-foreground placeholder:text-muted-foreground/80 focus:border-primary focus:ring-1 focus:ring-ring focus:outline-none"
             />
           </div>
 
           {/* Status filter */}
           <div className="relative">
             <Funnel
-              className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-zinc-500"
+              className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
             />
             <select
@@ -158,10 +158,10 @@ export function GroupDashboardView({ properties, initialStatus }: GroupDashboard
                 setStatus(event.target.value as PropertyStatusFilter);
               }}
               aria-label="Filter by status"
-              className="appearance-none rounded-lg border border-white/10 bg-zinc-900/60 py-2 pr-8 pl-9 text-xs font-medium text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none"
+              className="appearance-none rounded-lg border border-border bg-card/60 py-2 pr-8 pl-9 text-xs font-medium text-foreground focus:border-primary focus:ring-1 focus:ring-ring focus:outline-none"
             >
               {STATUS_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value} className="bg-zinc-900">
+                <option key={option.value} value={option.value} className="bg-card">
                   {option.label}
                 </option>
               ))}
@@ -172,7 +172,7 @@ export function GroupDashboardView({ properties, initialStatus }: GroupDashboard
           <div
             role="group"
             aria-label="View mode"
-            className="flex items-center gap-0.5 rounded-lg border border-white/10 bg-zinc-900/60 p-0.5"
+            className="flex items-center gap-0.5 rounded-lg border border-border bg-card/60 p-0.5"
           >
             <ViewButton
               active={view === 'list'}
@@ -199,10 +199,10 @@ export function GroupDashboardView({ properties, initialStatus }: GroupDashboard
       {error !== null ? (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-lg border border-rose-500/25 bg-rose-500/[0.07] px-3.5 py-3"
+          className="flex items-start gap-2.5 rounded-lg border border-destructive/25 bg-destructive/[0.07] px-3.5 py-3"
         >
-          <CircleAlert className="mt-0.5 size-4 shrink-0 text-rose-400" aria-hidden="true" />
-          <p className="text-xs leading-relaxed text-rose-200">{error}</p>
+          <CircleAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
+          <p className="text-xs leading-relaxed text-destructive">{error}</p>
         </div>
       ) : null}
 
@@ -235,14 +235,14 @@ interface ViewProps {
 
 function ListView({ properties, entering, onEnter }: ViewProps) {
   return (
-    <div className="overflow-hidden rounded-xl border border-white/[0.08]">
+    <div className="overflow-hidden rounded-xl border border-border">
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left">
           <caption className="sr-only">
             Properties you can open, with their division, location and status
           </caption>
           <thead>
-            <tr className="border-b border-white/[0.08] bg-white/[0.02]">
+            <tr className="border-b border-border bg-foreground/[0.02]">
               <Th>Listing</Th>
               <Th>Listing date / division</Th>
               <Th>Location</Th>
@@ -259,9 +259,9 @@ function ListView({ properties, entering, onEnter }: ViewProps) {
                 <tr
                   key={property.id}
                   className={cn(
-                    'border-b border-white/[0.05] transition-colors last:border-b-0',
-                    retired ? 'opacity-55' : 'hover:bg-white/[0.03]',
-                    busy && 'bg-blue-500/[0.06]',
+                    'border-b border-border transition-colors last:border-b-0',
+                    retired ? 'opacity-55' : 'hover:bg-foreground/[0.03]',
+                    busy && 'bg-primary/[0.06]',
                   )}
                 >
                   <td className="px-4 py-3">
@@ -282,13 +282,13 @@ function ListView({ properties, entering, onEnter }: ViewProps) {
                       <span className="flex min-w-0 flex-col">
                         <span
                           className={cn(
-                            'truncate text-sm font-semibold text-white',
-                            !retired && 'group-hover:text-blue-300',
+                            'truncate text-sm font-semibold text-foreground',
+                            !retired && 'group-hover:text-primary',
                           )}
                         >
                           {property.name}
                         </span>
-                        <span className="tabular text-[11px] text-zinc-500">
+                        <span className="tabular text-[11px] text-muted-foreground">
                           #{property.code}
                           {property.userRole === null
                             ? property.customRoleNames.length > 0
@@ -301,7 +301,7 @@ function ListView({ properties, entering, onEnter }: ViewProps) {
                   </td>
 
                   <td className="px-4 py-3">
-                    <span className="text-xs text-zinc-300">{property.division ?? '—'}</span>
+                    <span className="text-xs text-foreground/80">{property.division ?? '—'}</span>
                   </td>
 
                   <td className="max-w-[18rem] px-4 py-3">
@@ -309,7 +309,7 @@ function ListView({ properties, entering, onEnter }: ViewProps) {
                         truncates. */}
                     <span
                       title={property.address ?? undefined}
-                      className="flex items-start gap-1.5 text-xs text-zinc-500"
+                      className="flex items-start gap-1.5 text-xs text-muted-foreground"
                     >
                       <MapPin className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
                       <span className="truncate">{property.address ?? '—'}</span>
@@ -322,7 +322,10 @@ function ListView({ properties, entering, onEnter }: ViewProps) {
 
                   <td className="px-4 py-3 text-right">
                     {busy ? (
-                      <Loader2 className="inline size-4 animate-spin text-blue-400" aria-hidden="true" />
+                      <Loader2
+                        className="inline size-4 animate-spin text-primary"
+                        aria-hidden="true"
+                      />
                     ) : null}
                   </td>
                 </tr>
@@ -339,7 +342,7 @@ function Th({ children }: { children: React.ReactNode }) {
   return (
     <th
       scope="col"
-      className="px-4 py-3 text-[10px] font-semibold tracking-[0.14em] text-zinc-500 uppercase"
+      className="px-4 py-3 text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase"
     >
       {children}
     </th>
@@ -367,9 +370,9 @@ function GridView({ properties, entering, onEnter }: ViewProps) {
               disabled={busy || retired}
               aria-label={`Open ${property.name}`}
               className={cn(
-                'group flex h-full w-full flex-col gap-3 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4 text-left transition-colors',
-                retired ? 'cursor-not-allowed opacity-55' : 'hover:border-blue-500/30',
-                busy && 'border-blue-500/40 bg-blue-500/[0.06]',
+                'group flex h-full w-full flex-col gap-3 rounded-xl border border-border bg-foreground/[0.02] p-4 text-left transition-colors',
+                retired ? 'cursor-not-allowed opacity-55' : 'hover:border-primary/30',
+                busy && 'border-primary/40 bg-primary/[0.06]',
               )}
             >
               <div className="flex items-start gap-3">
@@ -377,32 +380,37 @@ function GridView({ properties, entering, onEnter }: ViewProps) {
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span
                     className={cn(
-                      'truncate text-sm font-semibold text-white',
-                      !retired && 'group-hover:text-blue-300',
+                      'truncate text-sm font-semibold text-foreground',
+                      !retired && 'group-hover:text-primary',
                     )}
                   >
                     {property.name}
                   </span>
-                  <span className="tabular text-[11px] text-zinc-500">#{property.code}</span>
+                  <span className="tabular text-[11px] text-muted-foreground">
+                    #{property.code}
+                  </span>
                 </span>
                 {busy ? (
-                  <Loader2 className="size-4 shrink-0 animate-spin text-blue-400" aria-hidden="true" />
+                  <Loader2
+                    className="size-4 shrink-0 animate-spin text-primary"
+                    aria-hidden="true"
+                  />
                 ) : null}
               </div>
 
-              <p className="text-[11px] text-zinc-400">{property.division ?? '—'}</p>
+              <p className="text-[11px] text-muted-foreground">{property.division ?? '—'}</p>
 
               <p
                 title={property.address ?? undefined}
-                className="line-clamp-2 flex items-start gap-1.5 text-[11px] leading-relaxed text-zinc-500"
+                className="line-clamp-2 flex items-start gap-1.5 text-[11px] leading-relaxed text-muted-foreground"
               >
                 <MapPin className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
                 <span>{property.address ?? '—'}</span>
               </p>
 
-              <div className="mt-auto flex items-center justify-between gap-2 border-t border-white/[0.06] pt-3">
+              <div className="mt-auto flex items-center justify-between gap-2 border-t border-border pt-3">
                 <StatusPill status={property.status} />
-                <span className="tabular text-[10px] text-zinc-600">
+                <span className="tabular text-[10px] text-muted-foreground/80">
                   {property.currency} · {property.businessDate}
                 </span>
               </div>
@@ -437,7 +445,9 @@ function ViewButton({
       title={label}
       className={cn(
         'grid size-7 place-items-center rounded-md transition-colors',
-        active ? 'bg-white/[0.1] text-white' : 'text-zinc-500 hover:text-zinc-300',
+        active
+          ? 'bg-foreground/[0.1] text-foreground'
+          : 'text-muted-foreground hover:text-foreground/80',
       )}
     >
       {children}
@@ -448,10 +458,12 @@ function ViewButton({
 
 function EmptyState() {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-white/[0.1] px-6 py-16 text-center">
-      <Search className="size-5 text-zinc-600" aria-hidden="true" />
-      <p className="text-sm font-medium text-zinc-300">No properties found matching your filter.</p>
-      <p className="max-w-sm text-xs leading-relaxed text-zinc-600">
+    <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border px-6 py-16 text-center">
+      <Search className="size-5 text-muted-foreground/80" aria-hidden="true" />
+      <p className="text-sm font-medium text-foreground/80">
+        No properties found matching your filter.
+      </p>
+      <p className="max-w-sm text-xs leading-relaxed text-muted-foreground/80">
         Try a different search term, or widen the status filter to include onboarding and retired
         properties.
       </p>

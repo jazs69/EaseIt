@@ -44,7 +44,7 @@ function PermissionRow({ definition, checked, blocked, disabled, onToggle }: Row
       htmlFor={inputId}
       className={cn(
         'flex items-start gap-3 rounded-lg border border-transparent px-3 py-2.5 transition-colors',
-        locked ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:bg-white/[0.03]',
+        locked ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:bg-foreground/[0.03]',
       )}
     >
       <input
@@ -59,11 +59,11 @@ function PermissionRow({ definition, checked, blocked, disabled, onToggle }: Row
       />
       <span
         aria-hidden="true"
-        className="mt-0.5 grid size-4 shrink-0 place-items-center rounded border border-white/15 bg-zinc-900/60 transition-colors peer-checked:border-blue-500 peer-checked:bg-blue-500 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500/50 peer-checked:[&>svg]:scale-100"
+        className="mt-0.5 grid size-4 shrink-0 place-items-center rounded border border-foreground/15 bg-card/60 transition-colors peer-checked:border-primary peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring/50 peer-checked:[&>svg]:scale-100"
       >
         <svg
           viewBox="0 0 12 12"
-          className="size-3 scale-0 text-white transition-transform"
+          className="size-3 scale-0 text-foreground transition-transform"
           fill="none"
           stroke="currentColor"
           strokeWidth={2}
@@ -76,21 +76,25 @@ function PermissionRow({ definition, checked, blocked, disabled, onToggle }: Row
 
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="flex items-center gap-2">
-          <span className="text-sm font-medium text-zinc-200">{definition.label}</span>
+          <span className="text-sm font-medium text-foreground">{definition.label}</span>
           {definition.sensitive ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/25 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-semibold tracking-wider text-amber-300 uppercase">
+            <span className="inline-flex items-center gap-1 rounded-full border border-warning/25 bg-warning/10 px-1.5 py-0.5 text-[9px] font-semibold tracking-wider text-warning uppercase">
               <ShieldAlert className="size-2.5" aria-hidden="true" />
               Sensitive
             </span>
           ) : null}
         </span>
-        <span className="text-xs leading-relaxed text-zinc-500">{definition.description}</span>
-        <code className="mt-0.5 text-[10px] text-zinc-700">{definition.key}</code>
+        <span className="text-xs leading-relaxed text-muted-foreground">
+          {definition.description}
+        </span>
+        <code className="mt-0.5 text-[10px] text-muted-foreground/60">{definition.key}</code>
         {unavailableReason !== undefined ? (
-          <span className="text-[10px] text-zinc-400">Not available yet — {unavailableReason}</span>
+          <span className="text-[10px] text-muted-foreground">
+            Not available yet — {unavailableReason}
+          </span>
         ) : null}
         {blocked ? (
-          <span className="text-[10px] text-amber-400/80">
+          <span className="text-[10px] text-warning/80">
             You cannot grant this — you do not hold it yourself.
           </span>
         ) : null}
@@ -120,12 +124,12 @@ export function PermissionMatrix({
 
         return (
           <section key={group.category} className="flex flex-col gap-2">
-            <header className="flex items-center justify-between gap-3 border-b border-white/[0.06] pb-2">
-              <h3 className="text-xs font-semibold tracking-[0.16em] text-zinc-400 uppercase">
+            <header className="flex items-center justify-between gap-3 border-b border-border pb-2">
+              <h3 className="text-xs font-semibold tracking-[0.16em] text-muted-foreground uppercase">
                 {group.label}
               </h3>
               <div className="flex items-center gap-2">
-                <span className="tabular text-[10px] text-zinc-600">
+                <span className="tabular text-[10px] text-muted-foreground/80">
                   {groupKeys.filter((key) => selected.has(key)).length}/{groupKeys.length}
                 </span>
                 <button
@@ -138,7 +142,7 @@ export function PermissionMatrix({
                       onToggle(key, !allOn);
                     }
                   }}
-                  className="rounded-md border border-white/[0.08] bg-white/[0.02] px-2 py-1 text-[10px] text-zinc-400 transition-colors hover:border-blue-500/30 hover:text-white disabled:opacity-50"
+                  className="rounded-md border border-border bg-foreground/[0.02] px-2 py-1 text-[10px] text-muted-foreground transition-colors hover:border-primary/30 hover:text-foreground disabled:opacity-50"
                 >
                   {allOn ? 'Clear all' : someOn ? 'Select all' : 'Select all'}
                 </button>

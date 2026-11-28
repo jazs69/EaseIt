@@ -12,8 +12,9 @@
  *
  *   1. One live challenge per account. A new sign-in retires the previous one,
  *      so N attempts do not yield N simultaneously-valid codes.
- *   2. Attempts counted by the database, not read-then-written, so parallel
- *      guesses each cost an attempt.
+ *   2. An attempt is spent by a conditional database update *before* a code
+ *      is compared, so however many guesses arrive at once, at most
+ *      MAX_ATTEMPTS are ever compared against one code.
  *   3. A code is consumed by a conditional update, so it is single-use even
  *      under a race.
  *   4. Equal work on a credential miss as on a hit, so response time does not
@@ -258,9 +259,19 @@ export class AuthService implements OnModuleInit {
       throw new OtpExpiredError();
     }
 
+    // DEFENCE 2: an attempt is spent *before* the code is compared, by one
+    // conditional update in the database. Parallel requests all pass the read
+    // above together; only MAX_ATTEMPTS of them get past this line.
+    const attempts = await this.repository.reserveAttempt(
+      challenge.id,
+      TWO_FACTOR.MAX_ATTEMPTS,
+      now,
+    );
+    if (attempts === null) {
+      return this.refuseSpentChallenge(challenge.id, now);
+    }
+
     if (!this.tokens.otpHashMatches(request.code, challenge.codeHash)) {
-      // DEFENCE 2: the database does the increment.
-      const attempts = await this.repository.recordFailedAttempt(challenge.id, now);
       const remaining = Math.max(0, TWO_FACTOR.MAX_ATTEMPTS - attempts);
 
       this.logger.warn(
@@ -332,8 +343,7 @@ export class AuthService implements OnModuleInit {
 
     // DEFENCE 5, part two: the cooldown, measured from the last send rather
     // than from the request, so repeated clicks do not each earn a mail.
-    const readyAtMs =
-      challenge.lastSentAt.getTime() + TWO_FACTOR.RESEND_COOLDOWN_SECONDS * 1_000;
+    const readyAtMs = challenge.lastSentAt.getTime() + TWO_FACTOR.RESEND_COOLDOWN_SECONDS * 1_000;
     if (now.getTime() < readyAtMs) {
       throw new OtpResendTooSoonError(Math.ceil((readyAtMs - now.getTime()) / 1_000));
     }
@@ -462,6 +472,23 @@ export class AuthService implements OnModuleInit {
   }
 
   /**
+   * The answer when no attempt could be spent: the budget is gone, or a
+   * parallel request consumed or revoked the challenge first. Re-read to give
+   * the right one, and burn a challenge that is still open but exhausted.
+   */
+  private async refuseSpentChallenge(challengeId: string, now: Date): Promise<never> {
+    const current = await this.repository.findChallenge(challengeId);
+    const exhausted =
+      current !== null &&
+      current.consumedAt === null &&
+      current.attempts >= TWO_FACTOR.MAX_ATTEMPTS;
+    if (!exhausted) throw new OtpChallengeNotFoundError();
+    // A no-op when a parallel request already revoked it.
+    await this.repository.revoke(challengeId, now);
+    throw new OtpAttemptsExceededError();
+  }
+
+  /**
    * Loads a challenge and asserts it is still usable, collapsing every
    * "no longer valid" case into one indistinguishable answer.
    */
@@ -474,8 +501,7 @@ export class AuthService implements OnModuleInit {
 
     // The absolute ceiling, independent of resends: a tab left open on a
     // front-desk terminal must not stay verifiable for a whole shift.
-    const deadlineMs =
-      challenge.createdAt.getTime() + TWO_FACTOR.CHALLENGE_TTL_SECONDS * 1_000;
+    const deadlineMs = challenge.createdAt.getTime() + TWO_FACTOR.CHALLENGE_TTL_SECONDS * 1_000;
     if (now.getTime() > deadlineMs) {
       await this.repository.revoke(challenge.id, now);
       throw new OtpChallengeNotFoundError();

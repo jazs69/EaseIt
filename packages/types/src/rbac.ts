@@ -104,6 +104,12 @@ export const Permission = {
   HOUSEKEEPING_UPDATE_STATUS: 'housekeeping:update_status',
   /** HK-03/HK-04: create, assign and cancel tasks, record inspections, mark a room INSPECTED. */
   HOUSEKEEPING_MANAGE: 'housekeeping:manage',
+  /**
+   * MA-01: assign, start, resolve and cancel work orders. Reporting a fault
+   * needs only `housekeeping:read`; taking the room out of order also needs
+   * `room_blocks:manage`, because it withholds inventory.
+   */
+  MAINTENANCE_MANAGE: 'maintenance:manage',
 
   /* -- Inventory configuration -------------------------------------------- */
   /**
@@ -129,12 +135,21 @@ export const Permission = {
   FOLIO_DISCOUNT: 'folio:discount',
   FOLIO_REFUND: 'folio:refund',
   FOLIO_SETTLE: 'folio:settle',
+  /**
+   * GP-07: bill a stay to its company's account (the city ledger) and record
+   * the company's payments against it. Extends credit, so a manager action:
+   * administrators hold it by default; reading the ledger needs
+   * `financial_reports:read`.
+   */
+  DIRECT_BILLING_MANAGE: 'direct_billing:manage',
 
   /* -- Rates & distribution ----------------------------------------------- */
   RATES_READ: 'rates:read',
   RATES_MANAGE: 'rates:manage',
   CHANNELS_READ: 'channels:read',
   CHANNELS_SYNC: 'channels:sync',
+  /** Connect a provider, map room types and rate plans, resolve inbound bookings. */
+  CHANNELS_MANAGE: 'channels:manage',
   /** Raise a room type's overbooking allowance (CLAUDE.md section 3.1). */
   INVENTORY_OVERRIDE: 'inventory:override',
 
@@ -154,6 +169,18 @@ export const Permission = {
   USERS_MANAGE: 'users:manage',
   ROLES_MANAGE: 'roles:manage',
   PROPERTY_SETTINGS: 'property:settings',
+  /**
+   * AD-03: read the property's audit log, including the before and after of
+   * every change. Kept apart from `USERS_READ` because the log carries folio
+   * amounts and guest-facing state, which a staff directory does not.
+   */
+  AUDIT_LOG_READ: 'audit_log:read',
+  /**
+   * IE-02: download the property's data as CSV. Sensitive: the reservation and
+   * guest datasets carry personal data, so it is administrators-only by default
+   * and every export writes an audit row.
+   */
+  DATA_EXPORT: 'data:export',
 } as const;
 
 export type Permission = (typeof Permission)[keyof typeof Permission];
@@ -269,6 +296,15 @@ export const PERMISSION_DEFINITIONS: readonly PermissionDefinition[] = [
   },
 
   {
+    key: P.MAINTENANCE_MANAGE,
+    label: 'Manage maintenance',
+    description:
+      'Assign, start, resolve and cancel work orders, and take a room out of order for one.',
+    category: C.HOUSEKEEPING,
+    sensitive: false,
+  },
+
+  {
     key: P.ROOMS_MANAGE,
     label: 'Manage rooms and categories',
     description: 'Create and edit room types and physical rooms.',
@@ -305,6 +341,13 @@ export const PERMISSION_DEFINITIONS: readonly PermissionDefinition[] = [
     sensitive: true,
   },
   {
+    key: P.DIRECT_BILLING_MANAGE,
+    label: 'Manage direct billing',
+    description: "Bill a stay's balance to its company account, and record the company's payments.",
+    category: C.BILLING,
+    sensitive: true,
+  },
+  {
     key: P.FOLIO_REFUND,
     label: 'Issue refunds',
     description: 'Return captured funds to the guest.',
@@ -336,7 +379,7 @@ export const PERMISSION_DEFINITIONS: readonly PermissionDefinition[] = [
   {
     key: P.CHANNELS_READ,
     label: 'View channels',
-    description: 'See OTA mappings and the ARI push log.',
+    description: 'See channel connections, mappings, the ARI push log and inbound OTA bookings.',
     category: C.RATES_DISTRIBUTION,
     sensitive: false,
   },
@@ -344,6 +387,14 @@ export const PERMISSION_DEFINITIONS: readonly PermissionDefinition[] = [
     key: P.CHANNELS_SYNC,
     label: 'Sync channels',
     description: 'Trigger an ARI push or a full channel resync.',
+    category: C.RATES_DISTRIBUTION,
+    sensitive: true,
+  },
+  {
+    key: P.CHANNELS_MANAGE,
+    label: 'Manage channels',
+    description:
+      'Connect a channel provider, map room types and rate plans, and resolve inbound OTA bookings that need attention.',
     category: C.RATES_DISTRIBUTION,
     sensitive: true,
   },
@@ -405,6 +456,21 @@ export const PERMISSION_DEFINITIONS: readonly PermissionDefinition[] = [
     category: C.ADMINISTRATION,
     sensitive: true,
   },
+  {
+    key: P.AUDIT_LOG_READ,
+    label: 'View audit log',
+    description: 'Read who changed what at this property, with the values before and after.',
+    category: C.ADMINISTRATION,
+    sensitive: false,
+  },
+  {
+    key: P.DATA_EXPORT,
+    label: 'Export data',
+    description:
+      "Download the property's rooms, rates, reservations, folio lines and guest profiles as CSV.",
+    category: C.ADMINISTRATION,
+    sensitive: true,
+  },
 ];
 
 /** Lookup for a single permission's metadata. */
@@ -458,6 +524,7 @@ const REVENUE_MANAGER_PERMISSIONS: readonly Permission[] = [
   P.RATES_MANAGE,
   P.CHANNELS_READ,
   P.CHANNELS_SYNC,
+  P.CHANNELS_MANAGE,
   P.INVENTORY_OVERRIDE,
   // Withholding capacity for maintenance or owner use is a revenue decision,
   // and this role already carries the oversell override it sits beside.
@@ -552,8 +619,8 @@ export function primaryRole(roles: readonly Role[]): Role | null {
  * then cover the permission check.
  */
 export const UNAVAILABLE_PERMISSIONS: Readonly<Partial<Record<Permission, string>>> = {
-  [Permission.CHANNELS_READ]: 'The channel manager is not built yet.',
-  [Permission.CHANNELS_SYNC]: 'The channel manager is not built yet.',
+  // Empty since CM-01 .. CM-05 shipped the channel manager (2026-11-21). The
+  // mechanism stays: the next unbuilt feature's permission goes here.
 };
 
 /** True when the feature behind a permission exists and it may be granted. */

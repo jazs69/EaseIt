@@ -38,7 +38,7 @@ import {
   Building2,
   CalendarDays,
   Check,
-  ChevronDown,
+  ChevronRight,
   Copy,
   FileText,
   Footprints,
@@ -47,15 +47,15 @@ import {
   Mail,
   NotebookPen,
   Phone,
-  Printer,
   StickyNote,
   Users,
   X,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { useLivePayments } from '@/components/common/use-live-payments';
+import { RefreshBar, useRefresh } from '@/components/common/use-refresh';
 import { ApiRequestError } from '@/lib/api';
 import { formatMoney } from '@/lib/money';
 import {
@@ -91,11 +91,11 @@ function formatInstant(iso: string): string {
 }
 
 const STATUS_TONE: Record<string, string> = {
-  CHECKED_IN: 'border-emerald-400/30 bg-emerald-500/[0.14] text-emerald-300',
-  CONFIRMED: 'border-amber-400/30 bg-amber-500/[0.14] text-amber-300',
-  CHECKED_OUT: 'border-zinc-400/25 bg-zinc-500/[0.14] text-zinc-300',
-  CANCELLED: 'border-rose-400/30 bg-rose-500/[0.14] text-rose-300',
-  NO_SHOW: 'border-rose-400/30 bg-rose-500/[0.14] text-rose-300',
+  CHECKED_IN: 'border-success/30 bg-success/[0.14] text-success',
+  CONFIRMED: 'border-warning/30 bg-warning/[0.14] text-warning',
+  CHECKED_OUT: 'border-muted-foreground/25 bg-muted-foreground/[0.14] text-foreground/80',
+  CANCELLED: 'border-destructive/30 bg-destructive/[0.14] text-destructive',
+  NO_SHOW: 'border-destructive/30 bg-destructive/[0.14] text-destructive',
 };
 
 export interface ReservationDrawerProps {
@@ -141,6 +141,21 @@ export function ReservationDrawer({
     error: string | null;
   } | null>(null);
 
+  /** Bumped when a payment lands, to fetch the detail again. */
+  const [detailVersion, setDetailVersion] = useState(0);
+  const { refresh: refreshGrid } = useRefresh();
+  const onPaymentChange = useCallback(() => {
+    setDetailVersion((version) => version + 1);
+    // The block's paid figure and colour come from the server-rendered grid.
+    refreshGrid();
+  }, [refreshGrid]);
+  useLivePayments({
+    hotelId,
+    reservationId: blockId,
+    enabled: block !== null && (block.status === 'CONFIRMED' || block.status === 'CHECKED_IN'),
+    onChange: onPaymentChange,
+  });
+
   const forThisBlock = loaded !== null && loaded.id === blockId ? loaded : null;
   const detail = forThisBlock?.detail ?? null;
   const loadError = forThisBlock?.error ?? null;
@@ -177,7 +192,7 @@ export function ReservationDrawer({
     return () => {
       controller.abort();
     };
-  }, [hotelId, blockId]);
+  }, [hotelId, blockId, detailVersion]);
 
   useEffect(() => {
     if (block === null) return;
@@ -202,7 +217,7 @@ export function ReservationDrawer({
         type="button"
         aria-label="Close reservation details"
         onClick={onClose}
-        className="absolute inset-0 cursor-default bg-black/60 backdrop-blur-sm"
+        className="absolute inset-0 cursor-default bg-black/60"
       />
 
       <div
@@ -211,12 +226,12 @@ export function ReservationDrawer({
         aria-modal="true"
         aria-label={`Reservation for ${block.guestName}`}
         tabIndex={-1}
-        className="relative flex h-full w-full max-w-md flex-col gap-4 overflow-y-auto border-l border-white/[0.1] bg-[#0b0b0d] p-4 shadow-2xl focus:outline-none"
+        className="relative flex h-full w-full max-w-md flex-col gap-4 overflow-y-auto border-l border-border bg-card p-4 shadow-2xl focus:outline-none"
       >
         <header className="flex items-center justify-between gap-3">
-          <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold text-white">
+          <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground">
             {detail?.isWalkIn === true ? (
-              <Footprints className="size-4 shrink-0 text-zinc-500" aria-hidden="true" />
+              <Footprints className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             ) : null}
             <span className="truncate">Reservation details</span>
           </h2>
@@ -224,14 +239,14 @@ export function ReservationDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="grid size-8 shrink-0 place-items-center rounded-lg text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-white"
+            className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
         </header>
 
         {loadError !== null ? (
-          <p className="rounded-lg border border-rose-500/25 bg-rose-500/[0.07] px-3 py-2 text-[11px] text-rose-200">
+          <p className="rounded-lg border border-destructive/25 bg-destructive/[0.07] px-3 py-2 text-[11px] text-destructive">
             {loadError}
           </p>
         ) : null}
@@ -245,7 +260,7 @@ export function ReservationDrawer({
           onClose={onClose}
         />
         <GuestsCard detail={detail} />
-        <PaymentCard block={block} detail={detail} />
+        <PaymentCard block={block} detail={detail} hotelId={hotelId} />
         <NotesCard
           detail={detail}
           hotelId={hotelId}
@@ -300,27 +315,28 @@ function BookingCard({
    * block from amber to emerald. Closing the drawer alone would leave the
    * cancelled stay drawn on the grid, with its room still looking occupied.
    */
-  const router = useRouter();
+  const { refresh, refreshing } = useRefresh();
 
   const status = detail?.status ?? block.status;
   const subStatus = detail?.subStatus ?? block.subStatus;
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3.5">
+    <section className="flex flex-col gap-3 rounded-xl border border-border bg-foreground/[0.02] p-3.5">
+      <RefreshBar active={refreshing} />
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-col gap-1.5">
-          <h3 className="truncate text-base font-semibold text-white">{block.guestName}</h3>
+          <h3 className="truncate text-base font-semibold text-foreground">{block.guestName}</h3>
           <div className="flex flex-wrap items-center gap-1.5">
             <span
               className={cn(
                 'rounded border px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase',
-                STATUS_TONE[status] ?? 'border-white/[0.1] bg-white/[0.04] text-zinc-200',
+                STATUS_TONE[status] ?? 'border-border bg-foreground/[0.04] text-foreground',
               )}
             >
               {status.replace(/_/g, ' ')}
             </span>
             {subStatus !== null ? (
-              <span className="rounded border border-rose-400/30 bg-rose-500/[0.14] px-2 py-0.5 text-[10px] font-bold tracking-wider text-rose-300 uppercase">
+              <span className="rounded border border-destructive/30 bg-destructive/[0.14] px-2 py-0.5 text-[10px] font-bold tracking-wider text-destructive uppercase">
                 {RESERVATION_SUB_STATUS_LABELS[subStatus]}
               </span>
             ) : null}
@@ -332,20 +348,28 @@ function BookingCard({
           hotelId={hotelId}
           reservationId={block.id}
           bookingCode={block.bookingCode}
+          stay={{
+            status: block.status,
+            arrivalDate: block.startDate,
+            departureDate: block.endDate,
+          }}
+          onChanged={() => {
+            refresh();
+          }}
           onCancelled={() => {
             // Order matters only for the eye: refresh first so the grid is
             // already correct underneath by the time the drawer gets out of
             // the way. `reservation_room.status` is now CANCELLED, which is
             // outside the timeline's OCCUPYING_STATUSES filter, so the block
             // disappears on the new render.
-            router.refresh();
+            refresh();
             onClose();
           }}
         />
       </div>
 
       {/* Meta ribbon */}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-white/[0.06] bg-black/20 px-2.5 py-1.5 text-[10px] text-zinc-500">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-border bg-muted/20 px-2.5 py-1.5 text-[10px] text-muted-foreground">
         <button
           type="button"
           onClick={() => {
@@ -357,10 +381,10 @@ function BookingCard({
             });
           }}
           title="Copy booking code"
-          className="flex items-center gap-1 font-mono text-zinc-400 transition-colors hover:text-white"
+          className="flex items-center gap-1 font-mono text-muted-foreground transition-colors hover:text-foreground"
         >
           {copied ? (
-            <Check className="size-3 text-emerald-400" aria-hidden="true" />
+            <Check className="size-3 text-success" aria-hidden="true" />
           ) : (
             <Copy className="size-3" aria-hidden="true" />
           )}
@@ -371,19 +395,19 @@ function BookingCard({
         {detail?.isMagicLinkActive === true ? (
           <>
             <span aria-hidden="true">·</span>
-            <span className="text-violet-300">Magic link active</span>
+            <span className="text-chart-5">Magic link active</span>
           </>
         ) : null}
       </div>
 
       {/* Stay */}
-      <div className="flex items-start gap-2.5 rounded-lg border border-white/[0.06] bg-white/[0.02] p-2.5">
-        <CalendarDays className="mt-0.5 size-4 shrink-0 text-zinc-500" aria-hidden="true" />
+      <div className="flex items-start gap-2.5 rounded-lg border border-border bg-foreground/[0.02] p-2.5">
+        <CalendarDays className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <div className="min-w-0">
-          <p className="text-xs font-medium text-zinc-100">
+          <p className="text-xs font-medium text-foreground">
             {formatDate(block.startDate)} — {formatDate(block.endDate)}
           </p>
-          <p className="mt-0.5 text-[10px] text-zinc-500">
+          <p className="mt-0.5 text-[10px] text-muted-foreground">
             {block.nights} {block.nights === 1 ? 'night' : 'nights'} ·{' '}
             {formatClock(block.checkInTime)} / {formatClock(block.checkOutTime)}
             {detail === null
@@ -394,13 +418,13 @@ function BookingCard({
       </div>
 
       {/* Room */}
-      <div className="flex items-start gap-2.5 rounded-lg border border-white/[0.06] bg-white/[0.02] p-2.5">
-        <BedDouble className="mt-0.5 size-4 shrink-0 text-zinc-500" aria-hidden="true" />
+      <div className="flex items-start gap-2.5 rounded-lg border border-border bg-foreground/[0.02] p-2.5">
+        <BedDouble className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <div className="min-w-0">
-          <p className="truncate text-xs font-medium tracking-wide text-zinc-100 uppercase">
+          <p className="truncate text-xs font-medium tracking-wide text-foreground uppercase">
             {detail?.room.roomTypeName ?? 'Loading category…'}
           </p>
-          <p className="mt-0.5 text-[10px] text-zinc-500">
+          <p className="mt-0.5 text-[10px] text-muted-foreground">
             {roomNumber === null ? 'No room assigned' : `Room ${roomNumber}`} · Board:{' '}
             {block.mealPlan} — {MEAL_PLAN_LABELS[block.mealPlan]}
           </p>
@@ -408,12 +432,14 @@ function BookingCard({
       </div>
 
       {detail?.company != null ? (
-        <div className="flex items-start gap-2.5 rounded-lg border border-white/[0.06] bg-white/[0.02] p-2.5">
-          <Building2 className="mt-0.5 size-4 shrink-0 text-zinc-500" aria-hidden="true" />
+        <div className="flex items-start gap-2.5 rounded-lg border border-border bg-foreground/[0.02] p-2.5">
+          <Building2 className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <div className="min-w-0">
-            <p className="truncate text-xs font-medium text-zinc-100">{detail.company.legalName}</p>
+            <p className="truncate text-xs font-medium text-foreground">
+              {detail.company.legalName}
+            </p>
             {detail.company.gstin !== null ? (
-              <p className="mt-0.5 font-mono text-[10px] text-zinc-500">
+              <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">
                 GSTIN {detail.company.gstin}
               </p>
             ) : null}
@@ -421,7 +447,7 @@ function BookingCard({
         </div>
       ) : null}
 
-      <div className="flex items-center justify-between gap-2 text-[10px] text-zinc-500">
+      <div className="flex items-center justify-between gap-2 text-[10px] text-muted-foreground">
         <span className="truncate">
           Source: {(detail?.source ?? 'UNKNOWN').replace(/_/g, ' ').toLowerCase()}
         </span>
@@ -431,7 +457,7 @@ function BookingCard({
       </div>
 
       {/* Action bar */}
-      <div className="flex flex-wrap gap-1.5 border-t border-white/[0.06] pt-3">
+      <div className="flex flex-wrap gap-1.5 border-t border-border pt-3">
         {/* The full billing page, not a scroll to the card below: the folio
             has its own transactions, tax breakdown and posting actions, none
             of which fit in a 28rem drawer. Routed by booking code because that
@@ -443,18 +469,6 @@ function BookingCard({
           enabled
           href={`/folio/${encodeURIComponent(block.bookingCode)}?hotelId=${encodeURIComponent(hotelId)}`}
         />
-        <ActionButton
-          icon={Mail}
-          label="Email"
-          enabled={false}
-          why="Needs the platform module's mail outbox (CLAUDE.md section 2)"
-        />
-        <ActionButton
-          icon={Printer}
-          label="Reg card"
-          enabled={false}
-          why="Needs the frontdesk module's registration card (CLAUDE.md section 2)"
-        />
         {detail?.canCheckOut === true ? (
           <CheckOutButton
             hotelId={hotelId}
@@ -465,7 +479,7 @@ function BookingCard({
               // already correct underneath by the time the drawer gets out of
               // the way. The room is now VACANT_DIRTY and the stay
               // CHECKED_OUT, so the block redraws from the new server render.
-              router.refresh();
+              refresh();
               onClose();
             }}
           />
@@ -483,7 +497,7 @@ function BookingCard({
             onClick={() => {
               onCheckIn(block.id);
             }}
-            className="flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-[11px] font-semibold text-emerald-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex items-center gap-1.5 rounded-lg bg-success px-3 py-1.5 text-[11px] font-semibold text-success-foreground transition-colors hover:bg-success disabled:cursor-not-allowed disabled:opacity-40"
           >
             <KeyRound className="size-3.5" aria-hidden="true" />
             Check in
@@ -609,7 +623,7 @@ function checkOutGuidance(refusal: CheckOutRefusal): CheckOutGuidance {
   }
 }
 
-function CheckOutButton({
+export function CheckOutButton({
   hotelId,
   reservationId,
   bookingCode,
@@ -677,7 +691,7 @@ function CheckOutButton({
         onClick={() => {
           void submit();
         }}
-        className="flex items-center gap-1.5 rounded-lg bg-sky-500 px-3 py-1.5 text-[11px] font-semibold text-sky-950 transition-colors hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-40"
+        className="flex items-center gap-1.5 rounded-lg bg-chart-2 px-3 py-1.5 text-[11px] font-semibold text-background transition-colors hover:bg-chart-2 disabled:cursor-not-allowed disabled:opacity-40"
       >
         {busy ? (
           <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
@@ -690,25 +704,23 @@ function CheckOutButton({
       {refusal !== null && guidance !== null ? (
         <div
           role="alert"
-          className="flex flex-col gap-1 rounded-lg border border-amber-400/25 bg-amber-500/[0.07] px-2.5 py-2 text-[10px] leading-relaxed text-amber-200"
+          className="flex flex-col gap-1 rounded-lg border border-warning/25 bg-warning/[0.07] px-2.5 py-2 text-[10px] leading-relaxed text-warning"
         >
           <span>{guidance.headline}</span>
           {guidance.showFolioLink &&
           refusal.balanceMinor !== null &&
           refusal.balanceMinor !== 0 &&
           refusal.currency !== null ? (
-            <span className="text-amber-300/80">
+            <span className="text-warning/80">
               {refusal.balanceMinor > 0 ? 'Outstanding' : 'In credit'}:{' '}
               {formatMoney(Math.abs(refusal.balanceMinor), refusal.currency)}
             </span>
           ) : null}
-          {guidance.hint !== null ? (
-            <span className="text-amber-300/80">{guidance.hint}</span>
-          ) : null}
+          {guidance.hint !== null ? <span className="text-warning/80">{guidance.hint}</span> : null}
           {guidance.showFolioLink ? (
             <Link
               href={`/folio/${encodeURIComponent(bookingCode)}?hotelId=${encodeURIComponent(hotelId)}`}
-              className="font-semibold text-amber-100 underline decoration-amber-400/40 underline-offset-2 hover:decoration-amber-200"
+              className="font-semibold text-warning underline decoration-warning/40 underline-offset-2 hover:decoration-warning"
             >
               Open the folio to settle it
             </Link>
@@ -736,10 +748,10 @@ function ActionButton({
   href?: string | undefined;
 }) {
   const shell = cn(
-    'flex items-center gap-1.5 rounded-lg border border-white/[0.08] px-2.5 py-1.5 text-[11px] transition-colors',
+    'flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-[11px] transition-colors',
     enabled
-      ? 'text-zinc-200 hover:border-white/25 hover:bg-white/[0.04]'
-      : 'cursor-not-allowed text-zinc-500 opacity-60',
+      ? 'text-foreground hover:border-foreground/25 hover:bg-foreground/[0.04]'
+      : 'cursor-not-allowed text-muted-foreground opacity-60',
   );
 
   // A `Link`, not `router.push` in a click handler: navigation belongs to an
@@ -775,21 +787,15 @@ function ActionButton({
 
 function GuestsCard({ detail }: { detail: ReservationDetail | null }) {
   return (
-    <section className="flex flex-col gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3.5">
+    <section className="flex flex-col gap-2.5 rounded-xl border border-border bg-foreground/[0.02] p-3.5">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+        <h3 className="flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
           <Users className="size-3.5" aria-hidden="true" />
           Guests
-          {detail === null ? null : <span className="text-zinc-600">({detail.guests.length})</span>}
+          {detail === null ? null : (
+            <span className="text-muted-foreground/80">({detail.guests.length})</span>
+          )}
         </h3>
-        <button
-          type="button"
-          disabled
-          title="Needs the reservations module's guest-management path (CLAUDE.md section 2)"
-          className="cursor-not-allowed rounded-lg border border-white/[0.08] px-2 py-1 text-[10px] font-bold tracking-wider text-zinc-500 uppercase opacity-60"
-        >
-          Manage guests
-        </button>
       </div>
 
       {detail === null ? (
@@ -798,28 +804,28 @@ function GuestsCard({ detail }: { detail: ReservationDetail | null }) {
         detail.guests.map((guest) => (
           <div
             key={guest.id}
-            className="flex items-start gap-2.5 rounded-lg border border-white/[0.06] bg-white/[0.02] p-2.5"
+            className="flex items-start gap-2.5 rounded-lg border border-border bg-foreground/[0.02] p-2.5"
           >
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/[0.06] text-xs font-semibold text-zinc-300 lowercase">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-foreground/[0.06] text-xs font-semibold text-foreground/80 lowercase">
               {guest.name.trim().charAt(0) || '?'}
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="truncate text-xs font-medium text-zinc-100">{guest.name}</span>
+                <span className="truncate text-xs font-medium text-foreground">{guest.name}</span>
                 {guest.ordinal === 1 ? (
-                  <span className="rounded bg-blue-500/15 px-1.5 py-px text-[9px] font-semibold text-blue-300">
+                  <span className="rounded bg-primary/15 px-1.5 py-px text-[9px] font-semibold text-primary">
                     Primary
                   </span>
                 ) : null}
                 {guest.govtIdMasked !== null ? (
                   <span
                     title={`${guest.govtIdType ?? 'ID'} on file`}
-                    className="rounded bg-emerald-500/15 px-1.5 py-px text-[9px] font-semibold text-emerald-300"
+                    className="rounded bg-success/15 px-1.5 py-px text-[9px] font-semibold text-success"
                   >
                     ID verified
                   </span>
                 ) : (
-                  <span className="rounded bg-amber-500/15 px-1.5 py-px text-[9px] font-semibold text-amber-300">
+                  <span className="rounded bg-warning/15 px-1.5 py-px text-[9px] font-semibold text-warning">
                     No ID
                   </span>
                 )}
@@ -827,7 +833,7 @@ function GuestsCard({ detail }: { detail: ReservationDetail | null }) {
               {guest.email !== null && guest.email !== '' ? (
                 <a
                   href={`mailto:${guest.email}`}
-                  className="mt-1 flex items-center gap-1.5 truncate text-[10px] text-blue-400 hover:text-blue-300"
+                  className="mt-1 flex items-center gap-1.5 truncate text-[10px] text-primary hover:text-primary"
                 >
                   <Mail className="size-3 shrink-0" aria-hidden="true" />
                   {guest.email}
@@ -836,7 +842,7 @@ function GuestsCard({ detail }: { detail: ReservationDetail | null }) {
               {guest.phone !== null && guest.phone !== '' ? (
                 <a
                   href={`tel:${guest.phone.replace(/\s/g, '')}`}
-                  className="mt-0.5 flex items-center gap-1.5 text-[10px] text-blue-400 hover:text-blue-300"
+                  className="mt-0.5 flex items-center gap-1.5 text-[10px] text-primary hover:text-primary"
                 >
                   <Phone className="size-3 shrink-0" aria-hidden="true" />
                   {guest.phone}
@@ -844,7 +850,7 @@ function GuestsCard({ detail }: { detail: ReservationDetail | null }) {
               ) : null}
               {/* Masked, because the server never sends the number itself. */}
               {guest.govtIdMasked !== null ? (
-                <p className="mt-0.5 font-mono text-[10px] text-zinc-600">
+                <p className="mt-0.5 font-mono text-[10px] text-muted-foreground/80">
                   {guest.govtIdType ?? 'ID'} {guest.govtIdMasked}
                 </p>
               ) : null}
@@ -875,9 +881,11 @@ function GuestsCard({ detail }: { detail: ReservationDetail | null }) {
 function PaymentCard({
   block,
   detail,
+  hotelId,
 }: {
   block: TimelineBlock;
   detail: ReservationDetail | null;
+  hotelId: string;
 }) {
   const stay = detail?.money.stay ?? null;
   const folio = detail?.money.folio ?? null;
@@ -890,20 +898,20 @@ function PaymentCard({
   return (
     <section
       id="drawer-payment"
-      className="flex flex-col gap-2 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3.5"
+      className="flex flex-col gap-2 rounded-xl border border-border bg-foreground/[0.02] p-3.5"
     >
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+        <h3 className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
           Payment
         </h3>
         <span
           className={cn(
             'rounded-full border px-2 py-0.5 text-[10px] font-semibold',
             settled
-              ? 'border-emerald-400/30 bg-emerald-500/[0.12] text-emerald-300'
+              ? 'border-success/30 bg-success/[0.12] text-success'
               : paid > 0
-                ? 'border-amber-400/30 bg-amber-500/[0.12] text-amber-300'
-                : 'border-rose-400/30 bg-rose-500/[0.12] text-rose-300',
+                ? 'border-warning/30 bg-warning/[0.12] text-warning'
+                : 'border-destructive/30 bg-destructive/[0.12] text-destructive',
           )}
         >
           {settled ? 'Fully paid' : paid > 0 ? 'Partially paid' : 'Payment due'}
@@ -923,13 +931,13 @@ function PaymentCard({
           <Row
             label="Paid"
             value={formatMoney(stay.paidMinor, currency)}
-            tone={stay.paidMinor > 0 ? 'text-emerald-400' : undefined}
+            tone={stay.paidMinor > 0 ? 'text-success' : undefined}
           />
-          <div className="my-0.5 border-t border-white/[0.08]" />
+          <div className="my-0.5 border-t border-border" />
           <Row
             label="Balance due"
             value={formatMoney(stay.balanceMinor, currency)}
-            tone={settled ? 'text-emerald-400' : 'text-rose-400'}
+            tone={settled ? 'text-success' : 'text-destructive'}
             bold
           />
         </>
@@ -938,41 +946,40 @@ function PaymentCard({
       {/* The posted ledger, when one exists. Its balance is the sum of the
           lines above it, never a stored column (CLAUDE.md section 3.4). */}
       {folio !== null ? (
-        <div className="mt-1.5 flex flex-col gap-1 rounded-lg border border-white/[0.06] bg-black/20 p-2.5">
-          <p className="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+        <div className="mt-1.5 flex flex-col gap-1 rounded-lg border border-border bg-muted/20 p-2.5">
+          <p className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
             Folio — posted so far
           </p>
           {folio.lines.map((line) => (
             <div key={line.id} className="flex items-baseline justify-between gap-2">
-              <span className="truncate text-[10px] text-zinc-500">{line.description}</span>
+              <span className="truncate text-[10px] text-muted-foreground">{line.description}</span>
               <span
                 className={cn(
                   'tabular shrink-0 text-[10px]',
-                  line.amountMinor < 0 ? 'text-emerald-400' : 'text-zinc-300',
+                  line.amountMinor < 0 ? 'text-success' : 'text-foreground/80',
                 )}
               >
                 {formatMoney(line.amountMinor, folio.currency)}
               </span>
             </div>
           ))}
-          <div className="mt-0.5 flex items-baseline justify-between gap-2 border-t border-white/[0.06] pt-1">
-            <span className="text-[10px] font-semibold text-zinc-400">Folio balance</span>
-            <span className="tabular text-[10px] font-bold text-zinc-100">
+          <div className="mt-0.5 flex items-baseline justify-between gap-2 border-t border-border pt-1">
+            <span className="text-[10px] font-semibold text-muted-foreground">Folio balance</span>
+            <span className="tabular text-[10px] font-bold text-foreground">
               {formatMoney(folio.balanceMinor, folio.currency)}
             </span>
           </div>
         </div>
       ) : null}
 
-      <button
-        type="button"
-        disabled
-        title="Needs the folios module's settlement path (CLAUDE.md section 2)"
-        className="mt-1 flex w-full cursor-not-allowed items-center justify-center gap-1.5 rounded-lg border border-white/[0.08] py-2 text-[11px] font-bold tracking-wider text-zinc-500 uppercase opacity-60"
+      {/* Payments, refunds and closing the folio live on the folio page. */}
+      <Link
+        href={`/folio/${encodeURIComponent(block.bookingCode)}?hotelId=${encodeURIComponent(hotelId)}`}
+        className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-lg border border-border py-2 text-[11px] font-bold tracking-wider text-foreground uppercase transition-colors hover:border-foreground/25 hover:bg-foreground/[0.04]"
       >
-        Settle dues
-        <ChevronDown className="size-3" aria-hidden="true" />
-      </button>
+        {settled ? 'Open folio' : 'Settle dues'}
+        <ChevronRight className="size-3" aria-hidden="true" />
+      </Link>
     </section>
   );
 }
@@ -1014,9 +1021,9 @@ function NotesCard({
   }
 
   return (
-    <section className="flex flex-col gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3.5">
+    <section className="flex flex-col gap-2.5 rounded-xl border border-border bg-foreground/[0.02] p-3.5">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
+        <h3 className="flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
           <StickyNote className="size-3.5" aria-hidden="true" />
           Notes
         </h3>
@@ -1025,7 +1032,7 @@ function NotesCard({
           onClick={() => {
             setComposing((open) => !open);
           }}
-          className="rounded-lg border border-white/[0.08] px-2 py-1 text-[10px] font-bold tracking-wider text-zinc-300 uppercase transition-colors hover:border-white/25"
+          className="rounded-lg border border-border px-2 py-1 text-[10px] font-bold tracking-wider text-foreground/80 uppercase transition-colors hover:border-foreground/25"
         >
           Add note
         </button>
@@ -1041,7 +1048,7 @@ function NotesCard({
             rows={3}
             maxLength={2000}
             placeholder="Visible to staff only. Notes cannot be edited once saved."
-            className="w-full resize-none rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-2 text-xs text-zinc-200 outline-none placeholder:text-zinc-600 focus:border-blue-500/50"
+            className="w-full resize-none rounded-lg border border-border bg-foreground/[0.03] px-2.5 py-2 text-xs text-foreground outline-none placeholder:text-muted-foreground/80 focus:border-primary/50"
           />
           <div className="flex items-center justify-end gap-2">
             <button
@@ -1050,7 +1057,7 @@ function NotesCard({
                 setComposing(false);
                 setBody('');
               }}
-              className="rounded-lg border border-white/[0.08] px-2.5 py-1.5 text-[11px] text-zinc-300"
+              className="rounded-lg border border-border px-2.5 py-1.5 text-[11px] text-foreground/80"
             >
               Cancel
             </button>
@@ -1060,7 +1067,7 @@ function NotesCard({
               onClick={() => {
                 void save();
               }}
-              className="flex items-center gap-1.5 rounded-lg bg-blue-500 px-2.5 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-blue-400 disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex items-center gap-1.5 rounded-lg bg-primary px-2.5 py-1.5 text-[11px] font-semibold text-primary-foreground transition-colors hover:bg-primary disabled:cursor-not-allowed disabled:opacity-40"
             >
               {saving ? (
                 <Loader2 className="size-3 animate-spin" aria-hidden="true" />
@@ -1070,7 +1077,7 @@ function NotesCard({
               Save
             </button>
           </div>
-          {error !== null ? <p className="text-[10px] text-rose-300">{error}</p> : null}
+          {error !== null ? <p className="text-[10px] text-destructive">{error}</p> : null}
         </div>
       ) : null}
 
@@ -1078,29 +1085,28 @@ function NotesCard({
           timestamp, so it is labelled as what it is rather than dressed up as
           a log entry. */}
       {detail?.bookingNote != null && detail.bookingNote.trim() !== '' ? (
-        <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-2.5">
-          <p className="text-[9px] font-semibold tracking-wider text-zinc-600 uppercase">
+        <div className="rounded-lg border border-border bg-foreground/[0.02] p-2.5">
+          <p className="text-[9px] font-semibold tracking-wider text-muted-foreground/80 uppercase">
             From the booking
           </p>
-          <p className="mt-1 text-[11px] whitespace-pre-wrap text-zinc-300">{detail.bookingNote}</p>
+          <p className="mt-1 text-[11px] whitespace-pre-wrap text-foreground/80">
+            {detail.bookingNote}
+          </p>
         </div>
       ) : null}
 
       {detail === null ? (
         <Skeleton rows={1} />
       ) : detail.notes.length === 0 && (detail.bookingNote ?? '').trim() === '' ? (
-        <div className="flex items-center gap-2 py-2 text-[11px] text-zinc-600">
+        <div className="flex items-center gap-2 py-2 text-[11px] text-muted-foreground/80">
           <StickyNote className="size-4" aria-hidden="true" />
           No internal notes
         </div>
       ) : (
         detail.notes.map((note) => (
-          <div
-            key={note.id}
-            className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-2.5"
-          >
-            <p className="text-[11px] whitespace-pre-wrap text-zinc-300">{note.body}</p>
-            <p className="mt-1.5 text-[9px] text-zinc-600">
+          <div key={note.id} className="rounded-lg border border-border bg-foreground/[0.02] p-2.5">
+            <p className="text-[11px] whitespace-pre-wrap text-foreground/80">{note.body}</p>
+            <p className="mt-1.5 text-[9px] text-muted-foreground/80">
               {note.authorName} · {formatInstant(note.createdAt)}
             </p>
           </div>
@@ -1118,7 +1124,7 @@ function Skeleton({ rows }: { rows: number }) {
   return (
     <div className="flex flex-col gap-1.5" aria-hidden="true">
       {Array.from({ length: rows }, (_, index) => (
-        <div key={index} className="h-7 animate-pulse rounded bg-white/[0.04]" />
+        <div key={index} className="h-7 animate-pulse rounded bg-foreground/[0.04]" />
       ))}
     </div>
   );
@@ -1137,12 +1143,12 @@ function Row({
 }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <span className="shrink-0 text-[11px] text-zinc-500">{label}</span>
+      <span className="shrink-0 text-[11px] text-muted-foreground">{label}</span>
       <span
         className={cn(
           'tabular truncate text-right text-xs',
           bold ? 'font-semibold' : 'font-normal',
-          tone ?? 'text-zinc-200',
+          tone ?? 'text-foreground',
         )}
       >
         {value}

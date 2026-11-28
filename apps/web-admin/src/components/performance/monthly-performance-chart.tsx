@@ -43,10 +43,10 @@ import { formatMoney } from '@/lib/money';
 
 /** One hue per metric, validated against the `#0f141f` card surface. */
 const METRIC_COLOUR: Record<PerformanceMetric, string> = {
-  revenue: '#3987e5',
-  occupancy: '#199e70',
-  adr: '#c98500',
-  revpar: '#d55181',
+  revenue: 'var(--chart-1)',
+  occupancy: 'var(--chart-2)',
+  adr: 'var(--chart-3)',
+  revpar: 'var(--chart-4)',
 };
 
 const VIEW_WIDTH = 760;
@@ -76,10 +76,7 @@ export interface MonthlyPerformanceChartProps {
   currency: string;
 }
 
-export function MonthlyPerformanceChart({
-  monthlyData,
-  currency,
-}: MonthlyPerformanceChartProps) {
+export function MonthlyPerformanceChart({ monthlyData, currency }: MonthlyPerformanceChartProps) {
   const [metric, setMetric] = useState<PerformanceMetric>('revenue');
   const [hovered, setHovered] = useState<number | null>(null);
 
@@ -145,11 +142,11 @@ export function MonthlyPerformanceChart({
   const hoveredValue = hovered === null ? null : values[hovered];
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-white/[0.08] bg-[#0f141f]/70 p-4">
+    <section className="flex flex-col gap-3 rounded-xl border border-border bg-card/70 p-4">
       <header className="flex items-center justify-between gap-3">
         <div className="flex flex-col gap-0.5">
-          <h2 className="text-sm font-semibold text-white">Monthly performance</h2>
-          <p className="text-[11px] text-zinc-500">
+          <h2 className="text-sm font-semibold text-foreground">Monthly performance</h2>
+          <p className="text-[11px] text-muted-foreground">
             {PERFORMANCE_METRIC_LABELS[metric]} by month, {monthlyData[0]?.monthKey.slice(0, 4)}
           </p>
         </div>
@@ -162,10 +159,10 @@ export function MonthlyPerformanceChart({
               setMetric(event.target.value as PerformanceMetric);
               setHovered(null);
             }}
-            className="rounded-lg border border-white/10 bg-zinc-900/60 px-2 py-1 text-[11px] font-medium text-white focus:border-blue-500 focus:outline-none"
+            className="rounded-lg border border-border bg-card/60 px-2 py-1 text-[11px] font-medium text-foreground focus:border-primary focus:outline-none"
           >
             {performanceMetricSchema.options.map((option) => (
-              <option key={option} value={option} className="bg-zinc-900">
+              <option key={option} value={option} className="bg-card">
                 {PERFORMANCE_METRIC_LABELS[option]}
               </option>
             ))}
@@ -182,8 +179,8 @@ export function MonthlyPerformanceChart({
         >
           <defs>
             <linearGradient id={`fill-${metric}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={colour} stopOpacity="0.28" />
-              <stop offset="100%" stopColor={colour} stopOpacity="0.02" />
+              <stop offset="0%" style={{ stopColor: colour, stopOpacity: 0.28 }} />
+              <stop offset="100%" style={{ stopColor: colour, stopOpacity: 0.02 }} />
             </linearGradient>
           </defs>
 
@@ -200,7 +197,7 @@ export function MonthlyPerformanceChart({
                   y1={y}
                   x2={VIEW_WIDTH - PAD.right}
                   y2={y}
-                  stroke="rgba(255,255,255,0.07)"
+                  style={{ stroke: 'color-mix(in oklch, var(--foreground) 7%, transparent)' }}
                   strokeWidth={1}
                   vectorEffect="non-scaling-stroke"
                 />
@@ -209,7 +206,7 @@ export function MonthlyPerformanceChart({
                     x={PAD.left - 8}
                     y={y + 3}
                     textAnchor="end"
-                    className="fill-zinc-600 text-[9px]"
+                    className="fill-muted-foreground text-[9px]"
                   >
                     {tick.label}
                   </text>
@@ -235,7 +232,7 @@ export function MonthlyPerformanceChart({
                 <polyline
                   points={line}
                   fill="none"
-                  stroke={colour}
+                  style={{ stroke: colour }}
                   strokeWidth={2}
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -252,7 +249,7 @@ export function MonthlyPerformanceChart({
               y1={PAD.top}
               x2={pointAt(hovered, hoveredValue).x}
               y2={PAD.top + PLOT_HEIGHT}
-              stroke="rgba(255,255,255,0.25)"
+              style={{ stroke: 'color-mix(in oklch, var(--foreground) 25%, transparent)' }}
               strokeWidth={1}
               vectorEffect="non-scaling-stroke"
             />
@@ -270,7 +267,7 @@ export function MonthlyPerformanceChart({
                   cy={PAD.top + PLOT_HEIGHT}
                   r={3}
                   fill="none"
-                  stroke="rgba(255,255,255,0.2)"
+                  style={{ stroke: 'color-mix(in oklch, var(--foreground) 20%, transparent)' }}
                   strokeWidth={1}
                   vectorEffect="non-scaling-stroke"
                 />
@@ -284,10 +281,9 @@ export function MonthlyPerformanceChart({
                 cx={point.x}
                 cy={point.y}
                 r={active ? 5 : 3.5}
-                fill={colour}
+                style={{ fill: colour, stroke: 'var(--card)' }}
                 // A surface-coloured ring, so an overlapping marker still reads
                 // as a distinct mark.
-                stroke="#0f141f"
                 strokeWidth={2}
                 vectorEffect="non-scaling-stroke"
               />
@@ -303,7 +299,7 @@ export function MonthlyPerformanceChart({
               textAnchor="middle"
               className={cn(
                 'text-[9px]',
-                hovered === index ? 'fill-zinc-200' : 'fill-zinc-600',
+                hovered === index ? 'fill-foreground' : 'fill-muted-foreground',
               )}
             >
               {point.month}
@@ -333,27 +329,27 @@ export function MonthlyPerformanceChart({
             identity, so the numbers stay legible. */}
         {hoveredPoint !== undefined && hoveredPoint !== null ? (
           <div
-            className="pointer-events-none absolute top-2 rounded-lg border border-white/[0.12] bg-[#0b0e16] px-2.5 py-1.5 shadow-xl"
+            className="pointer-events-none absolute top-2 rounded-lg border border-border bg-popover px-2.5 py-1.5 shadow-xl"
             style={{
               left: `${String(((PAD.left + (hovered ?? 0) * stepX) / VIEW_WIDTH) * 100)}%`,
               transform: 'translateX(-50%)',
             }}
           >
-            <p className="text-[10px] font-semibold text-zinc-200">{hoveredPoint.monthKey}</p>
+            <p className="text-[10px] font-semibold text-foreground">{hoveredPoint.monthKey}</p>
             <p className="flex items-center gap-1.5 text-[11px]">
               <span
                 aria-hidden="true"
                 className="size-2 shrink-0 rounded-full"
                 style={{ backgroundColor: colour }}
               />
-              <span className="tabular font-semibold text-white">
+              <span className="tabular font-semibold text-foreground">
                 {hoveredValue === null || hoveredValue === undefined
                   ? 'No data'
                   : formatValue(hoveredValue)}
               </span>
             </p>
             {hoveredPoint.hasData ? (
-              <p className="tabular text-[9px] text-zinc-500">
+              <p className="tabular text-[9px] text-muted-foreground">
                 {hoveredPoint.roomNightsSold} room-nights sold
               </p>
             ) : null}
@@ -363,20 +359,24 @@ export function MonthlyPerformanceChart({
 
       {/* The table view the method asks for, so the data is never colour-only. */}
       <details className="group">
-        <summary className="cursor-pointer text-[10px] text-zinc-600 transition-colors hover:text-zinc-400">
+        <summary className="cursor-pointer text-[10px] text-muted-foreground/80 transition-colors hover:text-muted-foreground">
           Show as a table
         </summary>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full border-collapse text-left">
-            <caption className="sr-only">
-              {PERFORMANCE_METRIC_LABELS[metric]} by month
-            </caption>
+            <caption className="sr-only">{PERFORMANCE_METRIC_LABELS[metric]} by month</caption>
             <thead>
-              <tr className="border-b border-white/[0.08]">
-                <th scope="col" className="py-1 pr-3 text-[9px] font-semibold tracking-wider text-zinc-600 uppercase">
+              <tr className="border-b border-border">
+                <th
+                  scope="col"
+                  className="py-1 pr-3 text-[9px] font-semibold tracking-wider text-muted-foreground/80 uppercase"
+                >
                   Month
                 </th>
-                <th scope="col" className="py-1 text-right text-[9px] font-semibold tracking-wider text-zinc-600 uppercase">
+                <th
+                  scope="col"
+                  className="py-1 text-right text-[9px] font-semibold tracking-wider text-muted-foreground/80 uppercase"
+                >
                   {PERFORMANCE_METRIC_LABELS[metric]}
                 </th>
               </tr>
@@ -385,9 +385,11 @@ export function MonthlyPerformanceChart({
               {monthlyData.map((point, index) => {
                 const value = values[index];
                 return (
-                  <tr key={point.monthKey} className="border-b border-white/[0.04] last:border-b-0">
-                    <td className="py-1 pr-3 text-[10px] text-zinc-400">{point.monthKey}</td>
-                    <td className="tabular py-1 text-right text-[10px] text-zinc-200">
+                  <tr key={point.monthKey} className="border-b border-border last:border-b-0">
+                    <td className="py-1 pr-3 text-[10px] text-muted-foreground">
+                      {point.monthKey}
+                    </td>
+                    <td className="tabular py-1 text-right text-[10px] text-foreground">
                       {value === null || value === undefined ? '—' : formatValue(value)}
                     </td>
                   </tr>

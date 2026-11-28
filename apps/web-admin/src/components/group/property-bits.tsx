@@ -14,9 +14,17 @@ import { PROPERTY_STATUS_LABELS, type PropertyStatus } from '@repo/types';
 /* -------------------------------------------------------------------------- */
 
 const STATUS_STYLE: Record<PropertyStatus, { dot: string; text: string; ring: string }> = {
-  ACTIVE: { dot: 'bg-emerald-400', text: 'text-emerald-300', ring: 'border-emerald-400/25 bg-emerald-500/[0.08]' },
-  ONBOARDING: { dot: 'bg-amber-400', text: 'text-amber-300', ring: 'border-amber-400/25 bg-amber-500/[0.08]' },
-  INACTIVE: { dot: 'bg-zinc-500', text: 'text-zinc-400', ring: 'border-white/[0.08] bg-white/[0.03]' },
+  ACTIVE: { dot: 'bg-success', text: 'text-success', ring: 'border-success/25 bg-success/[0.08]' },
+  ONBOARDING: {
+    dot: 'bg-warning',
+    text: 'text-warning',
+    ring: 'border-warning/25 bg-warning/[0.08]',
+  },
+  INACTIVE: {
+    dot: 'bg-muted-foreground',
+    text: 'text-muted-foreground',
+    ring: 'border-border bg-foreground/[0.03]',
+  },
 };
 
 export function StatusPill({ status }: { status: PropertyStatus }) {
@@ -44,12 +52,12 @@ export function StatusPill({ status }: { status: PropertyStatus }) {
 
 /** Deterministic tint per property, so a hotel keeps the same colour. */
 const TINTS = [
-  'from-sky-500/30 to-blue-600/30 text-sky-200',
-  'from-violet-500/30 to-indigo-600/30 text-violet-200',
-  'from-emerald-500/30 to-teal-600/30 text-emerald-200',
-  'from-amber-500/30 to-orange-600/30 text-amber-200',
-  'from-rose-500/30 to-pink-600/30 text-rose-200',
-  'from-cyan-500/30 to-sky-600/30 text-cyan-200',
+  'from-chart-2/30 to-primary/30 text-chart-2',
+  'from-chart-5/30 to-primary/30 text-chart-5',
+  'from-success/30 to-chart-4/30 text-success',
+  'from-warning/30 to-chart-3/30 text-warning',
+  'from-destructive/30 to-chart-3/30 text-destructive',
+  'from-chart-2/30 to-chart-2/30 text-chart-2',
 ] as const;
 
 function tintFor(key: string): string {
@@ -62,7 +70,10 @@ function tintFor(key: string): string {
 
 /** Two initials from a property name: "Grand Marine Goa" -> "GM". */
 function initialsFor(name: string): string {
-  const words = name.trim().split(/\s+/).filter((word) => word.length > 0);
+  const words = name
+    .trim()
+    .split(/\s+/)
+    .filter((word) => word.length > 0);
   if (words.length === 0) return '?';
   if (words.length === 1) return (words[0] ?? '').slice(0, 2).toUpperCase();
   return `${(words[0] ?? '')[0] ?? ''}${(words[1] ?? '')[0] ?? ''}`.toUpperCase();
@@ -99,10 +110,7 @@ export function PropertyBadge({ name, logoUrl, className }: PropertyBadgeProps) 
       <img
         src={logoUrl}
         alt=""
-        className={cn(
-          'size-10 shrink-0 rounded-lg border border-white/[0.08] object-cover',
-          className,
-        )}
+        className={cn('size-10 shrink-0 rounded-lg border border-border object-cover', className)}
       />
     );
   }
@@ -111,7 +119,7 @@ export function PropertyBadge({ name, logoUrl, className }: PropertyBadgeProps) 
     <span
       aria-hidden="true"
       className={cn(
-        'grid size-10 shrink-0 place-items-center rounded-lg border border-white/[0.08] bg-gradient-to-br text-xs font-semibold',
+        'grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-gradient-to-br text-xs font-semibold',
         tint,
         className,
       )}

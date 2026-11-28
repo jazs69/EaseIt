@@ -219,6 +219,30 @@ No-show (RS-13, `CancelReservationService.markNoShow`) runs the cancellation tra
 precisely because it has no existing reservation row to contend for — it creates one. Do not
 introduce a second path that takes inventory before the reservation row.
 
+The public booking engine (BE-03, `modules/booking-engine`) is **not** a second path: it books
+through `CreateReservationService.createForGuest`, the same transaction, with two differences.
+Its `before` hook takes `pg_advisory_xact_lock` on the quote id (one booking per signed quote)
+**before** any `inventory_day` lock, and nothing else takes that lock, so it adds no cycle. And it
+passes `allowOverbooking: false`: the locked sellable check excludes `overbookingAllowance`, so the
+public never sells the allowance (stricter than the CHECK, never looser). Its `after` hook writes
+`online_booking`, the audit row and, for pay-now, the folio in the same transaction. The Razorpay
+link is requested after commit. Raced in `booking-engine.test.mjs` (8 guests, last room) and
+`pnpm test:concurrency` (passing 2026-11-18).
+
+The channel manager (CM-04, `modules/channels`) is **not** a second path either. An OTA booking is
+applied by the worker through `CreateReservationService.createForChannel`, the same transaction,
+whose `before` hook takes `pg_advisory_xact_lock` on the provider booking
+(`channel-booking:<property>:<connection>:<booking id>`) **before** any `inventory_day` lock (taken
+nowhere else) and then refuses a room already linked in `channel_reservation`; its `after` hook
+writes that unique link and the audit row. It passes `allowOverbooking: true`: the channels are
+pushed physical stock only (`physical - sold - blocked`), so the allowance exists to absorb a sale
+the OTA made before a push landed; beyond it the CHECK refuses and the message goes to a person. An
+OTA cancellation goes through `CancelReservationService.cancelAsSystem`, the clerk's path with a null
+actor (reservation row first). ARI change capture is statement-level triggers on `inventory_day` and
+the rate tables that INSERT into `channel_ari_change` in the writer's transaction: no row locks, so
+the lock order above is unchanged. Raced in `channels.test.mjs` (6 concurrent applies of one
+revision book once; 6 desk bookings and an OTA booking for the last room: exactly one).
+
 - The lock is **always scoped by `propertyId` in the same predicate as the id**, so another
   property's stay is _not found_ rather than forbidden (§3.2). A row lock taken on id alone is a
   tenancy bug even when the subsequent read is scoped.
@@ -335,13 +359,26 @@ deterministic harness pinning both orderings; and bounded lock waits for room mo
   nothing else locks that table. Once a folio is invoiced, triggers refuse any new `folio_line`, any
   reopening of the folio and any UPDATE of the invoice, so a new folio-writing path cannot silently
   change an invoiced bill.
+  Bill-to-company (GP-07, `billToCompany`) is a folio write like the others (reservation → folio,
+  re-checks OPEN, company and balance under the lock) and inserts a `company_ledger_entry` in the
+  same transaction. A company payment locks only the `company` row `FOR NO KEY UPDATE`, which the
+  transfer's FK check (`FOR KEY SHARE`) does not wait on, so the two cannot deadlock. Both races are
+  in `guests-and-direct-billing.test.mjs` (passing since 2026-11-17).
+  A gateway payment (FO-15, `postGatewayPayment`) is a folio write too: reservation → folio locks, key
+  `razorpay_<payment id>` looked up under the lock with the unique index as backstop, so a webhook
+  and "Check payment" racing post once (`payment-links.test.mjs`). The Razorpay call is never inside
+  the transaction.
+  A work order (MA-01) that takes a room out of order locks the work order row, then the block row,
+  then `inventory_day` ascending, through `RoomBlockService.createWithin` / `restoreFromWithin`
+  in one transaction; nothing else locks a work order (`work-orders.test.mjs`).
 - **Create-reservation racing cancellation or a room move** on the same room type and dates.
 
 **Requirements for any future module writing these tables.** `nightaudit` now exists and follows them
 (`modules/nightaudit/night-audit.runner.ts`: no-shows via the RS-13 path, nightly charges under the
-reservation then folio locks). `housekeeping` and
-`channels` do not exist yet; when they write `reservation`, `reservation_room` or `inventory_day` they
-inherit all of the above, and specifically:
+reservation then folio locks). `channels` now exists and follows them (above: inbound bookings and
+cancellations only through `createForChannel` and `cancelAsSystem`). `housekeeping` writes none of
+these tables; any module that ever writes `reservation`, `reservation_room` or `inventory_day`
+inherits all of the above, and specifically:
 
 1. Take the **reservation row `FOR UPDATE` first**, scoped by `propertyId` in the same predicate, then
    `inventory_day` in ascending `stayDate`, `roomTypeId` order.
@@ -386,6 +423,13 @@ inherit all of the above, and specifically:
   (`pnpm db:app-role`), while migrations, seeds and fixtures use the owner login. Cross-property routes
   carry `@CrossProperty(reason)`; background code uses `withoutTenantScope(reason)` or
   `runInPropertyScope(propertyId)`. Array-form `$transaction([...])` is refused — use the callback form.
+- **RLS never helps an index** (PF-03, `docs/release/LOAD-AND-QUERY-PROFILE.md`). Its predicate,
+  `bypass = 'on' OR "propertyId" = …`, cannot become an index condition, so a query that leaves the
+  property to RLS cannot use a `propertyId`-led index and walks it end to end. Prisma relation loads
+  do exactly that (`WHERE "folioId" = …`). So a child table loaded through a relation also needs a
+  plain index on its parent id (as `reservation_room`, `reservation_night`, `folio_line`,
+  `reservation_guest` have), and raw SQL states `propertyId` on every joined table. Check with
+  `pnpm load:profile`, which flags both shapes.
 - A staff user's accessible properties are an explicit allowlist (`UserPropertyAccess`). Switching
   property re-authorizes; it does not merely change a dropdown.
 - **Required test.** For each module, a test that authenticates as Property A and asserts that reading,
@@ -604,7 +648,10 @@ pnpm audit:dry-run -- --property=<slug> --date=YYYY-MM-DD   # night audit, no wr
   with backoff, and a circuit breaker. A failing OTA must degrade the sync layer, never the front desk.
 - BullMQ jobs are idempotent and keyed so a retry cannot double-post a charge or re-send a confirmation.
   Set `attempts`, backoff, and a dead-letter destination on every queue. A job that fails permanently
-  must alert, not vanish.
+  must alert, not vanish. **As implemented** (OB-06, WK-11): the worker's `AlertMonitorService`
+  sends `DEAD` outbox rows with a NULL `alertedAt` to `ALERT_EMAIL_TO` / `ALERT_WEBHOOK_URL`, and
+  stamps `alertedAt` only after a sink accepts. Never alert inline from a failure path. That alert
+  is lost if the sink is down at that moment.
 
 ### Channel sync specifics
 

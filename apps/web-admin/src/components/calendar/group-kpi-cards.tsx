@@ -23,20 +23,20 @@ export function GroupKpiCards({ metrics, dateRange }: GroupKpiCardsProps) {
 
   return (
     <div className="grid gap-3 sm:grid-cols-3">
-      <article className="flex flex-col gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4">
-        <span className="flex items-center gap-1.5 text-sm text-zinc-400">
-          <Percent className="size-3.5 text-zinc-600" aria-hidden="true" />
+      <article className="flex flex-col gap-1.5 rounded-xl border border-border bg-foreground/[0.02] p-4">
+        <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          <Percent className="size-3.5 text-muted-foreground/80" aria-hidden="true" />
           Average occupancy
         </span>
-        <span className="tabular text-3xl font-bold text-white">
+        <span className="tabular text-3xl font-bold text-foreground">
           {metrics.averageOccupancy}%
         </span>
         {flat ? (
-          <span className="text-xs text-zinc-400">Level with the first day</span>
+          <span className="text-xs text-muted-foreground">Level with the first day</span>
         ) : (
           <span
             className={`flex items-center gap-1 text-xs ${
-              trendUp ? 'text-emerald-400' : 'text-rose-400'
+              trendUp ? 'text-success' : 'text-destructive'
             }`}
           >
             <TrendIcon className="size-3" aria-hidden="true" />
@@ -46,29 +46,29 @@ export function GroupKpiCards({ metrics, dateRange }: GroupKpiCardsProps) {
         )}
       </article>
 
-      <article className="flex flex-col gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4">
-        <span className="flex items-center gap-1.5 text-sm text-zinc-400">
-          <Building className="size-3.5 text-zinc-600" aria-hidden="true" />
+      <article className="flex flex-col gap-1.5 rounded-xl border border-border bg-foreground/[0.02] p-4">
+        <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          <Building className="size-3.5 text-muted-foreground/80" aria-hidden="true" />
           Properties
         </span>
-        <span className="tabular text-3xl font-bold text-white">
+        <span className="tabular text-3xl font-bold text-foreground">
           {metrics.propertiesCount}
         </span>
         {/* Honest about the difference: "showing data" is misleading when most
             of the portfolio has no room types configured yet. */}
-        <span className="text-xs text-zinc-400">
+        <span className="text-xs text-muted-foreground">
           {metrics.propertiesWithInventoryCount === metrics.propertiesCount
             ? 'Showing data'
             : `${String(metrics.propertiesWithInventoryCount)} with inventory set up`}
         </span>
       </article>
 
-      <article className="flex flex-col gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4">
-        <span className="text-sm text-zinc-400">Date range</span>
-        <span className="tabular text-3xl font-bold text-white">
+      <article className="flex flex-col gap-1.5 rounded-xl border border-border bg-foreground/[0.02] p-4">
+        <span className="text-sm text-muted-foreground">Date range</span>
+        <span className="tabular text-3xl font-bold text-foreground">
           {formatShort(dateRange.startDate)} &ndash; {formatShort(dateRange.endDate)}
         </span>
-        <span className="text-xs text-zinc-400">
+        <span className="text-xs text-muted-foreground">
           {dateRange.totalDays} day{dateRange.totalDays === 1 ? '' : 's'}
         </span>
       </article>

@@ -34,9 +34,9 @@ import {
 /* -------------------------------------------------------------------------- */
 
 const INPUT_BASE =
-  'w-full rounded-lg border bg-zinc-900/60 px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 transition-colors focus:outline-none focus:ring-1';
-const INPUT_OK = 'border-white/10 focus:border-blue-500 focus:ring-blue-500';
-const INPUT_ERROR = 'border-rose-500/50 focus:border-rose-500 focus:ring-rose-500';
+  'w-full rounded-lg border bg-card/60 px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:outline-none focus:ring-1';
+const INPUT_OK = 'border-border focus:border-primary focus:ring-ring';
+const INPUT_ERROR = 'border-destructive/50 focus:border-destructive focus:ring-destructive';
 
 /* -------------------------------------------------------------------------- */
 /*  Form                                                                      */
@@ -58,11 +58,7 @@ export interface LoginFormProps {
   initialError?: string | null;
 }
 
-export function LoginForm({
-  onChallenge,
-  onAuthenticated,
-  initialError = null,
-}: LoginFormProps) {
+export function LoginForm({ onChallenge, onAuthenticated, initialError = null }: LoginFormProps) {
   // Read the remembered address through the external store rather than an
   // on-mount effect: no cascading render, and no first frame showing an empty
   // field before the saved value arrives.
@@ -138,14 +134,21 @@ export function LoginForm({
       <div className="mx-auto w-full max-w-sm">
         {/* Header — centred logo, title and subtitle. */}
         <div className="flex flex-col items-center gap-4 text-center">
-          <span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-600">
-            <Hexagon className="size-5 text-white" strokeWidth={2.5} aria-hidden="true" />
+          <span className="grid size-10 place-items-center rounded-xl bg-primary">
+            <Hexagon
+              className="size-5 text-primary-foreground"
+              strokeWidth={2.5}
+              aria-hidden="true"
+            />
           </span>
           <div className="flex flex-col gap-2">
-            <h1 id="login-heading" className="text-3xl font-semibold tracking-tight text-white">
+            <h1
+              id="login-heading"
+              className="text-3xl font-semibold tracking-tight text-foreground"
+            >
               Log in
             </h1>
-            <p className="text-sm leading-relaxed text-balance text-zinc-500">
+            <p className="text-sm leading-relaxed text-balance text-muted-foreground">
               Autonomous front-desk management, channel sync and unified folios for your assigned
               property.
             </p>
@@ -156,10 +159,10 @@ export function LoginForm({
         {formError !== null && formError.length > 0 ? (
           <div
             role="alert"
-            className="mt-6 flex items-start gap-2.5 rounded-lg border border-rose-500/25 bg-rose-500/[0.07] px-3.5 py-3"
+            className="mt-6 flex items-start gap-2.5 rounded-lg border border-destructive/25 bg-destructive/[0.07] px-3.5 py-3"
           >
-            <CircleAlert className="mt-0.5 size-4 shrink-0 text-rose-400" aria-hidden="true" />
-            <p className="text-xs leading-relaxed text-rose-200">{formError}</p>
+            <CircleAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
+            <p className="text-xs leading-relaxed text-destructive">{formError}</p>
           </div>
         ) : null}
 
@@ -172,12 +175,12 @@ export function LoginForm({
         >
           {/* Email */}
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="email" className="text-xs font-medium text-zinc-300">
+            <label htmlFor="email" className="text-xs font-medium text-foreground/80">
               Work email
             </label>
             <div className="relative">
               <Mail
-                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-zinc-500"
+                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
               />
               <input
@@ -215,7 +218,7 @@ export function LoginForm({
               />
             </div>
             {errors.email !== undefined ? (
-              <p id="email-error" className="text-[11px] text-rose-300">
+              <p id="email-error" className="text-[11px] text-destructive">
                 {errors.email}
               </p>
             ) : null}
@@ -223,12 +226,12 @@ export function LoginForm({
 
           {/* Password */}
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="password" className="text-xs font-medium text-zinc-300">
+            <label htmlFor="password" className="text-xs font-medium text-foreground/80">
               Password
             </label>
             <div className="relative">
               <Lock
-                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-zinc-500"
+                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
               />
               <input
@@ -255,7 +258,7 @@ export function LoginForm({
                   setShowPassword((value) => !value);
                 }}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center rounded-md text-zinc-500 transition-colors hover:text-zinc-200"
+                className="absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center rounded-md text-muted-foreground transition-colors hover:text-foreground"
               >
                 {showPassword ? (
                   <EyeOff className="size-4" aria-hidden="true" />
@@ -265,7 +268,7 @@ export function LoginForm({
               </button>
             </div>
             {errors.password !== undefined ? (
-              <p id="password-error" className="text-[11px] text-rose-300">
+              <p id="password-error" className="text-[11px] text-destructive">
                 {errors.password}
               </p>
             ) : null}
@@ -289,11 +292,11 @@ export function LoginForm({
               />
               <span
                 aria-hidden="true"
-                className="grid size-4 shrink-0 place-items-center rounded border border-white/15 bg-zinc-900/60 transition-colors peer-checked:border-blue-500 peer-checked:bg-blue-500 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500/50 peer-checked:[&>svg]:scale-100"
+                className="grid size-4 shrink-0 place-items-center rounded border border-foreground/15 bg-card/60 transition-colors peer-checked:border-primary peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring/50 peer-checked:[&>svg]:scale-100"
               >
                 <svg
                   viewBox="0 0 12 12"
-                  className="size-3 scale-0 text-white transition-transform"
+                  className="size-3 scale-0 text-foreground transition-transform"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth={2}
@@ -303,14 +306,14 @@ export function LoginForm({
                   <path d="M2.5 6.5 5 9l4.5-5.5" />
                 </svg>
               </span>
-              <span className="text-xs text-zinc-400 transition-colors group-hover:text-zinc-300">
+              <span className="text-xs text-muted-foreground transition-colors group-hover:text-foreground/80">
                 Remember this terminal
               </span>
             </label>
 
             <a
               href="/forgot-password"
-              className="text-sm text-zinc-400 transition hover:text-blue-400"
+              className="text-sm text-muted-foreground transition hover:text-primary"
             >
               Forgot password?
             </a>
@@ -320,7 +323,7 @@ export function LoginForm({
           <button
             type="submit"
             disabled={submitting}
-            className="mt-1 inline-flex items-center justify-center gap-2 rounded-lg bg-white py-2.5 text-sm font-medium text-black transition hover:bg-zinc-200 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
+            className="mt-1 inline-flex items-center justify-center gap-2 rounded-lg bg-foreground py-2.5 text-sm font-medium text-background transition hover:bg-foreground/90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
           >
             {submitting ? (
               <>
@@ -332,7 +335,7 @@ export function LoginForm({
             )}
           </button>
 
-          <p className="text-center text-[11px] text-zinc-600">
+          <p className="text-center text-[11px] text-muted-foreground/80">
             We will email you a single-use code to finish signing in.
           </p>
         </form>
@@ -350,24 +353,10 @@ export function LoginForm({
         </div>
 
         {/* Legal */}
-        <p className="mt-6 text-center text-[11px] leading-relaxed text-zinc-600">
-          <span>
-            By signing in, you agree to property audit logging and our{' '}
-            <a
-              href="#terms"
-              className="text-zinc-500 underline-offset-2 hover:text-zinc-300 hover:underline"
-            >
-              Terms of Service
-            </a>{' '}
-            &amp;{' '}
-            <a
-              href="#privacy"
-              className="text-zinc-500 underline-offset-2 hover:text-zinc-300 hover:underline"
-            >
-              Privacy Policy
-            </a>
-            .
-          </span>
+        <p className="mt-6 text-center text-[11px] leading-relaxed text-muted-foreground/80">
+          {/* Stated, not linked: there are no staff terms or privacy documents
+              to point at, and `#terms` / `#privacy` links led nowhere. */}
+          <span>Everything you do after signing in is recorded in the property’s audit log.</span>
         </p>
       </div>
     </div>

@@ -17,28 +17,28 @@ const STATS: readonly HeroStat[] = [
 export function Hero() {
   return (
     <section className="relative isolate overflow-hidden px-4 pt-20 pb-16 sm:px-6 sm:pt-28 lg:px-8">
-      <AmbientGlow at="50% 0%" rgb="59 130 246" opacity={0.2} />
-      <AmbientGlow at="15% 20%" rgb="129 140 248" opacity={0.12} />
-      <AmbientGlow at="85% 10%" rgb="168 85 247" opacity={0.1} />
+      <AmbientGlow at="50% 0%" color="var(--primary)" opacity={0.2} />
+      <AmbientGlow at="15% 20%" color="var(--chart-2)" opacity={0.12} />
+      <AmbientGlow at="85% 10%" color="var(--chart-5)" opacity={0.1} />
 
       <div className="mx-auto flex max-w-4xl flex-col items-center gap-8 text-center">
         <Pill icon={Sparkles} className="animate-none">
           Introducing EaseIt AI 2.0
-          <span className="text-zinc-600" aria-hidden="true">
+          <span className="text-muted-foreground/80" aria-hidden="true">
             •
           </span>
-          <span className="text-zinc-400">Autonomous Hospitality</span>
+          <span className="text-muted-foreground">Autonomous Hospitality</span>
         </Pill>
 
-        <h1 className="text-4xl font-semibold tracking-tight text-balance text-white sm:text-5xl lg:text-6xl">
+        <h1 className="text-4xl font-semibold tracking-tight text-balance text-foreground sm:text-5xl lg:text-6xl">
           The modern operating system for{' '}
-          <span className="bg-gradient-to-r from-sky-300 via-blue-400 to-indigo-400 bg-clip-text font-serif text-transparent italic">
+          <span className="bg-gradient-to-r from-chart-2 via-primary to-primary bg-clip-text font-serif text-transparent italic">
             autonomous
           </span>{' '}
           hotels
         </h1>
 
-        <p className="max-w-2xl text-base leading-relaxed text-zinc-400 sm:text-lg">
+        <p className="max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
           One platform for your property management system, two-way channel distribution and an AI
           guest concierge. Run the whole portfolio from a single tenant-isolated database — no
           overbooking, no nightly spreadsheet reconciliation, no OTA commission on direct stays.

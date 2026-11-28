@@ -32,7 +32,12 @@
 	reverse_proxy web-booking:3000
 }
 
+# The www address sends guests to the hotel's booking site. The EaseIt
+# marketing site (web-marketing) is not deployed for a single-hotel launch:
+# it describes the software, not the hotel. 302, not 301, so a real hotel
+# website can take this address later without browsers having cached a
+# permanent redirect.
 {$MARKETING_DOMAIN} {
 	import common
-	reverse_proxy web-marketing:3000
+	redir https://{$BOOKING_DOMAIN}/ 302
 }

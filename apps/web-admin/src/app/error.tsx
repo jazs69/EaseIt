@@ -42,13 +42,15 @@ export default function AppError({
     <main className="flex min-h-screen w-full flex-col items-center justify-center gap-6 px-4 py-16 text-center">
       <div
         role="alert"
-        className="flex flex-col items-center gap-4 rounded-xl border border-white/[0.1] bg-white/[0.02] px-6 py-10"
+        className="flex flex-col items-center gap-4 rounded-xl border border-border bg-foreground/[0.02] px-6 py-10"
       >
-        <AlertTriangle className="size-6 text-amber-400" aria-hidden="true" />
+        <AlertTriangle className="size-6 text-warning" aria-hidden="true" />
 
         <div className="flex flex-col gap-2">
-          <h1 className="text-lg font-semibold tracking-tight text-white">Something went wrong</h1>
-          <p className="max-w-md text-sm leading-relaxed text-zinc-400">
+          <h1 className="text-lg font-semibold tracking-tight text-foreground">
+            Something went wrong
+          </h1>
+          <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
             EaseIt could not finish loading this page. The service may be temporarily unavailable.
             Nothing has been changed.
           </p>

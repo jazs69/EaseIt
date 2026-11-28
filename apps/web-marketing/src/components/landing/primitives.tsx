@@ -25,9 +25,9 @@ export function GlassPanel({ children, className, interactive = false }: GlassPa
   return (
     <div
       className={cn(
-        'rounded-2xl border border-white/[0.08] bg-white/[0.02] backdrop-blur-md',
+        'rounded-2xl border border-border bg-foreground/[0.02] backdrop-blur-md',
         interactive &&
-          'transition-colors duration-300 hover:border-blue-500/30 hover:bg-white/[0.04]',
+          'transition-colors duration-300 hover:border-primary/30 hover:bg-foreground/[0.04]',
         className,
       )}
     >
@@ -50,8 +50,8 @@ export function Pill({ children, className, icon: Icon }: PillProps) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.03]',
-        'px-3 py-1 text-xs font-medium text-zinc-300 backdrop-blur-md',
+        'inline-flex items-center gap-2 rounded-full border border-border bg-foreground/[0.03]',
+        'px-3 py-1 text-xs font-medium text-foreground/80 backdrop-blur-md',
         className,
       )}
     >
@@ -70,10 +70,10 @@ export interface StatPillProps {
 
 export function StatPill({ value, label, icon: Icon }: StatPillProps) {
   return (
-    <div className="inline-flex items-center gap-2.5 rounded-full border border-white/[0.08] bg-white/[0.02] px-4 py-2 backdrop-blur-md">
-      {Icon ? <Icon className="size-4 shrink-0 text-blue-400" aria-hidden="true" /> : null}
-      <span className="tabular text-sm font-semibold text-white">{value}</span>
-      <span className="text-sm text-zinc-500">{label}</span>
+    <div className="inline-flex items-center gap-2.5 rounded-full border border-border bg-foreground/[0.02] px-4 py-2 backdrop-blur-md">
+      {Icon ? <Icon className="size-4 shrink-0 text-primary" aria-hidden="true" /> : null}
+      <span className="tabular text-sm font-semibold text-foreground">{value}</span>
+      <span className="text-sm text-muted-foreground">{label}</span>
     </div>
   );
 }
@@ -92,7 +92,7 @@ export function GradientText({ children, className }: GradientTextProps) {
   return (
     <span
       className={cn(
-        'bg-gradient-to-r from-sky-300 via-blue-400 to-indigo-400 bg-clip-text text-transparent',
+        'bg-gradient-to-r from-chart-2 via-primary to-primary bg-clip-text text-transparent',
         className,
       )}
     >
@@ -125,17 +125,17 @@ export function SectionHeading({
       )}
     >
       {eyebrow ? (
-        <span className="text-xs font-semibold tracking-[0.2em] text-blue-400 uppercase">
+        <span className="text-xs font-semibold tracking-[0.2em] text-primary uppercase">
           {eyebrow}
         </span>
       ) : null}
-      <h2 className="max-w-3xl text-3xl font-semibold tracking-tight text-balance text-white sm:text-4xl">
+      <h2 className="max-w-3xl text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl">
         {title}
       </h2>
       {description ? (
         <p
           className={cn(
-            'max-w-2xl text-base leading-relaxed text-zinc-400',
+            'max-w-2xl text-base leading-relaxed text-muted-foreground',
             align === 'center' && 'mx-auto',
           )}
         >
@@ -153,8 +153,8 @@ export function SectionHeading({
 export interface AmbientGlowProps {
   /** CSS position of the glow centre, e.g. "50% 30%". */
   at?: string;
-  /** Tailwind colour channels as `r g b`. Defaults to blue-500. */
-  rgb?: string;
+  /** Any CSS colour, normally a theme token such as `var(--primary)`. */
+  color?: string;
   opacity?: number;
   className?: string;
 }
@@ -165,7 +165,7 @@ export interface AmbientGlowProps {
  */
 export function AmbientGlow({
   at = '50% 30%',
-  rgb = '59 130 246',
+  color = 'var(--primary)',
   opacity = 0.18,
   className,
 }: AmbientGlowProps) {
@@ -174,7 +174,7 @@ export function AmbientGlow({
       aria-hidden="true"
       className={cn('pointer-events-none absolute inset-0 -z-10', className)}
       style={{
-        backgroundImage: `radial-gradient(circle at ${at}, rgb(${rgb} / ${String(opacity)}), transparent 70%)`,
+        backgroundImage: `radial-gradient(circle at ${at}, color-mix(in oklch, ${color} ${String(Math.round(opacity * 100))}%, transparent), transparent 70%)`,
       }}
     />
   );
@@ -186,7 +186,7 @@ export function HairlineDivider({ className }: { className?: string }) {
     <div
       aria-hidden="true"
       className={cn(
-        'h-px w-full bg-gradient-to-r from-transparent via-white/[0.08] to-transparent',
+        'h-px w-full bg-gradient-to-r from-transparent via-foreground/[0.08] to-transparent',
         className,
       )}
     />
@@ -225,9 +225,9 @@ export function CtaButton({
 
   const variants: Record<'primary' | 'secondary', string> = {
     primary:
-      'bg-white text-zinc-950 ring-2 ring-blue-500/0 hover:ring-blue-500/40 hover:shadow-[0_0_32px_-4px_rgba(59,130,246,0.55)]',
+      'bg-foreground text-background ring-2 ring-ring/0 hover:ring-ring/40 hover:shadow-[0_0_32px_-4px_color-mix(in_oklch,var(--primary)_55%,transparent)]',
     secondary:
-      'border border-white/[0.12] bg-white/[0.03] text-white backdrop-blur-md hover:border-white/25 hover:bg-white/[0.07]',
+      'border border-border bg-foreground/[0.03] text-foreground backdrop-blur-md hover:border-foreground/25 hover:bg-foreground/[0.07]',
   };
 
   const iconNode = Icon ? <Icon className="size-4 shrink-0" aria-hidden="true" /> : null;

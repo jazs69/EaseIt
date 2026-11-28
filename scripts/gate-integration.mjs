@@ -241,6 +241,11 @@ const suites = [
     why: 'single-use expiring reset and invitation links, sessions revoked on reset, invite/accept, deactivation blocks sign-in and sessions; needs MAIL_CAPTURE_DIR shared with the API',
   },
   {
+    name: 'two-factor sign-in (AU-02)',
+    script: 'test/integration/two-factor.test.mjs',
+    why: 'password alone sets no cookie, one emailed code, right code once, replay and superseded codes refused, attempts left, five wrong burn it, expiry spends nothing, resend cooldown, parallel guesses never compare more than five codes (deterministic, under a held row lock); needs MAIL_CAPTURE_DIR shared with the API',
+  },
+  {
     name: 'housekeeping (HK-01 .. HK-05)',
     script: 'test/integration/housekeeping.test.mjs',
     why: 'board, one active task per room and type under a race, assignment and completion tracking, inspection gating, housekeeping blind to folios, tenancy',
@@ -249,6 +254,56 @@ const suites = [
     name: 'unavailable permissions (AU-13)',
     script: 'test/integration/unavailable-permissions.test.mjs',
     why: 'custom roles cannot grant unbuilt features; no role or session reports them',
+  },
+  {
+    name: 'alerting (OB-06, WK-11)',
+    script: 'test/integration/alerting.test.mjs',
+    why: 'a dead letter reaches a webhook/email and is stamped once; a sink outage or timeout loses nothing; stuck leases alert with a cooldown; production needs a sink',
+  },
+  {
+    name: 'audit log viewer (AD-03)',
+    script: 'test/integration/audit-log.test.mjs',
+    why: 'audit_log:read required; another property 404; actor/entity/event filters; hotel-local dates; paging exact at microsecond precision',
+  },
+  {
+    name: 'snapshot reports (RP-05, RP-08, RP-09, RP-10, GR-02)',
+    script: 'test/integration/snapshot-reports.test.mjs',
+    why: 'closed days read from daily_snapshot, never the live counters: revenue, flash, sales, dashboard, group view; tax report reconciles to folio tax lines; 403 housekeeping, 404 another property',
+  },
+  {
+    name: 'guests and direct billing (GP-02, GP-07)',
+    script: 'test/integration/guests-and-direct-billing.test.mjs',
+    why: 'profiles suggest by email/phone and never merge; links refused across profiles and properties; bill-to-company 8-way race gives one transfer mirrored by one folio line; company payments capped, 8-way race gives one; invoice balance is the billed amount; append-only ledger; 403/404',
+  },
+  {
+    name: 'payment links (FO-15, FO-16)',
+    script: 'test/integration/payment-links.test.mjs',
+    why: 'Razorpay stand-in: per-property switch, one link per key, signed webhook only, a captured payment posted once under repeated webhooks and 6 racing checks, captured-after-close flagged not posted, cancel, ledger, 403/404, cross-property webhook refused; API needs the RAZORPAY_* test values',
+  },
+  {
+    name: 'work orders (MA-01)',
+    script: 'test/integration/work-orders.test.mjs',
+    why: 'out of order raises inventory_day.blocked per date via a MAINTENANCE block in one transaction; occupied room refused; resolve gives back from the business date (past nights kept); 8-way resolve moves the counter once; 8-way out-of-order gives one; 403/404; same-property trigger',
+  },
+  {
+    name: 'observability (OB-05)',
+    script: 'test/integration/observability.test.mjs',
+    why: 'traceparent and x-request-id on every response, an incoming trace continued and a forged one replaced; /metrics refuses without METRICS_TOKEN and labels requests by route template, never ids',
+  },
+  {
+    name: 'bulk import and export (IE-01, IE-02)',
+    script: 'test/integration/data-exchange.test.mjs',
+    why: 'dry run writes nothing; commit needs the dry-run digest and lands all or nothing with audit rows; rate nights per date; 11 refusal kinds; re-import UNCHANGED; 6-way commit creates once; import racing the rooms screen leaves one room; export audited, formula-safe, windowed, round-trips; 403/404',
+  },
+  {
+    name: 'public booking engine (BE-01..BE-05, AV-08, AV-09)',
+    script: 'test/integration/booking-engine.test.mjs',
+    why: 'slug resolved server-side (unknown/inactive 404, spoofed header ignored); search offers only sellable categories on public plans; cached search vs live quote; the held price survives a rate change; tampered/expired/cross-property quotes refused with nothing written; 6 parallel submits of one quote book once; 8 guests racing for the last room: exactly one wins, sold = live rows per date and category; overbooking allowance never sold publicly; pay-now link, captured once under 3 webhooks; access token or 404; throttled; Razorpay stand-in on 4993',
+  },
+  {
+    name: 'channel manager (CM-01..CM-05)',
+    script: 'test/integration/channels.test.mjs',
+    why: 'triggers record ARI changes in the writing transaction under RLS (nothing while paused, allowance-only ignored); one push in flight per connection, debounced; availability = physical - sold - blocked, plan rate, restrictions, stop-sell; rows deleted only on acknowledgement; 5xx retryable, 422 permanent; every call logged; pull stores raw without card data before acknowledging; 6 concurrent applies book once; unmapped/unreadable/modified/earlier-revision go to a person; OTA cancel releases each night once; guest in house not cancelled; last room raced by 6 desk bookings and an OTA booking: exactly one wins, sold = live rows per date and category; 403/404 tenancy; Channex stand-in on 4994, API needs CHANNEX_API_KEY/CHANNEX_BASE_URL test values',
   },
 ];
 

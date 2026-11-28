@@ -15,6 +15,14 @@
  * the consuming app.
  * ======================================================================== */
 
+/* The ten colour themes (tweakcn format). Each is `[data-theme='<slug>']` for
+ * light and `[data-theme='<slug>'].dark` for dark, both on <html>. CSS requires
+ * @import first, so the EaseIt defaults below are written as `:where(:root)`
+ * and `:where(.dark)` (zero specificity) and any theme wins regardless of
+ * order. Tokens a theme does not set (success, warning, room-status) keep the
+ * EaseIt values. See THEMING.md. */
+@import './themes/index.css';
+
 /* The shared component library lives outside each app's own tree, so Tailwind
  * has to be told to scan it. Resolved relative to this file. */
 @source '../../ui/src';
@@ -26,8 +34,14 @@
 /* ---------------------------------------------------------------------------
  * Raw palette - light theme. shadcn/ui-compatible token names, oklch values.
  * ------------------------------------------------------------------------ */
-:root {
+:where(:root) {
   --radius: 0.625rem;
+
+  /* Fallback stacks for a page rendered without a data-theme (never in
+   * practice: the root layouts always set one). Themes override these. */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --tracking-normal: 0em;
 
   /* Layered elevation for cards that float above a dimmed backdrop - the
    * sign-in dialog and the verification panel. Stacked small shadows read as
@@ -95,7 +109,7 @@
 /* ---------------------------------------------------------------------------
  * Dark theme. Only the token values change, never the token names.
  * ------------------------------------------------------------------------ */
-.dark {
+:where(.dark) {
   /* On a near-black surface the light theme's grey shadows are invisible, so
    * the lift comes from a hairline rim and an inset highlight instead. */
   --elevated-lg:
@@ -225,8 +239,20 @@
    * 95% scale once the animation finishes. */
   --animate-menu-in: menu-in 150ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+  /* Self-references on purpose: with `inline`, `font-sans` compiles to
+   * `font-family: var(--font-sans)`, which resolves to the active theme's
+   * stack at runtime. */
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+
+  --shadow-2xs: var(--shadow-2xs);
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow: var(--shadow);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-xl: var(--shadow-xl);
+  --shadow-2xl: var(--shadow-2xl);
 
   /* Reservation calendar grid: fixed night/room cell sizing keeps the
    * room x date grid aligned under horizontal virtual scrolling. */
@@ -273,7 +299,35 @@
   }
 }
 
+/* The staff app's refresh progress bar (web-admin use-refresh.tsx). */
+@keyframes refresh-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
 @layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  .dark {
+    color-scheme: dark;
+  }
+
+  ::selection {
+    background-color: color-mix(in oklch, var(--color-primary) 30%, transparent);
+    color: var(--color-foreground);
+  }
+
+  :focus-visible {
+    outline: 2px solid color-mix(in oklch, var(--color-ring) 70%, transparent);
+    outline-offset: 2px;
+  }
+
   * {
     border-color: var(--color-border);
     outline-color: color-mix(in oklch, var(--color-ring) 50%, transparent);
@@ -283,13 +337,70 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+    letter-spacing: var(--tracking-normal);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+  }
+
+  /* Clickable things show a pointer.
+   *
+   * Tailwind v4's preflight no longer gives buttons `cursor: pointer` (v3 did),
+   * so every <button> in all three apps showed the arrow. Restored here, in the
+   * base layer, so a utility on the element (`cursor-not-allowed`,
+   * `cursor-default` on a click-away backdrop) still wins. Disabled controls
+   * get `not-allowed`, which says "this is a control, and it is off". */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='menuitem']:not([aria-disabled='true']),
+  [role='menuitemradio'],
+  [role='menuitemcheckbox'],
+  [role='option']:not([aria-disabled='true']),
+  [role='tab']:not([aria-disabled='true']),
+  [role='switch']:not([aria-disabled='true']),
+  [role='checkbox']:not([aria-disabled='true']),
+  [role='radio']:not([aria-disabled='true']),
+  a[href],
+  summary,
+  select:not(:disabled),
+  label:has(> input:not(:disabled):is([type='checkbox'], [type='radio'])),
+  input:not(:disabled):is(
+      [type='checkbox'],
+      [type='radio'],
+      [type='submit'],
+      [type='button'],
+      [type='reset'],
+      [type='file'],
+      [type='color'],
+      [type='range']
+    ),
+  input:not(:disabled)::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
   }
 
   /* Operational numbers (rates, folio balances, occupancy) must line up in
    * columns - tabular figures are functional here, not cosmetic. */
   .tabular {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+/* A 150ms cross-fade while the colour theme changes. The class is added to
+ * <html> by ColorThemeProvider for one frame budget and then removed, so
+ * ordinary hovers keep their own timing. Skipped for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-transition,
+  html.theme-transition *,
+  html.theme-transition *::before,
+  html.theme-transition *::after {
+    transition-property: background-color, color, border-color, fill, stroke !important;
+    transition-duration: 150ms !important;
+    transition-timing-function: ease-out !important;
   }
 }

@@ -35,30 +35,8 @@
   }
 }
 
-/* ---------------------------------------------------------------------------
- * Dark-first page chrome. The marketing site commits to one look rather than
- * following the OS, so these are set directly instead of via tokens.
- * ------------------------------------------------------------------------ */
-
 @layer base {
   html {
     scroll-behavior: smooth;
-    color-scheme: dark;
-  }
-
-  body {
-    background-color: #09090b;
-    color: oklch(0.985 0 0);
-  }
-
-  ::selection {
-    background-color: rgb(59 130 246 / 0.3);
-    color: #fff;
-  }
-
-  /* A focus ring that stays visible against pitch black. */
-  :focus-visible {
-    outline: 2px solid rgb(96 165 250 / 0.7);
-    outline-offset: 2px;
   }
 }

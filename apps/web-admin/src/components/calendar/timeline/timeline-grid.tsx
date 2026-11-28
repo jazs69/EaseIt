@@ -55,11 +55,12 @@ const COLUMN_MIN: Record<TimelineTimeframe, string> = {
 const ROOM_COLUMN = '11.5rem';
 
 const BLOCK_TONE: Record<TimelineBlock['colourVariant'], string> = {
-  amber: 'bg-amber-500/25 border-amber-400/50 text-amber-100 hover:bg-amber-500/40',
-  emerald: 'bg-emerald-500/25 border-emerald-400/50 text-emerald-100 hover:bg-emerald-500/40',
-  zinc: 'bg-zinc-500/25 border-zinc-400/40 text-zinc-200 hover:bg-zinc-500/40',
-  slate: 'bg-slate-500/25 border-slate-400/40 text-slate-200 hover:bg-slate-500/40',
-  rose: 'bg-rose-500/25 border-rose-400/50 text-rose-100 hover:bg-rose-500/40',
+  amber: 'bg-warning/25 border-warning/50 text-warning hover:bg-warning/40',
+  emerald: 'bg-success/25 border-success/50 text-success hover:bg-success/40',
+  zinc: 'bg-muted-foreground/25 border-muted-foreground/40 text-foreground hover:bg-muted-foreground/40',
+  slate:
+    'bg-muted-foreground/25 border-muted-foreground/40 text-foreground hover:bg-muted-foreground/40',
+  rose: 'bg-destructive/25 border-destructive/50 text-destructive hover:bg-destructive/40',
 };
 
 export interface TimelineGridProps {
@@ -117,7 +118,7 @@ export function TimelineGrid({ calendar, onSelectBlock, onCreateAt }: TimelineGr
      * `min-h-0` lets it shrink inside the flex column rather than growing to
      * fit every room and handing the scrolling back to the page.
      */
-    <div className="min-h-0 flex-1 overflow-auto rounded-xl border border-white/[0.08] bg-[#0b0b0d]">
+    <div className="min-h-0 flex-1 overflow-auto rounded-xl border border-border bg-card">
       {/* The content is at least as wide as its columns demand, so it scrolls
           when it has to and stretches when there is room. */}
       <div
@@ -153,33 +154,33 @@ export function TimelineGrid({ calendar, onSelectBlock, onCreateAt }: TimelineGr
         */}
         <div className="sticky top-0 z-20">
           <div
-            className="grid border-b border-white/[0.1] bg-[#0e0e11]"
+            className="grid border-b border-border bg-card"
             style={{ gridTemplateColumns: gridTemplate }}
           >
-            <div className="sticky left-0 z-10 flex items-center border-r border-white/[0.1] bg-[#0e0e11] px-3 py-2.5 text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
+            <div className="sticky left-0 z-10 flex items-center border-r border-border bg-card px-3 py-2.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
               Rooms
             </div>
             {calendar.columns.map((column) => (
               <div
                 key={column.key}
                 className={cn(
-                  'flex flex-col items-center justify-center border-r border-white/[0.06] px-0.5 py-2',
-                  column.isWeekend && !isHourly && 'bg-white/[0.02]',
-                  column.isToday && 'bg-rose-500/[0.07]',
-                  column.startsMonth && isMonth && 'border-l border-l-white/20',
+                  'flex flex-col items-center justify-center border-r border-border px-0.5 py-2',
+                  column.isWeekend && !isHourly && 'bg-foreground/[0.02]',
+                  column.isToday && 'bg-destructive/[0.07]',
+                  column.startsMonth && isMonth && 'border-l border-l-foreground/20',
                 )}
               >
                 {/* Month view stacks the date number over a single weekday
                   letter; everything else reads weekday, then date, then year. */}
                 {isMonth ? (
                   <>
-                    <span className="tabular text-[11px] font-semibold text-zinc-200">
+                    <span className="tabular text-[11px] font-semibold text-foreground">
                       {column.primaryLabel}
                     </span>
                     <span
                       className={cn(
                         'text-[9px] font-medium',
-                        column.isToday ? 'text-rose-300' : 'text-zinc-600',
+                        column.isToday ? 'text-destructive' : 'text-muted-foreground/80',
                       )}
                     >
                       {column.secondaryLabel}
@@ -191,17 +192,17 @@ export function TimelineGrid({ calendar, onSelectBlock, onCreateAt }: TimelineGr
                       <span
                         className={cn(
                           'text-[10px] font-semibold tracking-wide',
-                          column.isToday ? 'text-rose-300' : 'text-zinc-500',
+                          column.isToday ? 'text-destructive' : 'text-muted-foreground',
                         )}
                       >
                         {column.secondaryLabel}
                       </span>
                     ) : null}
-                    <span className="tabular text-[11px] font-medium text-zinc-200">
+                    <span className="tabular text-[11px] font-medium text-foreground">
                       {column.primaryLabel}
                     </span>
                     {column.tertiaryLabel !== null ? (
-                      <span className="tabular text-[9px] text-zinc-600">
+                      <span className="tabular text-[9px] text-muted-foreground/80">
                         {column.tertiaryLabel}
                       </span>
                     ) : null}
@@ -213,10 +214,10 @@ export function TimelineGrid({ calendar, onSelectBlock, onCreateAt }: TimelineGr
 
           {/* ---- Inventory strip ---------------------------------------- */}
           <div
-            className="grid border-b border-white/[0.1] bg-[#101014]"
+            className="grid border-b border-border bg-card"
             style={{ gridTemplateColumns: gridTemplate }}
           >
-            <div className="sticky left-0 z-10 flex items-center border-r border-white/[0.1] bg-[#101014] px-3 py-2 text-[10px] font-semibold text-zinc-400">
+            <div className="sticky left-0 z-10 flex items-center border-r border-border bg-card px-3 py-2 text-[10px] font-semibold text-muted-foreground">
               All rooms &mdash; sold / total
             </div>
 
@@ -224,15 +225,15 @@ export function TimelineGrid({ calendar, onSelectBlock, onCreateAt }: TimelineGr
               spans the whole strip rather than being repeated 24 times. */}
             {isHourly ? (
               <div
-                className="flex items-center justify-center gap-2 border-r border-white/[0.06] px-2 py-1.5"
+                className="flex items-center justify-center gap-2 border-r border-border px-2 py-1.5"
                 style={{ gridColumn: `2 / span ${String(columnCount)}` }}
               >
                 {calendar.dailySummary[0] === undefined ? null : (
                   <>
-                    <span className="tabular text-[11px] font-bold text-white">
+                    <span className="tabular text-[11px] font-bold text-foreground">
                       {calendar.dailySummary[0].sold}/{calendar.dailySummary[0].total}
                     </span>
-                    <span className="tabular text-[10px] text-zinc-500">
+                    <span className="tabular text-[10px] text-muted-foreground">
                       {calendar.dailySummary[0].available} available on {calendar.windowStart}
                     </span>
                   </>
@@ -242,17 +243,17 @@ export function TimelineGrid({ calendar, onSelectBlock, onCreateAt }: TimelineGr
               calendar.dailySummary.map((summary) => (
                 <div
                   key={summary.date}
-                  className="flex flex-col items-center justify-center border-r border-white/[0.06] px-0.5 py-1.5"
+                  className="flex flex-col items-center justify-center border-r border-border px-0.5 py-1.5"
                   title={`${String(summary.sold)} sold, ${String(summary.blocked)} blocked, ${String(summary.available)} available of ${String(summary.total)}`}
                 >
-                  <span className="tabular text-[11px] font-bold text-white">
+                  <span className="tabular text-[11px] font-bold text-foreground">
                     {summary.sold}/{summary.total}
                   </span>
                   {isMonth ? null : (
                     <span
                       className={cn(
                         'tabular text-[9px]',
-                        summary.available === 0 ? 'text-rose-400' : 'text-zinc-500',
+                        summary.available === 0 ? 'text-destructive' : 'text-muted-foreground',
                       )}
                     >
                       {summary.available} avail
@@ -285,18 +286,18 @@ export function TimelineGrid({ calendar, onSelectBlock, onCreateAt }: TimelineGr
 
         {/* ---- Available footer --------------------------------------- */}
         <div
-          className="sticky bottom-0 z-20 grid border-t border-white/[0.1] bg-[#101014]"
+          className="sticky bottom-0 z-20 grid border-t border-border bg-card"
           style={{ gridTemplateColumns: gridTemplate }}
         >
-          <div className="sticky left-0 z-10 flex items-center border-r border-white/[0.1] bg-[#101014] px-3 py-2 text-[10px] font-semibold text-zinc-400">
+          <div className="sticky left-0 z-10 flex items-center border-r border-border bg-card px-3 py-2 text-[10px] font-semibold text-muted-foreground">
             Available rooms
           </div>
           {isHourly ? (
             <div
-              className="flex items-center justify-center border-r border-white/[0.06] py-2"
+              className="flex items-center justify-center border-r border-border py-2"
               style={{ gridColumn: `2 / span ${String(columnCount)}` }}
             >
-              <span className="tabular text-[11px] font-bold text-emerald-300">
+              <span className="tabular text-[11px] font-bold text-success">
                 {calendar.dailySummary[0]?.available ?? 0}/{calendar.dailySummary[0]?.total ?? 0}
               </span>
             </div>
@@ -304,16 +305,16 @@ export function TimelineGrid({ calendar, onSelectBlock, onCreateAt }: TimelineGr
             calendar.dailySummary.map((summary) => (
               <div
                 key={summary.date}
-                className="flex items-center justify-center border-r border-white/[0.06] px-0.5 py-2"
+                className="flex items-center justify-center border-r border-border px-0.5 py-2"
               >
                 <span
                   className={cn(
                     'tabular text-[11px] font-bold',
                     summary.available === 0
-                      ? 'text-rose-400'
+                      ? 'text-destructive'
                       : summary.occupancyPercentage >= 80
-                        ? 'text-amber-300'
-                        : 'text-emerald-300',
+                        ? 'text-warning'
+                        : 'text-success',
                   )}
                 >
                   {isMonth
@@ -364,25 +365,27 @@ function CategoryGroup({
   return (
     <>
       <div
-        className="grid border-b border-white/[0.08] bg-white/[0.035]"
+        className="grid border-b border-border bg-foreground/[0.035]"
         style={{ gridTemplateColumns: gridTemplate }}
       >
         <button
           type="button"
           onClick={onToggle}
           aria-expanded={!collapsed}
-          className="sticky left-0 z-10 flex items-center gap-1.5 border-r border-white/[0.1] bg-[#15151a] px-2 py-2 text-left"
+          className="sticky left-0 z-10 flex items-center gap-1.5 border-r border-border bg-muted px-2 py-2 text-left"
         >
           <ChevronDown
             className={cn(
-              'size-3.5 shrink-0 text-zinc-500 transition-transform',
+              'size-3.5 shrink-0 text-muted-foreground transition-transform',
               collapsed && '-rotate-90',
             )}
             aria-hidden="true"
           />
           <span className="flex min-w-0 flex-col">
-            <span className="truncate text-[11px] font-semibold text-white">{category.name}</span>
-            <span className="tabular text-[9px] text-zinc-500">
+            <span className="truncate text-[11px] font-semibold text-foreground">
+              {category.name}
+            </span>
+            <span className="tabular text-[9px] text-muted-foreground">
               {category.inventory} rooms &middot;{' '}
               {formatMoneyRounded(category.baseRateMinor, category.currency)}
             </span>
@@ -396,13 +399,13 @@ function CategoryGroup({
           category.dailyAvailable.map((day) => (
             <div
               key={day.date}
-              className="flex items-center justify-center border-r border-white/[0.06] bg-white/[0.02] px-0.5"
+              className="flex items-center justify-center border-r border-border bg-foreground/[0.02] px-0.5"
               title={`${String(day.available)} of ${String(day.total)} available in ${category.name}`}
             >
               <span
                 className={cn(
                   'tabular text-[10px] font-semibold',
-                  day.available === 0 ? 'text-rose-400' : 'text-zinc-300',
+                  day.available === 0 ? 'text-destructive' : 'text-foreground/80',
                 )}
               >
                 {day.available}
@@ -454,34 +457,31 @@ function RoomRow({
   }) => void;
 }) {
   return (
-    <div
-      className="grid border-b border-white/[0.05]"
-      style={{ gridTemplateColumns: gridTemplate }}
-    >
+    <div className="grid border-b border-border" style={{ gridTemplateColumns: gridTemplate }}>
       <div
         className={cn(
-          'sticky left-0 z-10 flex items-center gap-1.5 border-r border-white/[0.1] bg-[#0b0b0d] px-3 py-1.5',
+          'sticky left-0 z-10 flex items-center gap-1.5 border-r border-border bg-card px-3 py-1.5',
           !room.isSellable && 'opacity-50',
         )}
       >
-        <span className="tabular truncate text-[11px] font-semibold text-zinc-200">
+        <span className="tabular truncate text-[11px] font-semibold text-foreground">
           {room.roomNumber}
         </span>
         {room.needsCleaning ? (
           <span
             title={`Needs cleaning (${room.housekeepingStatus})`}
-            className="inline-flex shrink-0 items-center rounded bg-pink-500/20 px-1 py-0.5"
+            className="inline-flex shrink-0 items-center rounded bg-chart-3/20 px-1 py-0.5"
           >
-            <BrushCleaning className="size-2.5 text-pink-300" aria-hidden="true" />
+            <BrushCleaning className="size-2.5 text-chart-3" aria-hidden="true" />
             <span className="sr-only">Needs cleaning</span>
           </span>
         ) : null}
         {!room.isSellable ? (
           <span
             title="Out of order — not sellable"
-            className="inline-flex shrink-0 items-center rounded bg-zinc-600/30 px-1 py-0.5"
+            className="inline-flex shrink-0 items-center rounded bg-muted-foreground/30 px-1 py-0.5"
           >
-            <Wrench className="size-2.5 text-zinc-400" aria-hidden="true" />
+            <Wrench className="size-2.5 text-muted-foreground" aria-hidden="true" />
             <span className="sr-only">Out of order</span>
           </span>
         ) : null}
@@ -502,7 +502,7 @@ function RoomRow({
           return (
             <div
               key={index}
-              className="min-h-9 border-r border-white/[0.04]"
+              className="min-h-9 border-r border-border"
               style={{ gridColumn: index + 2, gridRow: 1 }}
             />
           );
@@ -522,7 +522,7 @@ function RoomRow({
                 arrivalDate: column.date,
               });
             }}
-            className="min-h-9 border-r border-white/[0.04] transition-colors hover:bg-blue-500/[0.12]"
+            className="min-h-9 border-r border-border transition-colors hover:bg-primary/[0.12]"
             style={{ gridColumn: index + 2, gridRow: 1 }}
           />
         );
@@ -596,7 +596,7 @@ function BlockCell({
       >
         <span className="truncate text-[10px] font-semibold">{block.guestName}</span>
         {widthInColumns > 1.4 ? (
-          <span className="ml-auto shrink-0 rounded bg-black/25 px-1 text-[8px] font-bold">
+          <span className="ml-auto shrink-0 rounded bg-muted/25 px-1 text-[8px] font-bold">
             {block.mealPlan}
           </span>
         ) : null}

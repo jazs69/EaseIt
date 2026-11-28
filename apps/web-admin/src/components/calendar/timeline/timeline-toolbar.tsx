@@ -86,8 +86,7 @@ export function TimelineToolbar({
   const activeFilterCount =
     (searchParams.get('roomTypeId') === null ? 0 : 1) +
     (searchParams.get('floor') === null ? 0 : 1) +
-    (searchParams.get('housekeeping') === null ||
-    searchParams.get('housekeeping') === 'all'
+    (searchParams.get('housekeeping') === null || searchParams.get('housekeeping') === 'all'
       ? 0
       : 1);
 
@@ -96,20 +95,20 @@ export function TimelineToolbar({
     // keep its height when the grid below it is competing for space.
     <div className="flex shrink-0 flex-wrap items-center gap-2">
       {/* Date stepping */}
-      <div className="flex items-center gap-0.5 rounded-lg border border-white/10 bg-zinc-900/60 p-0.5">
+      <div className="flex items-center gap-0.5 rounded-lg border border-border bg-card/60 p-0.5">
         <button
           type="button"
           onClick={() => {
             navigate({ startDate: shiftIsoDate(startDate, -stride) });
           }}
           aria-label={`Previous ${String(stride)} day${stride === 1 ? '' : 's'}`}
-          className="grid size-7 place-items-center rounded-md text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white"
+          className="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
         >
           <ChevronLeft className="size-4" aria-hidden="true" />
         </button>
         <label className="relative inline-flex items-center">
           <CalendarDays
-            className="pointer-events-none absolute left-2 size-3.5 text-zinc-500"
+            className="pointer-events-none absolute left-2 size-3.5 text-muted-foreground"
             aria-hidden="true"
           />
           <input
@@ -119,7 +118,7 @@ export function TimelineToolbar({
               if (event.target.value.length > 0) navigate({ startDate: event.target.value });
             }}
             aria-label="First day shown"
-            className="tabular rounded-md bg-transparent py-1 pr-1 pl-7 text-xs font-medium text-white focus:outline-none"
+            className="tabular rounded-md bg-transparent py-1 pr-1 pl-7 text-xs font-medium text-foreground focus:outline-none"
           />
         </label>
         <button
@@ -128,7 +127,7 @@ export function TimelineToolbar({
             navigate({ startDate: shiftIsoDate(startDate, stride) });
           }}
           aria-label={`Next ${String(stride)} day${stride === 1 ? '' : 's'}`}
-          className="grid size-7 place-items-center rounded-md text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white"
+          className="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
         >
           <ChevronRight className="size-4" aria-hidden="true" />
         </button>
@@ -140,7 +139,7 @@ export function TimelineToolbar({
           navigate({ startDate: null });
         }}
         title={`Jump to ${calendar.property.today} (${calendar.property.timezone})`}
-        className="rounded-lg border border-white/10 bg-zinc-900/60 px-2.5 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:border-white/25"
+        className="rounded-lg border border-border bg-card/60 px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-foreground/25"
       >
         Today
       </button>
@@ -158,11 +157,11 @@ export function TimelineToolbar({
       {auditDaysBehind > 0 ? (
         <span
           title={`Night audit has not run since ${calendar.property.businessDate}. Charges post to that date until it does.`}
-          className="flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-200"
+          className="flex items-center gap-1.5 rounded-lg border border-warning/30 bg-warning/10 px-2.5 py-1.5 text-xs font-medium text-warning"
         >
           <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />
           Books on {formatShort(calendar.property.businessDate)}
-          <span className="text-amber-200/60">
+          <span className="text-warning/60">
             · audit {auditDaysBehind} day{auditDaysBehind === 1 ? '' : 's'} behind
           </span>
         </span>
@@ -179,8 +178,8 @@ export function TimelineToolbar({
           className={cn(
             'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors',
             activeFilterCount > 0
-              ? 'border-blue-400/40 bg-blue-500/[0.12] text-blue-200'
-              : 'border-white/10 bg-zinc-900/60 text-zinc-200 hover:border-white/25',
+              ? 'border-primary/40 bg-primary/[0.12] text-primary'
+              : 'border-border bg-card/60 text-foreground hover:border-foreground/25',
           )}
         >
           <Funnel className="size-3.5" aria-hidden="true" />
@@ -197,7 +196,7 @@ export function TimelineToolbar({
               }}
               className="fixed inset-0 z-30 cursor-default"
             />
-            <div className="absolute left-0 z-40 mt-1.5 w-60 rounded-xl border border-white/[0.1] bg-[#0e0e10] p-2 shadow-2xl">
+            <div className="absolute left-0 z-40 mt-1.5 w-60 rounded-xl border border-border bg-popover p-2 shadow-2xl">
               <FilterSelect
                 label="Room category"
                 value={searchParams.get('roomTypeId') ?? ''}
@@ -245,7 +244,7 @@ export function TimelineToolbar({
                   onClick={() => {
                     navigate({ roomTypeId: null, floor: null, housekeeping: null });
                   }}
-                  className="mt-1 w-full rounded-lg px-2 py-1.5 text-left text-[11px] text-zinc-400 hover:bg-white/[0.05] hover:text-white"
+                  className="mt-1 w-full rounded-lg px-2 py-1.5 text-left text-[11px] text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground"
                 >
                   Clear all filters
                 </button>
@@ -259,7 +258,7 @@ export function TimelineToolbar({
       <div
         role="group"
         aria-label="Room grouping"
-        className="flex items-center gap-0.5 rounded-lg border border-white/10 bg-zinc-900/60 p-0.5"
+        className="flex items-center gap-0.5 rounded-lg border border-border bg-card/60 p-0.5"
       >
         {(['flat', 'by-category'] as const).map((mode) => (
           <button
@@ -272,8 +271,8 @@ export function TimelineToolbar({
             className={cn(
               'rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors',
               calendar.viewMode === mode
-                ? 'bg-white/[0.1] text-white'
-                : 'text-zinc-400 hover:text-zinc-200',
+                ? 'bg-foreground/[0.1] text-foreground'
+                : 'text-muted-foreground hover:text-foreground',
             )}
           >
             {mode === 'flat' ? 'Full view' : 'Roomtype view'}
@@ -283,7 +282,7 @@ export function TimelineToolbar({
 
       <div className="ml-auto flex items-center gap-2">
         {pending ? (
-          <Loader2 className="size-4 animate-spin text-blue-400" aria-hidden="true" />
+          <Loader2 className="size-4 animate-spin text-primary" aria-hidden="true" />
         ) : null}
 
         <UnassignedButton count={calendar.unassignedCount} onOpen={onOpenUnassigned} />
@@ -294,7 +293,7 @@ export function TimelineToolbar({
         <div
           role="group"
           aria-label="Timeframe"
-          className="flex items-center gap-0.5 rounded-lg border border-white/10 bg-zinc-900/60 p-0.5"
+          className="flex items-center gap-0.5 rounded-lg border border-border bg-card/60 p-0.5"
         >
           {TIMEFRAMES.map((timeframe: TimelineTimeframe) => (
             <button
@@ -307,8 +306,8 @@ export function TimelineToolbar({
               className={cn(
                 'rounded-md px-2 py-1 text-[11px] font-medium transition-colors',
                 calendar.timeframe === timeframe
-                  ? 'bg-white/[0.1] text-white'
-                  : 'text-zinc-400 hover:text-zinc-200',
+                  ? 'bg-foreground/[0.1] text-foreground'
+                  : 'text-muted-foreground hover:text-foreground',
               )}
             >
               {TIMEFRAME_LABELS[timeframe]}
@@ -333,7 +332,7 @@ function FilterSelect({
 }) {
   return (
     <label className="mb-1 flex flex-col gap-1 px-1">
-      <span className="text-[9px] font-semibold tracking-wider text-zinc-600 uppercase">
+      <span className="text-[9px] font-semibold tracking-wider text-muted-foreground/80 uppercase">
         {label}
       </span>
       <select
@@ -341,10 +340,10 @@ function FilterSelect({
         onChange={(event) => {
           onChange(event.target.value);
         }}
-        className="w-full rounded-lg border border-white/10 bg-zinc-900/60 px-2 py-1.5 text-[11px] text-white focus:border-blue-500 focus:outline-none"
+        className="w-full rounded-lg border border-border bg-card/60 px-2 py-1.5 text-[11px] text-foreground focus:border-primary focus:outline-none"
       >
         {options.map((option) => (
-          <option key={option.value} value={option.value} className="bg-zinc-900">
+          <option key={option.value} value={option.value} className="bg-card">
             {option.label}
           </option>
         ))}
@@ -376,8 +375,8 @@ function UnassignedButton({ count, onOpen }: { count: number; onOpen: () => void
       className={cn(
         'relative inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors',
         count > 0
-          ? 'border-amber-400/40 bg-amber-500/[0.12] text-amber-200 hover:bg-amber-500/[0.2]'
-          : 'border-white/[0.1] bg-zinc-900/80 text-zinc-400 hover:border-white/25 hover:text-zinc-200',
+          ? 'border-warning/40 bg-warning/[0.12] text-warning hover:bg-warning/[0.2]'
+          : 'border-border bg-card/80 text-muted-foreground hover:border-foreground/25 hover:text-foreground',
       )}
     >
       {count > 0 ? (
@@ -385,7 +384,7 @@ function UnassignedButton({ count, onOpen }: { count: number; onOpen: () => void
           <TriangleAlert className="size-3" aria-hidden="true" />
           <span
             aria-hidden="true"
-            className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-red-500"
+            className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-destructive"
           />
         </>
       ) : null}

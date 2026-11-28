@@ -102,14 +102,18 @@ function imageUrl(seed: string, width = 1600, height = 900): string {
  * The accommodation bands in force since 22 September 2025.
  *
  * ===========================================================================
- * Three bands, not two: exempt up to ₹1,000 a night, 5% **without** input tax
- * credit from ₹1,001 to ₹7,500, and 18% with ITC above that.
+ * Two bands: 5% **without** input tax credit up to and including ₹7,500 a
+ * night, and 18% with ITC above that. Bands are `(min, max]`, because the
+ * statute reads "less than or equal to ₹7,500".
  *
- * The brief specified two bands — 5% up to ₹7,500 and 18% above — which has
- * the right middle rate and drops an exemption that still applies. A ₹900
- * homestay room is not a 5% supply, it is exempt, and seeding 5% on it
- * over-charges a guest. The pre-September-2025 table (12% with ITC on the
- * middle band) is what this repository seeded until it was corrected.
+ * Until 2026-11-27 this table had a third, nil-rated band up to ₹1,000, on the
+ * reading that the old exemption still applied. It was removed by the owner's
+ * decision in the production-readiness audit: the exemption for accommodation
+ * up to ₹1,000 a night was withdrawn from 18 July 2022 (47th GST Council) and
+ * the 2025 rationalisation did not restore it. Confirm with the property's tax
+ * adviser; `PropertyTaxSlab` is configurable if their reading differs. The
+ * pre-September-2025 table (12% with ITC on the lower band) is what this
+ * repository seeded before that.
  *
  * The band is decided on the **per-night** value, never the stay total: four
  * nights at ₹3,000 is a ₹3,000 room, and banding on ₹12,000 would push it two
@@ -130,16 +134,8 @@ const TAX_SLABS: readonly {
   sgstRatePercent: string;
 }[] = [
   {
-    slabName: 'Exempt tariff (up to ₹1,000)',
+    slabName: 'Standard tariff (up to ₹7,500)',
     minTariffMinor: rupees(0),
-    maxTariffMinor: rupees(1_000),
-    taxRatePercent: '0.00',
-    cgstRatePercent: '0.00',
-    sgstRatePercent: '0.00',
-  },
-  {
-    slabName: 'Standard tariff (₹1,001 to ₹7,500)',
-    minTariffMinor: rupees(1_000),
     maxTariffMinor: rupees(7_500),
     taxRatePercent: '5.00',
     cgstRatePercent: '2.50',
@@ -160,16 +156,19 @@ const TAX_SLABS: readonly {
  *
  * Mirrors `resolveTaxSlab` in the API's tax engine, deliberately rather than
  * importing it: `packages/database` must not depend on `apps/api`. What keeps
- * the two in step is that both read the same half-open `[floor, ceiling)`
- * bands, and this one resolves against the very rows it is about to seed — so
+ * the two in step is that both read the same `(floor, ceiling]` bands, the
+ * lowest also owning its floor, and this one resolves against the very rows it
+ * is about to seed — so
  * the tax on a seeded folio line is by construction the tax the API would
  * compute for that room.
  */
 function taxPercentForNightly(nightlyRateMinor: number): number {
+  const lowestFloor = Math.min(...TAX_SLABS.map((candidate) => candidate.minTariffMinor));
   const slab = TAX_SLABS.find(
     (candidate) =>
-      nightlyRateMinor >= candidate.minTariffMinor &&
-      (candidate.maxTariffMinor === null || nightlyRateMinor < candidate.maxTariffMinor),
+      (nightlyRateMinor > candidate.minTariffMinor ||
+        (candidate.minTariffMinor === lowestFloor && nightlyRateMinor === lowestFloor)) &&
+      (candidate.maxTariffMinor === null || nightlyRateMinor <= candidate.maxTariffMinor),
   );
   if (slab === undefined) {
     throw new Error(
@@ -1404,7 +1403,7 @@ async function seedPropertyMaster(
       standardCheckInTime: seed.checkInTime,
       standardCheckOutTime: seed.checkOutTime,
       turnaroundGraceMins: 60,
-      bookingPrefix: 'SFBOOKING_',
+      bookingPrefix: 'EST-',
       folioPrefix: 'FOL_',
       invoicePrefix: 'INV_',
       autoHoldReleaseHours: 4,
@@ -1414,7 +1413,7 @@ async function seedPropertyMaster(
       standardCheckInTime: seed.checkInTime,
       standardCheckOutTime: seed.checkOutTime,
       turnaroundGraceMins: 60,
-      bookingPrefix: 'SFBOOKING_',
+      bookingPrefix: 'EST-',
       folioPrefix: 'FOL_',
       invoicePrefix: 'INV_',
       autoHoldReleaseHours: 4,

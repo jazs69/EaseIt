@@ -42,7 +42,7 @@ const COPY: Record<Mode, { title: string; lead: string; button: string }> = {
 };
 
 const inputClass =
-  'h-11 w-full rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 text-sm text-zinc-100 outline-none placeholder:text-zinc-600 focus:border-blue-500/50';
+  'h-11 w-full rounded-lg border border-border bg-foreground/[0.03] px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground/80 focus:border-primary/50';
 
 /**
  * The token, read from the fragment once and kept: the fragment is then cleared
@@ -64,7 +64,8 @@ function messageFor(error: unknown): string {
     if (error.code === 'AUTH_TOKEN_INVALID') {
       return 'This link is invalid or has expired, or it has already been used. Ask for a new one.';
     }
-    if (error.code === 'RATE_LIMITED') return 'Too many attempts. Wait a few minutes and try again.';
+    if (error.code === 'RATE_LIMITED')
+      return 'Too many attempts. Wait a few minutes and try again.';
     return error.message;
   }
   return 'Something went wrong. Check your connection and try again.';
@@ -86,11 +87,15 @@ export function AccountLinkForm({ mode }: { mode: Mode }) {
   useEffect(() => {
     if (mode === 'forgot' || fragmentToken === undefined) return;
     // Out of the address bar and the history entry, now that it is in memory.
-    if (window.location.hash !== '') window.history.replaceState(null, '', window.location.pathname);
+    if (window.location.hash !== '')
+      window.history.replaceState(null, '', window.location.pathname);
   }, [mode, fragmentToken]);
 
   const policy = mode === 'forgot' ? null : passwordPolicySchema.safeParse(password);
-  const policyMessage = policy === null || policy.success || password.length === 0 ? null : policy.error.issues[0]?.message;
+  const policyMessage =
+    policy === null || policy.success || password.length === 0
+      ? null
+      : policy.error.issues[0]?.message;
   const mismatch = mode !== 'forgot' && confirm.length > 0 && confirm !== password;
   const canSubmit =
     !busy &&
@@ -106,7 +111,9 @@ export function AccountLinkForm({ mode }: { mode: Mode }) {
     try {
       if (mode === 'forgot') {
         await requestPasswordReset({ email: email.trim().toLowerCase() });
-        setDone('If that address belongs to an account, a link is on its way. It works once, for 30 minutes.');
+        setDone(
+          'If that address belongs to an account, a link is on its way. It works once, for 30 minutes.',
+        );
       } else if (token !== null) {
         const result = await setPasswordWithToken(mode === 'reset' ? 'reset' : 'invitation', {
           token,
@@ -122,43 +129,43 @@ export function AccountLinkForm({ mode }: { mode: Mode }) {
   }
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-[#09090b] px-4 py-10 text-zinc-100">
-      <div className="w-full max-w-sm rounded-2xl border border-white/[0.08] bg-[#0f141f] p-6 shadow-2xl">
+    <main className="flex min-h-dvh items-center justify-center bg-background px-4 py-10 text-foreground">
+      <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 shadow-2xl">
         <div className="mb-5 flex items-center gap-2">
           {mode === 'forgot' ? (
-            <Mail className="size-5 text-blue-400" aria-hidden="true" />
+            <Mail className="size-5 text-primary" aria-hidden="true" />
           ) : (
-            <KeyRound className="size-5 text-blue-400" aria-hidden="true" />
+            <KeyRound className="size-5 text-primary" aria-hidden="true" />
           )}
           <h1 className="text-lg font-semibold">{copy.title}</h1>
         </div>
 
         {done !== null ? (
           <div className="flex flex-col gap-4">
-            <p role="status" className="flex items-start gap-2 text-sm text-emerald-300">
+            <p role="status" className="flex items-start gap-2 text-sm text-success">
               <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               {done}
             </p>
-            <Link href="/login" className="text-sm text-blue-400 hover:text-blue-300">
+            <Link href="/login" className="text-sm text-primary hover:text-primary">
               Go to sign in
             </Link>
           </div>
         ) : mode !== 'forgot' && tokenRead && token === null ? (
           <div className="flex flex-col gap-4">
-            <p role="alert" className="text-sm text-rose-300">
+            <p role="alert" className="text-sm text-destructive">
               This page needs the link from your email. Open the link again, or ask for a new one.
             </p>
-            <Link href="/forgot-password" className="text-sm text-blue-400 hover:text-blue-300">
+            <Link href="/forgot-password" className="text-sm text-primary hover:text-primary">
               Ask for a new link
             </Link>
           </div>
         ) : (
           <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-4" noValidate>
-            <p className="text-sm text-zinc-400">{copy.lead}</p>
+            <p className="text-sm text-muted-foreground">{copy.lead}</p>
 
             {mode === 'forgot' ? (
               <label className="flex flex-col gap-1.5">
-                <span className="text-xs font-medium text-zinc-400">Work email</span>
+                <span className="text-xs font-medium text-muted-foreground">Work email</span>
                 <input
                   type="email"
                   autoComplete="email"
@@ -174,7 +181,7 @@ export function AccountLinkForm({ mode }: { mode: Mode }) {
             ) : (
               <>
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-xs font-medium text-zinc-400">New password</span>
+                  <span className="text-xs font-medium text-muted-foreground">New password</span>
                   <input
                     type="password"
                     autoComplete="new-password"
@@ -186,15 +193,18 @@ export function AccountLinkForm({ mode }: { mode: Mode }) {
                     aria-describedby="password-rules"
                     required
                   />
-                  <span id="password-rules" className="text-[11px] text-zinc-500">
-                    At least 12 characters, with an uppercase letter, a lowercase letter and a digit.
+                  <span id="password-rules" className="text-[11px] text-muted-foreground">
+                    At least 12 characters, with an uppercase letter, a lowercase letter and a
+                    digit.
                   </span>
                   {policyMessage !== null && policyMessage !== undefined ? (
-                    <span className="text-[11px] text-amber-300">{policyMessage}</span>
+                    <span className="text-[11px] text-warning">{policyMessage}</span>
                   ) : null}
                 </label>
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-xs font-medium text-zinc-400">Confirm password</span>
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Confirm password
+                  </span>
                   <input
                     type="password"
                     autoComplete="new-password"
@@ -205,13 +215,18 @@ export function AccountLinkForm({ mode }: { mode: Mode }) {
                     className={inputClass}
                     required
                   />
-                  {mismatch ? <span className="text-[11px] text-amber-300">The passwords do not match.</span> : null}
+                  {mismatch ? (
+                    <span className="text-[11px] text-warning">The passwords do not match.</span>
+                  ) : null}
                 </label>
               </>
             )}
 
             {error !== null ? (
-              <p role="alert" className="rounded-lg border border-rose-500/25 bg-rose-500/[0.07] px-3 py-2 text-xs text-rose-200">
+              <p
+                role="alert"
+                className="rounded-lg border border-destructive/25 bg-destructive/[0.07] px-3 py-2 text-xs text-destructive"
+              >
                 {error}
               </p>
             ) : null}
@@ -219,13 +234,16 @@ export function AccountLinkForm({ mode }: { mode: Mode }) {
             <button
               type="submit"
               disabled={!canSubmit}
-              className="flex h-11 items-center justify-center gap-2 rounded-lg bg-blue-500 text-sm font-semibold text-white transition hover:bg-blue-400 disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex h-11 items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground transition hover:bg-primary disabled:cursor-not-allowed disabled:opacity-40"
             >
               {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
               {copy.button}
             </button>
 
-            <Link href="/login" className="text-center text-xs text-zinc-500 hover:text-zinc-300">
+            <Link
+              href="/login"
+              className="text-center text-xs text-muted-foreground hover:text-foreground/80"
+            >
               Back to sign in
             </Link>
           </form>

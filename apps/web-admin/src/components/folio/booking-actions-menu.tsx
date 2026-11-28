@@ -38,7 +38,6 @@ import {
   Ban,
   BookOpen,
   DoorOpen,
-  PenLine,
   UserX,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -91,7 +90,7 @@ export function BookingActionsMenu({
         align="start"
         label={
           <>
-            <BookOpen className="size-3.5 text-zinc-400" aria-hidden="true" />
+            <BookOpen className="size-3.5 text-muted-foreground" aria-hidden="true" />
             Booking actions
           </>
         }
@@ -112,11 +111,6 @@ export function BookingActionsMenu({
                 onSelect={openDates(close)}
               />
             ) : null}
-            <ActionMenuItem
-              label="Edit rate plan"
-              icon={PenLine}
-              needs="the rates module and its RatePlan aggregate"
-            />
             <ActionMenuItem
               label="Move room"
               icon={ArrowLeftRight}

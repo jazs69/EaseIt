@@ -26,13 +26,18 @@ import 'reflect-metadata';
 import './config/load-env.js';
 
 import { Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 
 import { AppModule } from './app.module.js';
+import { RedactingLogger } from './common/logging/redacting-logger.js';
 import { OutboxQueue } from './modules/platform/outbox/outbox.queue.js';
 import { OutboxRuntime } from './modules/platform/outbox/outbox.module.js';
 import { PrismaService } from './prisma/prisma.service.js';
+import { AlertMonitorService } from './modules/platform/alerting/alert-monitor.service.js';
 import { NightAuditScheduler } from './modules/nightaudit/night-audit.scheduler.js';
+import { ChannelSyncScheduler } from './modules/channels/channel-sync.scheduler.js';
+import { PaymentsService } from './modules/payments/payments.service.js';
 
 async function bootstrap(): Promise<void> {
   const logger = new Logger('Worker');
@@ -42,6 +47,9 @@ async function bootstrap(): Promise<void> {
   const app = await NestFactory.createApplicationContext(AppModule, {
     bufferLogs: false,
   });
+  // Same redaction as the API (SE-02): job failures can carry a mail
+  // relay's or Prisma's text, with an address or a guest name inside.
+  app.useLogger(new RedactingLogger());
 
   // Ordered shutdown, so in-flight jobs finish or release their leases.
   app.enableShutdownHooks();
@@ -73,8 +81,21 @@ async function bootstrap(): Promise<void> {
 
   app.get(OutboxRuntime).startProcessing();
 
+  // OB-06 / WK-11: dead letters and stuck leases reach a person, not just the log.
+  app.get(AlertMonitorService).start();
+
   // NA-03: per-property schedule; off unless enabled (see env.ts).
   app.get(NightAuditScheduler).start();
+
+  // CM-03 / CM-04: ARI pushes, booking pulls and applies, per connection.
+  // Off unless enabled (see env.ts), like the night-audit schedule.
+  app.get(ChannelSyncScheduler).start();
+
+  // Open Razorpay links are checked in the background, so a payment posts
+  // even when its webhook never arrives and no page is open to sync it.
+  app
+    .get(PaymentsService)
+    .startPolling(app.get(ConfigService).get<number>('PAYMENT_LINK_POLL_MS', 30_000));
 
   logger.log('EaseIt worker running. Dependencies: PostgreSQL ok, Redis ok.');
 

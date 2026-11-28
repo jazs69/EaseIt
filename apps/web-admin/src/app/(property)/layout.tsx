@@ -61,9 +61,7 @@ export default async function PropertyLayout({ children }: { children: ReactNode
         {/* The only scrolling region for ordinary pages. The reservation
             calendar opts out by sizing itself to this box and scrolling its
             own grid body instead, so nothing here ever overflows. */}
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
-          {children}
-        </div>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">{children}</div>
       </div>
     </SessionProvider>
   );

@@ -102,10 +102,10 @@ export function PerformanceHeader({ performance, allProperties }: PerformanceHea
     <header className="flex flex-col gap-4">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-bold tracking-tight text-white">Group performance</h1>
-          <p className="text-sm text-zinc-400">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">Group performance</h1>
+          <p className="text-sm text-muted-foreground">
             {periodLabel}
-            <span className="ml-2 text-xs text-zinc-600">
+            <span className="ml-2 text-xs text-muted-foreground/80">
               {performance.propertiesWithDataCount} of {performance.propertiesCount}{' '}
               {performance.propertiesCount === 1 ? 'property' : 'properties'} with data
               {' · '}
@@ -116,7 +116,7 @@ export function PerformanceHeader({ performance, allProperties }: PerformanceHea
 
         <div className="flex flex-wrap items-center gap-2">
           {pending ? (
-            <Loader2 className="size-4 animate-spin text-blue-400" aria-hidden="true" />
+            <Loader2 className="size-4 animate-spin text-primary" aria-hidden="true" />
           ) : null}
 
           {/* Timeframe. A segmented control rather than a dropdown: three
@@ -124,7 +124,7 @@ export function PerformanceHeader({ performance, allProperties }: PerformanceHea
           <div
             role="group"
             aria-label="Timeframe"
-            className="flex items-center gap-0.5 rounded-lg border border-white/10 bg-zinc-900/60 p-0.5"
+            className="flex items-center gap-0.5 rounded-lg border border-border bg-card/60 p-0.5"
           >
             {performanceTimeframeSchema.options.map((option) => (
               <button
@@ -137,8 +137,8 @@ export function PerformanceHeader({ performance, allProperties }: PerformanceHea
                 className={cn(
                   'rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
                   performance.timeframe === option
-                    ? 'bg-white/[0.1] text-white'
-                    : 'text-zinc-400 hover:bg-white/[0.05] hover:text-white',
+                    ? 'bg-foreground/[0.1] text-foreground'
+                    : 'text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground',
                 )}
               >
                 {PERFORMANCE_TIMEFRAME_LABELS[option]}
@@ -155,7 +155,7 @@ export function PerformanceHeader({ performance, allProperties }: PerformanceHea
                 if (event.target.value.length === 0) return;
                 navigate({ targetDate: event.target.value });
               }}
-              className="tabular rounded-lg border border-white/10 bg-zinc-900/60 px-2 py-1.5 text-xs text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none"
+              className="tabular rounded-lg border border-border bg-card/60 px-2 py-1.5 text-xs text-foreground focus:border-primary focus:ring-1 focus:ring-ring focus:outline-none"
             />
           </label>
 
@@ -165,7 +165,7 @@ export function PerformanceHeader({ performance, allProperties }: PerformanceHea
               navigate({ targetDate: null });
             }}
             title={`Back to ${performance.reference.businessDate} (${performance.reference.timezone})`}
-            className="rounded-lg border border-white/10 bg-zinc-900/60 px-3 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:border-white/25 hover:text-white"
+            className="rounded-lg border border-border bg-card/60 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
           >
             Today
           </button>
@@ -181,8 +181,8 @@ export function PerformanceHeader({ performance, allProperties }: PerformanceHea
             className={cn(
               'rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors',
               compared
-                ? 'border-blue-400/40 bg-blue-500/[0.12] text-blue-200'
-                : 'border-white/10 bg-zinc-900/60 text-zinc-200 hover:border-white/25',
+                ? 'border-primary/40 bg-primary/[0.12] text-primary'
+                : 'border-border bg-card/60 text-foreground hover:border-foreground/25',
             )}
           >
             Compare to last year
@@ -198,8 +198,8 @@ export function PerformanceHeader({ performance, allProperties }: PerformanceHea
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors',
                 selectedIds.size > 0
-                  ? 'border-blue-400/40 bg-blue-500/[0.12] text-blue-200'
-                  : 'border-white/10 bg-zinc-900/60 text-zinc-200 hover:border-white/25',
+                  ? 'border-primary/40 bg-primary/[0.12] text-primary'
+                  : 'border-border bg-card/60 text-foreground hover:border-foreground/25',
               )}
             >
               <Funnel className="size-3.5" aria-hidden="true" />
@@ -219,13 +219,13 @@ export function PerformanceHeader({ performance, allProperties }: PerformanceHea
                   }}
                   className="fixed inset-0 z-10 cursor-default"
                 />
-                <div className="absolute right-0 z-20 mt-1.5 max-h-80 w-72 overflow-y-auto rounded-xl border border-white/[0.1] bg-[#0e0e10] p-1.5 shadow-2xl">
+                <div className="absolute right-0 z-20 mt-1.5 max-h-80 w-72 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 shadow-2xl">
                   <button
                     type="button"
                     onClick={() => {
                       navigate({ propertyIds: null });
                     }}
-                    className="mb-1 w-full rounded-lg px-2.5 py-1.5 text-left text-[11px] text-zinc-400 transition-colors hover:bg-white/[0.05] hover:text-white"
+                    className="mb-1 w-full rounded-lg px-2.5 py-1.5 text-left text-[11px] text-muted-foreground transition-colors hover:bg-foreground/[0.05] hover:text-foreground"
                   >
                     Select all properties
                   </button>
@@ -234,7 +234,7 @@ export function PerformanceHeader({ performance, allProperties }: PerformanceHea
                     return (
                       <label
                         key={property.id}
-                        className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors hover:bg-white/[0.04]"
+                        className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors hover:bg-foreground/[0.04]"
                       >
                         <input
                           type="checkbox"
@@ -246,11 +246,11 @@ export function PerformanceHeader({ performance, allProperties }: PerformanceHea
                         />
                         <span
                           aria-hidden="true"
-                          className="grid size-3.5 shrink-0 place-items-center rounded border border-white/15 bg-zinc-900/60 peer-checked:border-blue-500 peer-checked:bg-blue-500 peer-checked:[&>svg]:scale-100"
+                          className="grid size-3.5 shrink-0 place-items-center rounded border border-foreground/15 bg-card/60 peer-checked:border-primary peer-checked:bg-primary peer-checked:[&>svg]:scale-100"
                         >
                           <svg
                             viewBox="0 0 12 12"
-                            className="size-2.5 scale-0 text-white transition-transform"
+                            className="size-2.5 scale-0 text-foreground transition-transform"
                             fill="none"
                             stroke="currentColor"
                             strokeWidth={2.5}
@@ -259,10 +259,10 @@ export function PerformanceHeader({ performance, allProperties }: PerformanceHea
                             <path d="M2.5 6.5 5 9l4.5-5.5" />
                           </svg>
                         </span>
-                        <span className="min-w-0 flex-1 truncate text-xs text-zinc-300">
+                        <span className="min-w-0 flex-1 truncate text-xs text-foreground/80">
                           {property.name}
                         </span>
-                        <span className="tabular shrink-0 text-[9px] text-zinc-600">
+                        <span className="tabular shrink-0 text-[9px] text-muted-foreground/80">
                           {property.currency}
                         </span>
                       </label>
@@ -280,15 +280,26 @@ export function PerformanceHeader({ performance, allProperties }: PerformanceHea
           and means nothing, so the totals say so out loud until exchange rates
           exist (CLAUDE.md section 3.4). */}
       {performance.hasMixedCurrencies ? (
-        <p className="flex items-start gap-2 rounded-lg border border-amber-400/25 bg-amber-500/[0.07] px-3 py-2 text-xs text-amber-200/90">
+        <p className="flex items-start gap-2 rounded-lg border border-warning/25 bg-warning/[0.07] px-3 py-2 text-xs text-warning/90">
           <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
           <span>
-            These properties do not share one currency. Revenue, ADR and RevPAR below are
-            added as raw amounts and labelled {performance.currency} — they are not
-            converted. Filter to a single currency for a figure you can trust.
+            These properties do not share one currency. Revenue, ADR and RevPAR below are added as
+            raw amounts and labelled {performance.currency} — they are not converted. Filter to a
+            single currency for a figure you can trust.
           </span>
         </p>
       ) : null}
+
+      {/* Where the period's figures came from (RP-08): closed property-days
+          are the night audit's snapshots; the rest are live and can change. */}
+      <p className="text-[11px] text-muted-foreground">
+        {performance.basis.closedPropertyDays} property-day(s) read from closed night-audit
+        snapshots
+        {performance.basis.livePropertyDays === 0
+          ? '.'
+          : `; ${String(performance.basis.livePropertyDays)} not yet closed, computed live from the booking calendar and subject to change.`}{' '}
+        Channel mix is always live.
+      </p>
     </header>
   );
 }

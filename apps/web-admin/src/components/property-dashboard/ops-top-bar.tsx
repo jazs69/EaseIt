@@ -38,13 +38,10 @@ import {
   CalendarRange,
   Check,
   ChevronDown,
-  CircleQuestionMark,
   ConciergeBell,
   Grip,
   LayoutGrid,
   SlidersHorizontal,
-  Sparkles,
-  Star,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
@@ -136,7 +133,6 @@ const QUICK_LINKS = [
     scoped: true,
     ready: true,
   },
-  { href: '/favourites', label: 'Favourites', icon: Star, scoped: true, ready: false },
 ] as const;
 
 /**
@@ -214,6 +210,80 @@ export function OpsTopBar({ session }: OpsTopBarProps) {
    * no grant at would bounce them through an authorisation failure to reach
    * the same place.
    */
+  /**
+   * The quick links, drawn two ways from one list: icon buttons in the bar
+   * from `md` up, and below it a labelled strip that scrolls sideways. Below
+   * `md` the bar used to hide them with nothing in their place, so a phone or
+   * a portrait tablet could reach no screen but the dashboard.
+   */
+  function renderQuickLinks(variant: 'icons' | 'labelled') {
+    return QUICK_LINKS.map((link) => {
+      const Icon = link.icon;
+      // Section-aware: a sub-route like `/rates-inventory/restrictions`
+      // still lights its parent. Matched on a trailing slash rather than a
+      // bare `startsWith`, so `/calendar-archive` would not light `/calendar`.
+      const isActive = pathname === link.href || pathname.startsWith(`${link.href}/`);
+      // Most links say the same thing twice; a few need a longer accessible
+      // name than the tooltip text.
+      const ariaLabel = 'ariaLabel' in link ? link.ariaLabel : link.label;
+
+      if (!link.ready) {
+        // A strip of labelled links has no room for a control that does nothing.
+        if (variant === 'labelled') return null;
+        return (
+          <button
+            key={link.label}
+            type="button"
+            disabled
+            aria-label={ariaLabel}
+            title={`${link.label} arrives with its module`}
+            className="grid size-8 cursor-not-allowed place-items-center rounded-lg text-muted-foreground disabled:opacity-40"
+          >
+            <Icon className="size-4.5" aria-hidden="true" />
+          </button>
+        );
+      }
+
+      const href =
+        link.scoped && hotelId !== null
+          ? `${link.href}?hotelId=${encodeURIComponent(hotelId)}`
+          : link.href;
+      const tone = isActive
+        ? 'bg-foreground/10 text-foreground'
+        : 'text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground';
+
+      if (variant === 'labelled') {
+        return (
+          <Link
+            key={link.label}
+            href={href}
+            aria-current={isActive ? 'page' : undefined}
+            className={cn(
+              'flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium whitespace-nowrap transition-colors',
+              tone,
+            )}
+          >
+            <Icon className="size-4" aria-hidden="true" />
+            {link.label}
+          </Link>
+        );
+      }
+
+      return (
+        <Link
+          key={link.label}
+          href={href}
+          title={link.label}
+          aria-label={ariaLabel}
+          aria-current={isActive ? 'page' : undefined}
+          className={cn('grid size-8 place-items-center rounded-lg transition-colors', tone)}
+        >
+          <Icon className="size-4.5" aria-hidden="true" />
+        </Link>
+      );
+    });
+  }
+
   const brandHref =
     hotelId === null
       ? '/group-dashboard'
@@ -224,7 +294,7 @@ export function OpsTopBar({ session }: OpsTopBarProps) {
     // does not scroll, so this row is pinned structurally. Sticky would be
     // inert here and would quietly stop working the day an ancestor gained an
     // `overflow` — structure is the more durable guarantee.
-    <header className="z-30 shrink-0 border-b border-white/[0.08] bg-[#0a0a0b]/95 backdrop-blur-xl">
+    <header className="z-30 shrink-0 border-b border-border bg-background">
       <div className="flex h-14 items-center gap-2 px-3 sm:gap-3 sm:px-4">
         <Link
           href={brandHref}
@@ -234,8 +304,8 @@ export function OpsTopBar({ session }: OpsTopBarProps) {
           }
           className={cn(
             'flex size-9 shrink-0 items-center justify-center rounded-xl',
-            'bg-gradient-to-br from-blue-500 via-sky-500 to-indigo-600',
-            'font-bold text-white shadow-md select-none',
+            'bg-primary',
+            'font-bold text-primary-foreground shadow-md select-none',
             'transition-all hover:opacity-90 active:scale-95',
           )}
         >
@@ -243,55 +313,7 @@ export function OpsTopBar({ session }: OpsTopBarProps) {
         </Link>
 
         <nav aria-label="Property navigation" className="hidden items-center gap-0.5 md:flex">
-          {QUICK_LINKS.map((link) => {
-            const Icon = link.icon;
-            // Section-aware: a sub-route like `/rates-inventory/restrictions`
-            // still lights its parent. Matched on a trailing slash rather than
-            // a bare `startsWith`, so `/calendar-archive` would not light
-            // `/calendar`.
-            const isActive = pathname === link.href || pathname.startsWith(`${link.href}/`);
-            // Most links say the same thing twice; a few need a longer
-            // accessible name than the tooltip text.
-            const ariaLabel = 'ariaLabel' in link ? link.ariaLabel : link.label;
-
-            if (!link.ready) {
-              return (
-                <button
-                  key={link.label}
-                  type="button"
-                  disabled
-                  aria-label={ariaLabel}
-                  title={`${link.label} arrives with its module`}
-                  className="grid size-8 cursor-not-allowed place-items-center rounded-lg text-zinc-400 disabled:opacity-40"
-                >
-                  <Icon className="size-4.5" aria-hidden="true" />
-                </button>
-              );
-            }
-
-            const href =
-              link.scoped && hotelId !== null
-                ? `${link.href}?hotelId=${encodeURIComponent(hotelId)}`
-                : link.href;
-
-            return (
-              <Link
-                key={link.label}
-                href={href}
-                title={link.label}
-                aria-label={ariaLabel}
-                aria-current={isActive ? 'page' : undefined}
-                className={cn(
-                  'grid size-8 place-items-center rounded-lg transition-colors',
-                  isActive
-                    ? 'bg-white/10 text-white'
-                    : 'text-zinc-400 hover:bg-white/[0.06] hover:text-white',
-                )}
-              >
-                <Icon className="size-4.5" aria-hidden="true" />
-              </Link>
-            );
-          })}
+          {renderQuickLinks('icons')}
         </nav>
 
         {/* Global reservation search — live, and the only control in this bar
@@ -300,26 +322,6 @@ export function OpsTopBar({ session }: OpsTopBarProps) {
         <OmnibarSearch hotelId={hotelId} />
 
         <div className="ml-auto flex items-center gap-1.5">
-          <button
-            type="button"
-            disabled
-            title="EaseIt AI arrives with the reporting module"
-            className="hidden cursor-not-allowed items-center gap-1.5 rounded-full border border-blue-500/20 bg-blue-500/10 px-3 py-1 text-xs font-medium text-blue-400 transition hover:bg-blue-500/20 disabled:opacity-70 sm:inline-flex"
-          >
-            <Sparkles className="size-3.5" aria-hidden="true" />
-            EaseIt AI
-          </button>
-
-          <button
-            type="button"
-            disabled
-            title="Help centre not wired up yet"
-            className="hidden cursor-not-allowed items-center gap-1 px-2 py-1 text-xs text-zinc-400 transition-colors hover:text-white disabled:opacity-70 sm:inline-flex"
-          >
-            <CircleQuestionMark className="size-3.5" aria-hidden="true" />
-            Help?
-          </button>
-
           {/* Property switcher, or plain text for property staff.
               Every entry is a real navigation, not a client-side select:
               switching property re-authorises server-side and reissues the
@@ -336,12 +338,12 @@ export function OpsTopBar({ session }: OpsTopBarProps) {
                 aria-expanded={switcherOpen}
                 aria-haspopup="menu"
                 title={`${active.propertyName} · switch property`}
-                className="flex max-w-[10rem] items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-xs text-zinc-200 transition-colors hover:border-white/20"
+                className="flex max-w-[10rem] items-center gap-1.5 rounded-lg border border-border bg-foreground/[0.03] px-2.5 py-1.5 text-xs text-foreground transition-colors hover:border-foreground/20"
               >
                 <span className="truncate">{active.propertyName}</span>
                 <ChevronDown
                   className={cn(
-                    'size-3 shrink-0 text-zinc-500 transition-transform',
+                    'size-3 shrink-0 text-muted-foreground transition-transform',
                     switcherOpen && 'rotate-180',
                   )}
                   aria-hidden="true"
@@ -363,7 +365,7 @@ export function OpsTopBar({ session }: OpsTopBarProps) {
                   />
                   <div
                     role="menu"
-                    className="absolute right-0 z-20 mt-1.5 max-h-80 w-64 overflow-y-auto rounded-xl border border-white/[0.1] bg-[#0e0e10] p-1.5 shadow-2xl"
+                    className="absolute right-0 z-20 mt-1.5 max-h-80 w-64 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 shadow-2xl"
                   >
                     {session.grants.map((grant) => {
                       const current = grant.propertyId === active.propertyId;
@@ -378,18 +380,18 @@ export function OpsTopBar({ session }: OpsTopBarProps) {
                           className={cn(
                             'flex items-center gap-2 rounded-lg px-2.5 py-2 transition-colors',
                             current
-                              ? 'bg-white/[0.06] text-white'
-                              : 'text-zinc-300 hover:bg-white/[0.04] hover:text-white',
+                              ? 'bg-foreground/[0.06] text-foreground'
+                              : 'text-foreground/80 hover:bg-foreground/[0.04] hover:text-foreground',
                           )}
                         >
                           <span className="min-w-0 flex-1 truncate text-xs">
                             {grant.propertyName}
                           </span>
-                          <span className="tabular shrink-0 text-[10px] text-zinc-600">
+                          <span className="tabular shrink-0 text-[10px] text-muted-foreground/80">
                             {grant.propertyCode}
                           </span>
                           {current ? (
-                            <Check className="size-3 shrink-0 text-blue-400" aria-hidden="true" />
+                            <Check className="size-3 shrink-0 text-primary" aria-hidden="true" />
                           ) : null}
                         </Link>
                       );
@@ -401,7 +403,7 @@ export function OpsTopBar({ session }: OpsTopBarProps) {
                       onClick={() => {
                         setSwitcherOpen(false);
                       }}
-                      className="mt-1 block border-t border-white/[0.06] px-2.5 pt-2 pb-1 text-[11px] text-zinc-500 transition-colors hover:text-white"
+                      className="mt-1 block border-t border-border px-2.5 pt-2 pb-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
                     >
                       All properties
                     </Link>
@@ -412,7 +414,7 @@ export function OpsTopBar({ session }: OpsTopBarProps) {
           ) : (
             <span
               title={`${active.propertyName} · ${active.propertyCode}`}
-              className="max-w-[10rem] truncate px-2.5 py-1.5 text-xs font-medium text-zinc-200"
+              className="max-w-[10rem] truncate px-2.5 py-1.5 text-xs font-medium text-foreground"
             >
               {active.propertyName}
             </span>
@@ -420,7 +422,7 @@ export function OpsTopBar({ session }: OpsTopBarProps) {
 
           {/* App launcher. Anchored by a `relative` wrapper so the popover
               hangs off this button rather than the whole bar. */}
-          <div className="relative hidden sm:block">
+          <div className="relative">
             <button
               type="button"
               onClick={() => {
@@ -433,8 +435,8 @@ export function OpsTopBar({ session }: OpsTopBarProps) {
               className={cn(
                 'flex size-9 items-center justify-center rounded-lg transition-colors',
                 appsOpen
-                  ? 'bg-white/[0.06] text-white'
-                  : 'text-zinc-400 hover:bg-white/[0.06] hover:text-white',
+                  ? 'bg-foreground/[0.06] text-foreground'
+                  : 'text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground',
               )}
             >
               <Grip className="size-4" aria-hidden="true" />
@@ -459,6 +461,18 @@ export function OpsTopBar({ session }: OpsTopBarProps) {
             userEmail={session.email}
           />
         </div>
+      </div>
+
+      {/* Narrow screens: search gets a full-width row (the bar has no room for
+          it below lg), and below md the quick links follow as a strip. */}
+      <div className="flex flex-col gap-1.5 border-t border-border px-3 py-2 lg:hidden">
+        <OmnibarSearch hotelId={hotelId} className="w-full" />
+        <nav
+          aria-label="Property navigation"
+          className="-mx-3 flex gap-1 overflow-x-auto px-3 md:hidden"
+        >
+          {renderQuickLinks('labelled')}
+        </nav>
       </div>
     </header>
   );

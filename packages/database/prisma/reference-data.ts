@@ -146,11 +146,16 @@ export async function seedSystemRoles(
  * bands are policy the operator confirms, not something the code should assert
  * on their behalf.
  *
- * The rates are the ones in force since 22 September 2025: exempt up to
- * ₹1,000 a night, 5% **without** input tax credit from ₹1,001 to ₹7,500, and
- * 18% with ITC above that. The middle band was 12% with ITC before that date,
- * and seeding 12% today under-collects nothing but over-charges the guest by
- * seven points — so the figure matters more than most seed data.
+ * The rates are the ones in force since 22 September 2025: 5% **without**
+ * input tax credit up to and including ₹7,500 a night, and 18% with ITC above
+ * that. The lower band was 12% with ITC before that date, and seeding 12% today
+ * under-collects nothing but over-charges the guest by seven points — so the
+ * figure matters more than most seed data.
+ *
+ * Bands are `(min, max]` (the lowest also owns its floor): the statute says
+ * "less than or equal to ₹7,500", so ₹7,500.00 is the 5% band. There is no
+ * nil-rated band: the exemption up to ₹1,000 was withdrawn from 18 July 2022.
+ * Both points changed on 2026-11-27; confirm with the property's tax adviser.
  *
  * The band is decided on the per-night transaction value. Note that published
  * guidance is not unanimous on whether the ₹7,500 test applies to the declared
@@ -172,23 +177,15 @@ export const TAX_SLABS: readonly {
   sgstRatePercent: string;
 }[] = [
   {
-    slabName: 'Budget tariff (nil-rated)',
+    slabName: 'Standard tariff (up to ₹7,500)',
     minTariffMinor: 0,
-    maxTariffMinor: 100_000,
-    taxRatePercent: '0.00',
-    cgstRatePercent: '0.00',
-    sgstRatePercent: '0.00',
-  },
-  {
-    slabName: 'Standard tariff',
-    minTariffMinor: 100_000,
     maxTariffMinor: 750_000,
     taxRatePercent: '5.00',
     cgstRatePercent: '2.50',
     sgstRatePercent: '2.50',
   },
   {
-    slabName: 'Premium tariff',
+    slabName: 'Premium tariff (above ₹7,500)',
     minTariffMinor: 750_000,
     maxTariffMinor: null,
     taxRatePercent: '18.00',

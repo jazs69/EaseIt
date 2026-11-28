@@ -84,19 +84,19 @@ export function UnassignedDrawer({
         aria-labelledby="unassigned-drawer-title"
         className={cn(
           'fixed top-0 right-0 z-50 flex h-full w-full max-w-sm flex-col',
-          'border-l border-white/[0.1] bg-[#0b0b0d] shadow-2xl',
+          'border-l border-border bg-card shadow-2xl',
         )}
       >
-        <header className="flex items-start justify-between gap-3 border-b border-white/[0.08] px-4 py-3">
+        <header className="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
           <div className="flex flex-col gap-0.5">
             <h2
               id="unassigned-drawer-title"
-              className="flex items-center gap-1.5 text-sm font-semibold text-white"
+              className="flex items-center gap-1.5 text-sm font-semibold text-foreground"
             >
-              <TriangleAlert className="size-4 text-amber-400" aria-hidden="true" />
+              <TriangleAlert className="size-4 text-warning" aria-hidden="true" />
               Unassigned bookings
             </h2>
-            <p className="text-[11px] text-zinc-500">
+            <p className="text-[11px] text-muted-foreground">
               {blocks.length === 0
                 ? 'Every booking in this window has a room'
                 : `${String(blocks.length)} booking${blocks.length === 1 ? '' : 's'} in this window need a room`}
@@ -107,7 +107,7 @@ export function UnassignedDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="grid size-7 shrink-0 place-items-center rounded-lg text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white"
+            className="grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
@@ -115,43 +115,46 @@ export function UnassignedDrawer({
 
         <div className="flex-1 overflow-y-auto p-3">
           {blocks.length === 0 ? (
-            <p className="px-1 py-6 text-center text-xs text-zinc-500">
-              Nothing to assign. This list fills when a booking arrives without a room
-              number — an OTA reservation, or a walk-in taken before a room was picked.
+            <p className="px-1 py-6 text-center text-xs text-muted-foreground">
+              Nothing to assign. This list fills when a booking arrives without a room number — an
+              OTA reservation, or a walk-in taken before a room was picked.
             </p>
           ) : (
             <ul className="flex flex-col gap-2">
               {blocks.map((block) => (
                 <li
                   key={block.id}
-                  className="flex flex-col gap-2 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3"
+                  className="flex flex-col gap-2 rounded-xl border border-border bg-foreground/[0.02] p-3"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex min-w-0 flex-col gap-0.5">
-                      <span className="truncate text-xs font-semibold text-white">
+                      <span className="truncate text-xs font-semibold text-foreground">
                         {block.guestName}
                       </span>
-                      <span className="tabular text-[10px] text-zinc-500">
+                      <span className="tabular text-[10px] text-muted-foreground">
                         {block.bookingCode}
                       </span>
                     </div>
-                    <span className="tabular shrink-0 text-[11px] font-semibold text-zinc-200">
+                    <span className="tabular shrink-0 text-[11px] font-semibold text-foreground">
                       {formatMoney(block.totalAmountMinor, block.currency)}
                     </span>
                   </div>
 
                   <dl className="flex flex-col gap-1">
                     <div className="flex items-baseline justify-between gap-2">
-                      <dt className="text-[10px] text-zinc-600">Stay</dt>
-                      <dd className="tabular text-[10px] text-zinc-300">
-                        {block.startDate} &rarr; {block.endDate} &middot; {block.nights}{' '}
-                        night{block.nights === 1 ? '' : 's'}
+                      <dt className="text-[10px] text-muted-foreground/80">Stay</dt>
+                      <dd className="tabular text-[10px] text-foreground/80">
+                        {block.startDate} &rarr; {block.endDate} &middot; {block.nights} night
+                        {block.nights === 1 ? '' : 's'}
                       </dd>
                     </div>
                     <div className="flex items-baseline justify-between gap-2">
-                      <dt className="text-[10px] text-zinc-600">Category required</dt>
-                      <dd className="flex min-w-0 items-center gap-1 text-[10px] text-zinc-300">
-                        <BedDouble className="size-3 shrink-0 text-zinc-600" aria-hidden="true" />
+                      <dt className="text-[10px] text-muted-foreground/80">Category required</dt>
+                      <dd className="flex min-w-0 items-center gap-1 text-[10px] text-foreground/80">
+                        <BedDouble
+                          className="size-3 shrink-0 text-muted-foreground/80"
+                          aria-hidden="true"
+                        />
                         <span className="truncate">{categoryName(block.roomTypeId)}</span>
                       </dd>
                     </div>
@@ -169,7 +172,7 @@ export function UnassignedDrawer({
                       onSelectBlock(block);
                       onClose();
                     }}
-                    className="w-full rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-semibold text-black transition hover:bg-zinc-200"
+                    className="w-full rounded-lg bg-foreground px-2.5 py-1.5 text-[11px] font-semibold text-background transition hover:bg-foreground/90"
                   >
                     Assign room
                   </button>

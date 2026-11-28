@@ -75,15 +75,15 @@ export default async function ReportPage({
       <header className="flex flex-col gap-1">
         <Link
           href={`/reports/property-reports?hotelId=${encodeURIComponent(hotelId)}`}
-          className="inline-flex w-fit items-center gap-1.5 text-xs text-zinc-500 transition-colors hover:text-zinc-300"
+          className="inline-flex w-fit items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground/80"
         >
           <ArrowLeft className="size-3.5" aria-hidden="true" />
           All reports
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight text-white">{report.title}</h1>
-        <p className="text-sm text-zinc-400">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">{report.title}</h1>
+        <p className="text-sm text-muted-foreground">
           {report.propertyName}
-          <span className="tabular ml-2 text-xs text-zinc-600">
+          <span className="tabular ml-2 text-xs text-muted-foreground/80">
             {report.propertyCode} · {report.rowCount} row{report.rowCount === 1 ? '' : 's'}
           </span>
         </p>

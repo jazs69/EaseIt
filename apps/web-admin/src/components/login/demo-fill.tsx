@@ -65,7 +65,7 @@ export function DemoFill({ onFill, disabled }: DemoFillProps) {
   ];
 
   return (
-    <div className="rounded-xl border border-white/[0.08] bg-white/[0.02]">
+    <div className="rounded-xl border border-border bg-foreground/[0.02]">
       <button
         type="button"
         onClick={() => {
@@ -74,13 +74,13 @@ export function DemoFill({ onFill, disabled }: DemoFillProps) {
         aria-expanded={open}
         className="flex w-full items-center gap-2 px-3.5 py-2.5 text-left"
       >
-        <span className="rounded-full border border-amber-400/25 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-amber-300 uppercase">
+        <span className="rounded-full border border-warning/25 bg-warning/10 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-warning uppercase">
           Dev
         </span>
-        <span className="text-xs text-zinc-400">Quick role fill</span>
+        <span className="text-xs text-muted-foreground">Quick role fill</span>
         <ChevronDown
           className={cn(
-            'ml-auto size-3.5 text-zinc-500 transition-transform duration-200',
+            'ml-auto size-3.5 text-muted-foreground transition-transform duration-200',
             open && 'rotate-180',
           )}
           aria-hidden="true"
@@ -88,7 +88,7 @@ export function DemoFill({ onFill, disabled }: DemoFillProps) {
       </button>
 
       {open ? (
-        <div className="flex flex-wrap gap-2 border-t border-white/[0.06] p-3">
+        <div className="flex flex-wrap gap-2 border-t border-border p-3">
           {CREDENTIALS.map((credential) => (
             <button
               key={credential.label}
@@ -97,12 +97,12 @@ export function DemoFill({ onFill, disabled }: DemoFillProps) {
               onClick={() => {
                 onFill(credential.email, credential.password);
               }}
-              className="rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-[11px] font-medium text-zinc-300 transition-colors hover:border-blue-500/30 hover:text-white disabled:opacity-50"
+              className="rounded-lg border border-border bg-foreground/[0.03] px-2.5 py-1.5 text-[11px] font-medium text-foreground/80 transition-colors hover:border-primary/30 hover:text-foreground disabled:opacity-50"
             >
               {credential.label}
             </button>
           ))}
-          <p className="w-full pt-1 text-[10px] leading-relaxed text-zinc-600">
+          <p className="w-full pt-1 text-[10px] leading-relaxed text-muted-foreground/80">
             Seeded accounts from <code>packages/database/prisma/seed.ts</code>. Run{' '}
             <code>pnpm db:seed</code> first.
           </p>

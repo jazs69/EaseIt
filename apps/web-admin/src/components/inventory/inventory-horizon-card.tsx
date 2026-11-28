@@ -116,8 +116,8 @@ export function InventoryHorizonCard({ hotelId, horizon, canExtend }: Props) {
       </dl>
 
       {hasGaps ? (
-        <div className="mb-4 rounded-md border border-amber-500/40 bg-amber-500/5 p-3">
-          <p className="flex items-center gap-2 text-xs font-medium text-amber-700 dark:text-amber-400">
+        <div className="mb-4 rounded-md border border-warning/40 bg-warning/5 p-3">
+          <p className="flex items-center gap-2 text-xs font-medium text-warning dark:text-warning">
             <AlertTriangle className="size-3.5" aria-hidden />
             {current.gaps.length} room type
             {current.gaps.length === 1 ? '' : 's'} cannot sell every date
@@ -172,7 +172,7 @@ export function InventoryHorizonCard({ hotelId, horizon, canExtend }: Props) {
       {message !== null ? (
         <p
           className={`mt-3 flex items-center gap-2 text-xs ${
-            message.tone === 'ok' ? 'text-emerald-700 dark:text-emerald-400' : 'text-destructive'
+            message.tone === 'ok' ? 'text-success dark:text-success' : 'text-destructive'
           }`}
           role="status"
         >

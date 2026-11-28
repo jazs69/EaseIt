@@ -9,6 +9,58 @@
  */
 
 import {
+  channelConnectionSchema,
+  channelInboundListSchema,
+  channelInboundMessageSchema,
+  channelOverviewSchema,
+  channelSyncAttemptListSchema,
+  channelSyncResultSchema,
+  type ChannelConnection,
+  type ChannelInboundList,
+  type ChannelInboundMessage,
+  type ChannelMappingsCommand,
+  type ChannelOverview,
+  type ChannelSyncAttemptList,
+  type ChannelSyncResult,
+  type CreateChannelConnectionCommand,
+  workOrderListSchema,
+  workOrderSchema,
+  type AssignWorkOrderCommand,
+  type CreateWorkOrderCommand,
+  type OutOfOrderRange,
+  type WorkOrder,
+  type WorkOrderList,
+  paymentGatewayStateSchema,
+  paymentLinkListSchema,
+  paymentLinkSchema,
+  paymentSyncResultSchema,
+  paymentsOverviewSchema,
+  type PaymentGatewayState,
+  type PaymentLink,
+  type PaymentSyncResult,
+  type PaymentsOverview,
+  type SendPaymentLinkCommand,
+  companyStatementSchema,
+  directBillingOverviewSchema,
+  guestProfileDetailSchema,
+  guestProfilePageSchema,
+  type BillToCompanyCommand,
+  type CompanyStatement,
+  type CreateGuestProfileCommand,
+  type DirectBillingOverview,
+  type GuestProfileDetail,
+  type GuestProfilePage,
+  type RecordCompanyPaymentCommand,
+  type UpdateGuestProfileCommand,
+  revenueOverviewSchema,
+  type RevenueOverview,
+  rateRestrictionsResponseSchema,
+  type RateRestrictionsResponse,
+  type SetRateRestrictionsRequest,
+  auditLogFacetsSchema,
+  auditLogPageSchema,
+  type AuditLogFacets,
+  type AuditLogPage,
   cancelReservationResultSchema,
   frontDeskBoardSchema,
   type FrontDeskBoard,
@@ -168,6 +220,10 @@ import {
   type ReplacePolicies,
   type ReplaceTaxSlabs,
   type UpdatePropertySettings,
+  importResultSchema,
+  type ExportDataset,
+  type ImportRequest,
+  type ImportResult,
 } from '@repo/types';
 
 import { z } from 'zod';
@@ -694,7 +750,11 @@ export function issueInvoice(hotelId: string, folioId: string): Promise<Invoice>
 }
 
 /** The invoice as a file to save. */
-export function downloadInvoice(hotelId: string, invoiceId: string, format: 'pdf' | 'csv'): Promise<Blob> {
+export function downloadInvoice(
+  hotelId: string,
+  invoiceId: string,
+  format: 'pdf' | 'csv',
+): Promise<Blob> {
   return apiDownload(
     `/properties/${encodeURIComponent(hotelId)}/invoices/${encodeURIComponent(invoiceId)}/${format}`,
   );
@@ -1762,10 +1822,14 @@ export function fetchNightAuditOverview(
   hotelId: string,
   options: { cookieHeader?: string; signal?: AbortSignal } = {},
 ): Promise<NightAuditOverview> {
-  return apiFetch(`/properties/${encodeURIComponent(hotelId)}/night-audit`, nightAuditOverviewSchema, {
-    ...(options.cookieHeader === undefined ? {} : { cookieHeader: options.cookieHeader }),
-    ...(options.signal === undefined ? {} : { signal: options.signal }),
-  });
+  return apiFetch(
+    `/properties/${encodeURIComponent(hotelId)}/night-audit`,
+    nightAuditOverviewSchema,
+    {
+      ...(options.cookieHeader === undefined ? {} : { cookieHeader: options.cookieHeader }),
+      ...(options.signal === undefined ? {} : { signal: options.signal }),
+    },
+  );
 }
 
 /**
@@ -1773,10 +1837,14 @@ export function fetchNightAuditOverview(
  * does, and the screen polls the overview to watch the steps.
  */
 export function startNightAudit(hotelId: string): Promise<StartNightAuditResult> {
-  return apiFetch(`/properties/${encodeURIComponent(hotelId)}/night-audit/runs`, startNightAuditResultSchema, {
-    method: 'POST',
-    body: {},
-  });
+  return apiFetch(
+    `/properties/${encodeURIComponent(hotelId)}/night-audit/runs`,
+    startNightAuditResultSchema,
+    {
+      method: 'POST',
+      body: {},
+    },
+  );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1791,9 +1859,13 @@ export function fetchFrontDeskBoard(
   hotelId: string,
   options: { cookieHeader?: string } = {},
 ): Promise<FrontDeskBoard> {
-  return apiFetch(`/properties/${encodeURIComponent(hotelId)}/front-desk/board`, frontDeskBoardSchema, {
-    ...(options.cookieHeader === undefined ? {} : { cookieHeader: options.cookieHeader }),
-  });
+  return apiFetch(
+    `/properties/${encodeURIComponent(hotelId)}/front-desk/board`,
+    frontDeskBoardSchema,
+    {
+      ...(options.cookieHeader === undefined ? {} : { cookieHeader: options.cookieHeader }),
+    },
+  );
 }
 
 export function fetchHousekeepingBoard(
@@ -1833,5 +1905,489 @@ export function actOnHousekeepingTask(
     `${housekeepingPath(hotelId)}/tasks/${encodeURIComponent(taskId)}/${verb}`,
     housekeepingTaskViewSchema,
     { method: 'POST', body },
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Audit log (AD-03)                                                         */
+/* -------------------------------------------------------------------------- */
+
+export interface AuditLogFilters {
+  /** A staff member's id, or `system` for changes with no human actor. */
+  actor?: string;
+  entityType?: string;
+  entityId?: string;
+  event?: string;
+  /** Property-local `YYYY-MM-DD`, inclusive. */
+  from?: string;
+  to?: string;
+}
+
+function auditLogPath(hotelId: string): string {
+  return `/properties/${encodeURIComponent(hotelId)}/audit-log`;
+}
+
+export function fetchAuditLog(
+  hotelId: string,
+  filters: AuditLogFilters,
+  options: { cursor?: string; cookieHeader?: string } = {},
+): Promise<AuditLogPage> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (typeof value === 'string' && value.trim() !== '') params.set(key, value.trim());
+  }
+  if (options.cursor !== undefined) params.set('cursor', options.cursor);
+  const query = params.size === 0 ? '' : `?${params.toString()}`;
+  return apiFetch(`${auditLogPath(hotelId)}${query}`, auditLogPageSchema, {
+    ...(options.cookieHeader === undefined ? {} : { cookieHeader: options.cookieHeader }),
+  });
+}
+
+export function fetchAuditLogFacets(
+  hotelId: string,
+  options: { cookieHeader?: string } = {},
+): Promise<AuditLogFacets> {
+  return apiFetch(`${auditLogPath(hotelId)}/facets`, auditLogFacetsSchema, {
+    ...(options.cookieHeader === undefined ? {} : { cookieHeader: options.cookieHeader }),
+  });
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Stay restrictions (AV-07)                                                 */
+/* -------------------------------------------------------------------------- */
+
+function restrictionsPath(hotelId: string, ratePlanId: string): string {
+  return `/properties/${encodeURIComponent(hotelId)}/rate-plans/${encodeURIComponent(ratePlanId)}/restrictions`;
+}
+
+/** Restricted nights only, for one plan and room type, both ends inclusive. */
+export function fetchRateRestrictions(
+  hotelId: string,
+  ratePlanId: string,
+  query: { roomTypeId: string; fromDate: string; toDate: string },
+  options: { signal?: AbortSignal } = {},
+): Promise<RateRestrictionsResponse> {
+  const params = new URLSearchParams(query);
+  return apiFetch(
+    `${restrictionsPath(hotelId, ratePlanId)}?${params.toString()}`,
+    rateRestrictionsResponseSchema,
+    {
+      ...(options.signal === undefined ? {} : { signal: options.signal }),
+    },
+  );
+}
+
+/** Sets the same restriction on every night of the range; all defaults clears it. */
+export function setRateRestrictions(
+  hotelId: string,
+  ratePlanId: string,
+  body: SetRateRestrictionsRequest,
+): Promise<RateRestrictionsResponse> {
+  return apiFetch(restrictionsPath(hotelId, ratePlanId), rateRestrictionsResponseSchema, {
+    method: 'PUT',
+    body,
+  });
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Revenue (RP-10)                                                           */
+/* -------------------------------------------------------------------------- */
+
+/** Closed days of one property, read from the night-audit snapshots. */
+export function fetchRevenue(
+  hotelId: string,
+  window: { from?: string; to?: string } = {},
+  options: { cookieHeader?: string; signal?: AbortSignal } = {},
+): Promise<RevenueOverview> {
+  const params = new URLSearchParams();
+  if (window.from !== undefined && window.from !== '') params.set('from', window.from);
+  if (window.to !== undefined && window.to !== '') params.set('to', window.to);
+  const query = params.size === 0 ? '' : `?${params.toString()}`;
+  return apiFetch(
+    `/properties/${encodeURIComponent(hotelId)}/revenue${query}`,
+    revenueOverviewSchema,
+    {
+      ...(options.cookieHeader === undefined ? {} : { cookieHeader: options.cookieHeader }),
+      ...(options.signal === undefined ? {} : { signal: options.signal }),
+    },
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Direct billing: the city ledger (GP-07)                                   */
+/* -------------------------------------------------------------------------- */
+
+function propertyPath(hotelId: string): string {
+  return `/properties/${encodeURIComponent(hotelId)}`;
+}
+
+/** Bill (part of) a folio's balance to the stay's company account. */
+export function billFolioToCompany(
+  hotelId: string,
+  folioId: string,
+  body: BillToCompanyCommand,
+): Promise<FolioPage> {
+  return apiFetch(
+    `${propertyPath(hotelId)}/folios/${encodeURIComponent(folioId)}/bill-to-company`,
+    folioPageSchema,
+    { method: 'POST', body },
+  );
+}
+
+export function fetchDirectBilling(
+  hotelId: string,
+  options: { cookieHeader?: string } = {},
+): Promise<DirectBillingOverview> {
+  return apiFetch(`${propertyPath(hotelId)}/direct-billing`, directBillingOverviewSchema, {
+    ...(options.cookieHeader === undefined ? {} : { cookieHeader: options.cookieHeader }),
+  });
+}
+
+export function fetchCompanyStatement(
+  hotelId: string,
+  companyId: string,
+): Promise<CompanyStatement> {
+  return apiFetch(
+    `${propertyPath(hotelId)}/direct-billing/companies/${encodeURIComponent(companyId)}`,
+    companyStatementSchema,
+  );
+}
+
+export function recordCompanyPayment(
+  hotelId: string,
+  companyId: string,
+  body: RecordCompanyPaymentCommand,
+): Promise<CompanyStatement> {
+  return apiFetch(
+    `${propertyPath(hotelId)}/direct-billing/companies/${encodeURIComponent(companyId)}/payments`,
+    companyStatementSchema,
+    { method: 'POST', body },
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Guest profiles (GP-02)                                                    */
+/* -------------------------------------------------------------------------- */
+
+export function fetchGuestProfiles(
+  hotelId: string,
+  query: { q?: string; cursor?: string } = {},
+  options: { cookieHeader?: string } = {},
+): Promise<GuestProfilePage> {
+  const params = new URLSearchParams();
+  if (query.q !== undefined && query.q.trim() !== '') params.set('q', query.q.trim());
+  if (query.cursor !== undefined) params.set('cursor', query.cursor);
+  const suffix = params.size === 0 ? '' : `?${params.toString()}`;
+  return apiFetch(`${propertyPath(hotelId)}/guests${suffix}`, guestProfilePageSchema, {
+    ...(options.cookieHeader === undefined ? {} : { cookieHeader: options.cookieHeader }),
+  });
+}
+
+export function fetchGuestProfile(hotelId: string, guestId: string): Promise<GuestProfileDetail> {
+  return apiFetch(
+    `${propertyPath(hotelId)}/guests/${encodeURIComponent(guestId)}`,
+    guestProfileDetailSchema,
+  );
+}
+
+export function createGuestProfile(
+  hotelId: string,
+  body: CreateGuestProfileCommand,
+): Promise<GuestProfileDetail> {
+  return apiFetch(`${propertyPath(hotelId)}/guests`, guestProfileDetailSchema, {
+    method: 'POST',
+    body,
+  });
+}
+
+export function updateGuestProfile(
+  hotelId: string,
+  guestId: string,
+  body: UpdateGuestProfileCommand,
+): Promise<GuestProfileDetail> {
+  return apiFetch(
+    `${propertyPath(hotelId)}/guests/${encodeURIComponent(guestId)}`,
+    guestProfileDetailSchema,
+    { method: 'PATCH', body },
+  );
+}
+
+export function linkGuestStay(
+  hotelId: string,
+  guestId: string,
+  reservationGuestId: string,
+): Promise<GuestProfileDetail> {
+  return apiFetch(
+    `${propertyPath(hotelId)}/guests/${encodeURIComponent(guestId)}/stays`,
+    guestProfileDetailSchema,
+    { method: 'POST', body: { reservationGuestId } },
+  );
+}
+
+export function unlinkGuestStay(
+  hotelId: string,
+  guestId: string,
+  reservationGuestId: string,
+): Promise<GuestProfileDetail> {
+  return apiFetch(
+    `${propertyPath(hotelId)}/guests/${encodeURIComponent(guestId)}/stays/${encodeURIComponent(reservationGuestId)}`,
+    guestProfileDetailSchema,
+    { method: 'DELETE' },
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Payments: gateway, links, ledger (FO-15, FO-16)                           */
+/* -------------------------------------------------------------------------- */
+
+export function fetchPaymentsOverview(
+  hotelId: string,
+  window: { from?: string; to?: string } = {},
+  options: { cookieHeader?: string } = {},
+): Promise<PaymentsOverview> {
+  const params = new URLSearchParams();
+  if (window.from !== undefined && window.from !== '') params.set('from', window.from);
+  if (window.to !== undefined && window.to !== '') params.set('to', window.to);
+  const suffix = params.size === 0 ? '' : `?${params.toString()}`;
+  return apiFetch(`${propertyPath(hotelId)}/payments${suffix}`, paymentsOverviewSchema, {
+    ...(options.cookieHeader === undefined ? {} : { cookieHeader: options.cookieHeader }),
+  });
+}
+
+export function setPaymentGateway(
+  hotelId: string,
+  status: 'ACTIVE' | 'INACTIVE',
+): Promise<PaymentGatewayState> {
+  return apiFetch(`${propertyPath(hotelId)}/payment-gateway`, paymentGatewayStateSchema, {
+    method: 'PUT',
+    body: { status },
+  });
+}
+
+export function fetchPaymentGateway(hotelId: string): Promise<PaymentGatewayState> {
+  return apiFetch(`${propertyPath(hotelId)}/payment-gateway`, paymentGatewayStateSchema);
+}
+
+export async function fetchFolioPaymentLinks(
+  hotelId: string,
+  folioId: string,
+): Promise<PaymentLink[]> {
+  const list = await apiFetch(
+    `${propertyPath(hotelId)}/folios/${encodeURIComponent(folioId)}/payment-links`,
+    paymentLinkListSchema,
+  );
+  return list.items;
+}
+
+export function sendPaymentLink(
+  hotelId: string,
+  folioId: string,
+  body: SendPaymentLinkCommand,
+): Promise<PaymentLink> {
+  return apiFetch(
+    `${propertyPath(hotelId)}/folios/${encodeURIComponent(folioId)}/payment-links`,
+    paymentLinkSchema,
+    { method: 'POST', body },
+  );
+}
+
+export function refreshPaymentLink(hotelId: string, linkId: string): Promise<PaymentLink> {
+  return apiFetch(
+    `${propertyPath(hotelId)}/payment-links/${encodeURIComponent(linkId)}/refresh`,
+    paymentLinkSchema,
+    { method: 'POST' },
+  );
+}
+
+/**
+ * Live payments: asks the API to check this booking's open Razorpay links and
+ * post what was paid, then reports what the booking has been paid.
+ */
+export function syncReservationPayments(
+  hotelId: string,
+  reservationId: string,
+  signal?: AbortSignal,
+): Promise<PaymentSyncResult> {
+  return apiFetch(
+    `${propertyPath(hotelId)}/reservations/${encodeURIComponent(reservationId)}/payment-links/sync`,
+    paymentSyncResultSchema,
+    { method: 'POST', ...(signal === undefined ? {} : { signal }) },
+  );
+}
+
+export function cancelPaymentLink(hotelId: string, linkId: string): Promise<PaymentLink> {
+  return apiFetch(
+    `${propertyPath(hotelId)}/payment-links/${encodeURIComponent(linkId)}/cancel`,
+    paymentLinkSchema,
+    { method: 'POST' },
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Maintenance work orders (MA-01)                                           */
+/* -------------------------------------------------------------------------- */
+
+export function fetchWorkOrders(
+  hotelId: string,
+  status: string = 'active',
+  options: { cookieHeader?: string } = {},
+): Promise<WorkOrderList> {
+  return apiFetch(
+    `${propertyPath(hotelId)}/work-orders?status=${encodeURIComponent(status)}`,
+    workOrderListSchema,
+    { ...(options.cookieHeader === undefined ? {} : { cookieHeader: options.cookieHeader }) },
+  );
+}
+
+export function createWorkOrder(hotelId: string, body: CreateWorkOrderCommand): Promise<WorkOrder> {
+  return apiFetch(`${propertyPath(hotelId)}/work-orders`, workOrderSchema, {
+    method: 'POST',
+    body,
+  });
+}
+
+function workOrderAction(
+  hotelId: string,
+  orderId: string,
+  action: 'out-of-order' | 'assign' | 'start' | 'resolve' | 'cancel',
+  body: unknown = {},
+): Promise<WorkOrder> {
+  return apiFetch(
+    `${propertyPath(hotelId)}/work-orders/${encodeURIComponent(orderId)}/${action}`,
+    workOrderSchema,
+    { method: 'POST', body },
+  );
+}
+
+export const takeRoomOutOfOrder = (hotelId: string, orderId: string, range: OutOfOrderRange) =>
+  workOrderAction(hotelId, orderId, 'out-of-order', range);
+export const assignWorkOrder = (hotelId: string, orderId: string, body: AssignWorkOrderCommand) =>
+  workOrderAction(hotelId, orderId, 'assign', body);
+export const startWorkOrder = (hotelId: string, orderId: string) =>
+  workOrderAction(hotelId, orderId, 'start');
+export const resolveWorkOrder = (hotelId: string, orderId: string, note: string | null) =>
+  workOrderAction(hotelId, orderId, 'resolve', { note });
+export const cancelWorkOrder = (hotelId: string, orderId: string, note: string | null) =>
+  workOrderAction(hotelId, orderId, 'cancel', { note });
+
+/* -- IE-01 / IE-02: bulk import and export -------------------------------- */
+
+/** Dry-run or commit an import; a commit quotes the dry run's digest. */
+export function runImport(hotelId: string, body: ImportRequest): Promise<ImportResult> {
+  return apiFetch(`${propertyPath(hotelId)}/import`, importResultSchema, {
+    method: 'POST',
+    body,
+  });
+}
+
+/** One dataset as a CSV file to save (data:export; every export is audited). */
+export function downloadExport(
+  hotelId: string,
+  dataset: ExportDataset,
+  range?: { fromDate: string; toDate: string },
+): Promise<Blob> {
+  const query =
+    range === undefined
+      ? ''
+      : `?fromDate=${encodeURIComponent(range.fromDate)}&toDate=${encodeURIComponent(range.toDate)}`;
+  return apiDownload(`${propertyPath(hotelId)}/export/${encodeURIComponent(dataset)}${query}`);
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Channel manager (CM-01 .. CM-05)                                          */
+/* -------------------------------------------------------------------------- */
+
+export function fetchChannelOverview(
+  hotelId: string,
+  options: { cookieHeader?: string } = {},
+): Promise<ChannelOverview> {
+  return apiFetch(`${propertyPath(hotelId)}/channels`, channelOverviewSchema, {
+    ...(options.cookieHeader === undefined ? {} : { cookieHeader: options.cookieHeader }),
+  });
+}
+
+export function createChannelConnection(
+  hotelId: string,
+  body: CreateChannelConnectionCommand,
+): Promise<ChannelConnection> {
+  return apiFetch(`${propertyPath(hotelId)}/channels`, channelConnectionSchema, {
+    method: 'POST',
+    body,
+  });
+}
+
+const channelPath = (hotelId: string, connectionId: string): string =>
+  `${propertyPath(hotelId)}/channels/${encodeURIComponent(connectionId)}`;
+
+export function saveChannelMappings(
+  hotelId: string,
+  connectionId: string,
+  body: ChannelMappingsCommand,
+): Promise<ChannelConnection> {
+  return apiFetch(`${channelPath(hotelId, connectionId)}/mappings`, channelConnectionSchema, {
+    method: 'PUT',
+    body,
+  });
+}
+
+export function setChannelActive(
+  hotelId: string,
+  connectionId: string,
+  active: boolean,
+): Promise<ChannelConnection> {
+  return apiFetch(
+    `${channelPath(hotelId, connectionId)}/${active ? 'activate' : 'pause'}`,
+    channelConnectionSchema,
+    { method: 'POST', body: {} },
+  );
+}
+
+export function syncChannel(
+  hotelId: string,
+  connectionId: string,
+  full: boolean,
+): Promise<ChannelSyncResult> {
+  return apiFetch(`${channelPath(hotelId, connectionId)}/sync`, channelSyncResultSchema, {
+    method: 'POST',
+    body: { full },
+  });
+}
+
+export function fetchChannelAttempts(
+  hotelId: string,
+  connectionId: string,
+  cursor?: string,
+): Promise<ChannelSyncAttemptList> {
+  const query = cursor === undefined ? '' : `?cursor=${encodeURIComponent(cursor)}`;
+  return apiFetch(
+    `${channelPath(hotelId, connectionId)}/attempts${query}`,
+    channelSyncAttemptListSchema,
+  );
+}
+
+export function fetchChannelInbound(
+  hotelId: string,
+  connectionId: string,
+  status: 'attention' | 'all',
+  cursor?: string,
+): Promise<ChannelInboundList> {
+  const query = `?status=${status}${cursor === undefined ? '' : `&cursor=${encodeURIComponent(cursor)}`}`;
+  return apiFetch(
+    `${channelPath(hotelId, connectionId)}/inbound${query}`,
+    channelInboundListSchema,
+  );
+}
+
+export function actOnChannelInbound(
+  hotelId: string,
+  connectionId: string,
+  messageId: string,
+  action: 'retry' | 'resolve',
+  note: string | null = null,
+): Promise<ChannelInboundMessage> {
+  return apiFetch(
+    `${channelPath(hotelId, connectionId)}/inbound/${encodeURIComponent(messageId)}/${action}`,
+    channelInboundMessageSchema,
+    { method: 'POST', body: action === 'resolve' ? { note } : {} },
   );
 }

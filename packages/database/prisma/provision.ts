@@ -11,17 +11,21 @@
  *   1. Always: the permission catalog, system roles and amenity catalog
  *      (`reference-data.ts`, shared with the seed). Safe to re-run after every
  *      release; it is what keeps role grants in step with `@repo/types`.
- *   2. With PROPERTY_CODE: the property, its settings row and the default GST
- *      slab table (INR only). An existing property with that code is left
- *      exactly as it is — this never edits a live hotel.
+ *   2. With PROPERTY_NAME: the property, its settings row and the default GST
+ *      slab table (INR only). Its code (the hotel ID staff see, and the middle
+ *      of every booking code) is PROPERTY_CODE when given, otherwise the next
+ *      free number: one more than the highest all-digit code, starting at
+ *      10001. An existing property (same code, or same slug when the code is
+ *      automatic) is left exactly as it is — this never edits a live hotel,
+ *      and re-running never creates a second one.
  *   3. With ADMIN_EMAIL: the user, a grant of ADMIN_ROLE at the property, and
  *      — if they have never signed in — a 72-hour invitation link to choose
  *      their own password. No password is ever passed on a command line or
  *      printed; only the link is, once.
  *
  *   DATABASE_URL           the OWNER connection (required)
- *   PROPERTY_CODE          e.g. 31001; with PROPERTY_NAME and PROPERTY_SLUG
- *   PROPERTY_NAME          display name
+ *   PROPERTY_NAME          display name; creates the property (with PROPERTY_SLUG)
+ *   PROPERTY_CODE          optional, e.g. 31001; leave it out to be given the next number
  *   PROPERTY_SLUG          lower-case, digits and hyphens (booking engine URL)
  *   PROPERTY_TIMEZONE      IANA zone, default Asia/Kolkata
  *   PROPERTY_CURRENCY      ISO-4217, default INR
@@ -69,17 +73,21 @@ function todayIn(timeZone: string): string {
   );
 }
 
+/** The first code handed out when PROPERTY_CODE is left out of an empty installation. */
+const FIRST_AUTO_CODE = 10001;
+
 /** Validate everything before the first write, so a typo changes nothing. */
 function readPlan() {
-  const code = env('PROPERTY_CODE');
+  const code = env('PROPERTY_CODE') ?? null;
+  const requestedName = env('PROPERTY_NAME');
   const property =
-    code === undefined
+    code === null && requestedName === undefined
       ? null
       : (() => {
-          const name = env('PROPERTY_NAME') ?? fail('PROPERTY_NAME is required with PROPERTY_CODE.');
-          const slug = env('PROPERTY_SLUG') ?? fail('PROPERTY_SLUG is required with PROPERTY_CODE.');
+          const name = requestedName ?? fail('PROPERTY_NAME is required to create a property.');
+          const slug = env('PROPERTY_SLUG') ?? fail('PROPERTY_SLUG is required to create a property.');
           if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) fail('PROPERTY_SLUG must be lower-case letters, digits and single hyphens.');
-          if (!/^[A-Za-z0-9_-]{1,32}$/.test(code)) fail('PROPERTY_CODE must be 1-32 letters, digits, "_" or "-".');
+          if (code !== null && !/^[A-Za-z0-9_-]{1,32}$/.test(code)) fail('PROPERTY_CODE must be 1-32 letters, digits, "_" or "-".');
           const timezone = env('PROPERTY_TIMEZONE') ?? 'Asia/Kolkata';
           try {
             new Intl.DateTimeFormat('en-CA', { timeZone: timezone });
@@ -98,7 +106,7 @@ function readPlan() {
     email === undefined
       ? null
       : (() => {
-          if (property === null) fail('ADMIN_EMAIL needs PROPERTY_CODE: a grant is always at a property.');
+          if (property === null) fail('ADMIN_EMAIL needs PROPERTY_NAME: a grant is always at a property.');
           if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) fail('ADMIN_EMAIL is not an email address.');
           const role = env('ADMIN_ROLE') ?? 'SUPER_ADMIN';
           if (role !== 'SUPER_ADMIN' && role !== 'PROPERTY_ADMIN') fail('ADMIN_ROLE must be SUPER_ADMIN or PROPERTY_ADMIN.');
@@ -129,42 +137,62 @@ async function main(): Promise<void> {
     console.log(`  amenities: ${String(amenities.size)}`);
 
     if (plan.property === null) {
-      console.log('\nNo PROPERTY_CODE given: reference data only.');
+      console.log('\nNo PROPERTY_NAME given: reference data only.');
       return;
     }
 
     const p = plan.property;
-    console.log(`\nProperty ${p.code}`);
     let propertyId: string;
-    const existing = await prisma.property.findUnique({ where: { code: p.code }, select: { id: true, slug: true } });
+    let propertyCode: string;
+    // With an automatic code the slug is what identifies "this hotel", so a
+    // re-run finds the property it made last time instead of making another.
+    const existing =
+      p.code !== null
+        ? await prisma.property.findUnique({ where: { code: p.code }, select: { id: true, slug: true, code: true } })
+        : await prisma.property.findUnique({ where: { slug: p.slug }, select: { id: true, slug: true, code: true } });
     if (existing !== null) {
-      if (existing.slug !== p.slug) fail(`property ${p.code} exists with slug "${existing.slug}", not "${p.slug}". Nothing was changed.`);
+      if (existing.slug !== p.slug) fail(`property ${existing.code} exists with slug "${existing.slug}", not "${p.slug}". Nothing was changed.`);
       propertyId = existing.id;
+      propertyCode = existing.code;
+      console.log(`\nProperty ${propertyCode}`);
       console.log('  exists; left unchanged');
     } else {
       const slugTaken = await prisma.property.findUnique({ where: { slug: p.slug }, select: { code: true } });
       if (slugTaken !== null) fail(`slug "${p.slug}" already belongs to property ${slugTaken.code}. Nothing was changed.`);
-      propertyId = await prisma.$transaction(async (tx) => {
-        const created = await tx.property.create({
+      const created = await prisma.$transaction(async (tx) => {
+        let code = p.code;
+        if (code === null) {
+          // One provisioning at a time picks a number; the unique index on
+          // property.code is the backstop either way.
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('provision:property-code'))`;
+          const [row] = await tx.$queryRaw<{ next: string }[]>`
+            SELECT (COALESCE(MAX("code"::bigint), ${FIRST_AUTO_CODE - 1}) + 1)::text AS next
+              FROM "property" WHERE "code" ~ '^[0-9]{1,15}$'`;
+          code = row?.next ?? String(FIRST_AUTO_CODE);
+        }
+        const property = await tx.property.create({
           data: {
-            code: p.code,
+            code,
             slug: p.slug,
             name: p.name,
             timezone: p.timezone,
             currency: p.currency,
             businessDate: new Date(`${p.businessDate}T00:00:00.000Z`),
           },
-          select: { id: true },
+          select: { id: true, code: true },
         });
-        await tx.$executeRaw`SELECT set_config('app.current_property_id', ${created.id}, true)`;
-        await tx.propertySettings.create({ data: { propertyId: created.id } });
+        await tx.$executeRaw`SELECT set_config('app.current_property_id', ${property.id}, true)`;
+        await tx.propertySettings.create({ data: { propertyId: property.id } });
         // The Indian GST bands, only for an INR property; anywhere else the
         // operator sets their own in Settings > Taxes before the first sale.
         if (p.currency === 'INR') {
-          await tx.propertyTaxSlab.createMany({ data: TAX_SLABS.map((slab) => ({ propertyId: created.id, ...slab })) });
+          await tx.propertyTaxSlab.createMany({ data: TAX_SLABS.map((slab) => ({ propertyId: property.id, ...slab })) });
         }
-        return created.id;
+        return property;
       });
+      propertyId = created.id;
+      propertyCode = created.code;
+      console.log(`\nProperty ${propertyCode}${p.code === null ? ' (assigned automatically)' : ''}`);
       console.log(`  created (${p.timezone}, ${p.currency}, business date ${p.businessDate})`);
       console.log(p.currency === 'INR' ? `  GST slabs: ${String(TAX_SLABS.length)}` : '  no tax slabs: set them in Settings > Taxes');
     }
@@ -197,7 +225,7 @@ async function main(): Promise<void> {
       });
       return { ...row, created: found === null };
     });
-    console.log(`  ${user.created ? 'created' : 'exists'}; granted ${a.role} at ${p.code}`);
+    console.log(`  ${user.created ? 'created' : 'exists'}; granted ${a.role} at ${propertyCode}`);
 
     if (user.lastLoginAt !== null) {
       console.log('  has signed in before: no invitation issued (use "Forgot password" if needed)');

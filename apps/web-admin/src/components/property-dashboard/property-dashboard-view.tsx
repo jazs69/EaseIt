@@ -21,14 +21,13 @@
  */
 
 import { cn } from '@repo/ui';
-import {
-  DASHBOARD_METRIC_LABELS,
-  type DashboardMetric,
-  type PropertyDashboard,
-} from '@repo/types';
+import { DASHBOARD_METRIC_LABELS, type DashboardMetric, type PropertyDashboard } from '@repo/types';
 import { CalendarDays, Download, Funnel, Loader2, Search } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useState, useTransition } from 'react';
+
+import { formatMoney } from '@/lib/money';
 
 import { ReservationCard } from './reservation-card';
 
@@ -46,44 +45,44 @@ const METRIC_ORDER: readonly DashboardMetric[] = [
 
 const METRIC_TONE: Record<DashboardMetric, { idle: string; active: string; value: string }> = {
   NEW_BOOKINGS: {
-    idle: 'border-blue-400/15 bg-blue-500/[0.07] hover:border-blue-400/35',
-    active: 'border-blue-400 bg-blue-500/[0.16]',
-    value: 'text-blue-200',
+    idle: 'border-primary/15 bg-primary/[0.07] hover:border-primary/35',
+    active: 'border-primary bg-primary/[0.16]',
+    value: 'text-primary',
   },
   IN_HOUSE: {
-    idle: 'border-emerald-400/15 bg-emerald-500/[0.07] hover:border-emerald-400/35',
-    active: 'border-emerald-400 bg-emerald-500/[0.16]',
-    value: 'text-emerald-200',
+    idle: 'border-success/15 bg-success/[0.07] hover:border-success/35',
+    active: 'border-success bg-success/[0.16]',
+    value: 'text-success',
   },
   ARRIVALS: {
-    idle: 'border-amber-400/15 bg-amber-500/[0.07] hover:border-amber-400/35',
-    active: 'border-amber-400 bg-amber-500/[0.16]',
-    value: 'text-amber-200',
+    idle: 'border-warning/15 bg-warning/[0.07] hover:border-warning/35',
+    active: 'border-warning bg-warning/[0.16]',
+    value: 'text-warning',
   },
   DEPARTURES: {
-    idle: 'border-sky-400/15 bg-sky-500/[0.07] hover:border-sky-400/35',
-    active: 'border-sky-400 bg-sky-500/[0.16]',
-    value: 'text-sky-200',
+    idle: 'border-chart-2/15 bg-chart-2/[0.07] hover:border-chart-2/35',
+    active: 'border-chart-2 bg-chart-2/[0.16]',
+    value: 'text-chart-2',
   },
   CANCELLATIONS: {
-    idle: 'border-rose-400/15 bg-rose-500/[0.07] hover:border-rose-400/35',
-    active: 'border-rose-400 bg-rose-500/[0.16]',
-    value: 'text-rose-200',
+    idle: 'border-destructive/15 bg-destructive/[0.07] hover:border-destructive/35',
+    active: 'border-destructive bg-destructive/[0.16]',
+    value: 'text-destructive',
   },
   ON_HOLD: {
-    idle: 'border-slate-400/15 bg-slate-500/[0.07] hover:border-slate-400/35',
-    active: 'border-slate-400 bg-slate-500/[0.16]',
-    value: 'text-slate-200',
+    idle: 'border-muted-foreground/15 bg-muted-foreground/[0.07] hover:border-muted-foreground/35',
+    active: 'border-muted-foreground bg-muted-foreground/[0.16]',
+    value: 'text-foreground',
   },
   NO_SHOWS: {
-    idle: 'border-zinc-400/15 bg-zinc-500/[0.07] hover:border-zinc-400/35',
-    active: 'border-zinc-400 bg-zinc-500/[0.16]',
-    value: 'text-zinc-200',
+    idle: 'border-muted-foreground/15 bg-muted-foreground/[0.07] hover:border-muted-foreground/35',
+    active: 'border-muted-foreground bg-muted-foreground/[0.16]',
+    value: 'text-foreground',
   },
   MAGIC_LINK: {
-    idle: 'border-violet-400/15 bg-violet-500/[0.07] hover:border-violet-400/35',
-    active: 'border-violet-400 bg-violet-500/[0.16]',
-    value: 'text-violet-200',
+    idle: 'border-chart-5/15 bg-chart-5/[0.07] hover:border-chart-5/35',
+    active: 'border-chart-5 bg-chart-5/[0.16]',
+    value: 'text-chart-5',
   },
 };
 
@@ -177,14 +176,14 @@ export function PropertyDashboardView({ dashboard, localHour }: PropertyDashboar
     <div className="flex flex-col gap-5">
       {/* Greeting and date */}
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight text-white">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
           {greetingFor(localHour)}
         </h1>
-        <div className="flex flex-wrap items-center gap-2 text-sm text-zinc-500">
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <span>Here is what is going on with your property on</span>
           <label className="relative inline-flex items-center">
             <CalendarDays
-              className="pointer-events-none absolute left-2.5 size-3.5 text-zinc-500"
+              className="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground"
               aria-hidden="true"
             />
             <input
@@ -194,7 +193,7 @@ export function PropertyDashboardView({ dashboard, localHour }: PropertyDashboar
                 if (event.target.value.length > 0) navigate({ date: event.target.value });
               }}
               aria-label="Operational date"
-              className="tabular rounded-lg border border-white/10 bg-zinc-900/60 py-1.5 pr-2 pl-8 text-xs font-medium text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none"
+              className="tabular rounded-lg border border-border bg-card/60 py-1.5 pr-2 pl-8 text-xs font-medium text-foreground focus:border-primary focus:ring-1 focus:ring-ring focus:outline-none"
             />
           </label>
           {/* Only when it would do something — a "Today" button on today is
@@ -207,27 +206,74 @@ export function PropertyDashboardView({ dashboard, localHour }: PropertyDashboar
                 navigate({ date: null });
               }}
               title={`Back to ${dashboard.property.today} (${dashboard.property.timezone})`}
-              className="rounded-lg border border-white/10 bg-zinc-900/60 px-2.5 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:border-white/25"
+              className="rounded-lg border border-border bg-card/60 px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-foreground/25"
             >
               Today
             </button>
           )}
-          <span className="tabular text-xs text-zinc-600">
+          <span className="tabular text-xs text-muted-foreground/80">
             {formatLongDate(dashboard.targetDate)}
             {dashboard.targetDate === dashboard.property.today ? (
-              <span className="ml-1.5 text-[10px] text-zinc-500">(today)</span>
+              <span className="ml-1.5 text-[10px] text-muted-foreground">(today)</span>
             ) : null}
             {/* The books being behind the calendar means an audit is overdue.
                 Worth saying on the operational screen, because every charge
                 posted now lands on that older date. */}
             {dashboard.targetDate !== dashboard.property.businessDate ? (
-              <span className="ml-1.5 rounded border border-amber-400/25 bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-300">
+              <span className="ml-1.5 rounded border border-warning/25 bg-warning/10 px-1.5 py-0.5 text-[10px] text-warning">
                 business date {dashboard.property.businessDate}
               </span>
             ) : null}
           </span>
         </div>
       </header>
+
+      {/* The last closed day, as the night audit froze it (GR-02). Present
+          only for a caller who may read financial reports, and only when the
+          audit closed that day. */}
+      {dashboard.lastClosedDay === null ? null : (
+        <section
+          aria-label="Last closed day"
+          className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-xl border border-border bg-card/40 px-4 py-2.5 text-xs text-muted-foreground"
+        >
+          <span className="font-medium text-foreground/80">
+            Closed {formatLongDate(dashboard.lastClosedDay.businessDate)}
+          </span>
+          <span className="tabular">
+            Occupancy{' '}
+            <span className="text-foreground">
+              {(dashboard.lastClosedDay.occupancyBp / 100).toFixed(1)}%
+            </span>{' '}
+            ({dashboard.lastClosedDay.roomsSold}/{dashboard.lastClosedDay.roomsAvailable})
+          </span>
+          <span className="tabular">
+            ADR{' '}
+            <span className="text-foreground">
+              {dashboard.lastClosedDay.adrMinor === null
+                ? '—'
+                : formatMoney(dashboard.lastClosedDay.adrMinor, dashboard.property.currency)}
+            </span>
+          </span>
+          <span className="tabular">
+            RevPAR{' '}
+            <span className="text-foreground">
+              {formatMoney(dashboard.lastClosedDay.revparMinor, dashboard.property.currency)}
+            </span>
+          </span>
+          <span className="tabular">
+            Room revenue{' '}
+            <span className="text-foreground">
+              {formatMoney(dashboard.lastClosedDay.roomRevenueMinor, dashboard.property.currency)}
+            </span>
+          </span>
+          <Link
+            href={`/revenue?hotelId=${encodeURIComponent(dashboard.property.code)}`}
+            className="ml-auto text-primary hover:text-primary"
+          >
+            Revenue →
+          </Link>
+        </section>
+      )}
 
       {/* KPI tabs */}
       <div
@@ -263,7 +309,7 @@ export function PropertyDashboardView({ dashboard, localHour }: PropertyDashboar
                   />
                 ) : null}
               </span>
-              <span className="text-[11px] leading-tight font-medium text-zinc-300">
+              <span className="text-[11px] leading-tight font-medium text-foreground/80">
                 {DASHBOARD_METRIC_LABELS[metric]}
               </span>
             </button>
@@ -275,7 +321,7 @@ export function PropertyDashboardView({ dashboard, localHour }: PropertyDashboar
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative">
           <Search
-            className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-zinc-500"
+            className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
           <input
@@ -286,7 +332,7 @@ export function PropertyDashboardView({ dashboard, localHour }: PropertyDashboar
             }}
             placeholder="Search tags..."
             aria-label="Filter the loaded reservations by guest, room, booking code or category"
-            className="w-56 rounded-lg border border-white/10 bg-zinc-900/60 py-2 pr-3 pl-9 text-xs text-white placeholder:text-zinc-600 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none"
+            className="w-56 rounded-lg border border-border bg-card/60 py-2 pr-3 pl-9 text-xs text-foreground placeholder:text-muted-foreground/80 focus:border-primary focus:ring-1 focus:ring-ring focus:outline-none"
           />
         </div>
 
@@ -294,7 +340,7 @@ export function PropertyDashboardView({ dashboard, localHour }: PropertyDashboar
           type="button"
           disabled
           title="Alternative sort orders arrive with the reporting module"
-          className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-white/10 bg-zinc-900/60 px-3 py-2 text-xs text-zinc-400 opacity-70"
+          className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-border bg-card/60 px-3 py-2 text-xs text-muted-foreground opacity-70"
         >
           <Funnel className="size-3.5" aria-hidden="true" />
           Booking made on
@@ -304,15 +350,15 @@ export function PropertyDashboardView({ dashboard, localHour }: PropertyDashboar
           type="button"
           disabled
           title="CSV export arrives with the reporting module"
-          className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-white/10 bg-zinc-900/60 px-3 py-2 text-xs text-zinc-400 opacity-70"
+          className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-border bg-card/60 px-3 py-2 text-xs text-muted-foreground opacity-70"
         >
           <Download className="size-3.5" aria-hidden="true" />
           Download
         </button>
 
-        <span className="tabular ml-auto flex items-center gap-2 text-xs text-zinc-500">
+        <span className="tabular ml-auto flex items-center gap-2 text-xs text-muted-foreground">
           {pending ? (
-            <Loader2 className="size-3.5 animate-spin text-blue-400" aria-hidden="true" />
+            <Loader2 className="size-3.5 animate-spin text-primary" aria-hidden="true" />
           ) : null}
           {visible.length} result{visible.length === 1 ? '' : 's'} found
         </span>
@@ -320,14 +366,14 @@ export function PropertyDashboardView({ dashboard, localHour }: PropertyDashboar
 
       {/* Feed */}
       {visible.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-white/[0.1] px-6 py-14 text-center">
-          <Search className="size-5 text-zinc-600" aria-hidden="true" />
-          <p className="text-sm font-medium text-zinc-300">
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border px-6 py-14 text-center">
+          <Search className="size-5 text-muted-foreground/80" aria-hidden="true" />
+          <p className="text-sm font-medium text-foreground/80">
             {dashboard.reservations.length === 0
               ? `No ${DASHBOARD_METRIC_LABELS[dashboard.activeMetric].toLowerCase()} on ${formatLongDate(dashboard.targetDate)}.`
               : 'No reservations match your search.'}
           </p>
-          <p className="max-w-sm text-xs leading-relaxed text-zinc-600">
+          <p className="max-w-sm text-xs leading-relaxed text-muted-foreground/80">
             {dashboard.reservations.length === 0
               ? 'Try another metric above, or pick a different date.'
               : 'Clear the search box to see the full list again.'}

@@ -32,21 +32,20 @@
  */
 
 import { cn } from '@repo/ui';
-import {
-  Permission,
-  permissionsForRoles,
-  type Role,
-} from '@repo/types';
+import { Permission, permissionsForRoles, type Role } from '@repo/types';
 import {
   Activity,
-  Boxes,
+  ArrowDownUp,
   CreditCard,
   FileText,
   Lock,
   Moon,
+  ScrollText,
   Settings,
-  ShoppingBag,
+  UsersRound,
   Wallet,
+  Wrench,
+  Network,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
@@ -62,15 +61,61 @@ interface AppItem {
   isLocked?: boolean;
   /** Required to open it; absent means any grant at the property will do. */
   requiredPermission?: Permission;
+  /** Opens with ANY of these (a screen whose parts need different permissions). */
+  requiredAnyOf?: readonly Permission[];
 }
 
 const APPS: readonly AppItem[] = [
   { id: 'reports', name: 'Reports', icon: FileText, href: '/reports/property-reports' },
-  { id: 'shops', name: 'Shops', icon: ShoppingBag, isLocked: true },
-  { id: 'direct-billing', name: 'Direct billing', icon: Wallet, href: '/direct-billing' },
-  { id: 'payments', name: 'Payment', icon: CreditCard, href: '/payments' },
-  { id: 'revenue', name: 'Revenue', icon: Activity, href: '/revenue' },
-  { id: 'stock', name: 'Stock', icon: Boxes, isLocked: true },
+  {
+    id: 'maintenance',
+    name: 'Maintenance',
+    icon: Wrench,
+    href: '/maintenance',
+    requiredPermission: Permission.HOUSEKEEPING_READ,
+  },
+  {
+    id: 'data-exchange',
+    name: 'Import & export',
+    icon: ArrowDownUp,
+    href: '/data-exchange',
+    requiredAnyOf: [Permission.ROOMS_MANAGE, Permission.RATES_MANAGE, Permission.DATA_EXPORT],
+  },
+  {
+    id: 'guests',
+    name: 'Guest profiles',
+    icon: UsersRound,
+    href: '/guests',
+    requiredPermission: Permission.RESERVATIONS_READ,
+  },
+  {
+    id: 'direct-billing',
+    name: 'Direct billing',
+    icon: Wallet,
+    href: '/direct-billing',
+    requiredPermission: Permission.FINANCIAL_REPORTS_READ,
+  },
+  {
+    id: 'payments',
+    name: 'Payments',
+    icon: CreditCard,
+    href: '/payments',
+    requiredPermission: Permission.FOLIO_READ,
+  },
+  {
+    id: 'revenue',
+    name: 'Revenue',
+    icon: Activity,
+    href: '/revenue',
+    requiredPermission: Permission.FINANCIAL_REPORTS_READ,
+  },
+  {
+    id: 'channels',
+    name: 'Channels',
+    icon: Network,
+    href: '/channels',
+    requiredPermission: Permission.CHANNELS_READ,
+  },
   {
     id: 'night-audit',
     name: 'Night Audit',
@@ -80,6 +125,13 @@ const APPS: readonly AppItem[] = [
     // renaming it there is then a compile error here rather than a tile that
     // silently stops gating.
     requiredPermission: Permission.NIGHT_AUDIT_READ,
+  },
+  {
+    id: 'audit-log',
+    name: 'Audit Log',
+    icon: ScrollText,
+    href: '/audit-log',
+    requiredPermission: Permission.AUDIT_LOG_READ,
   },
   {
     id: 'property-config',
@@ -145,11 +197,12 @@ export function MoreAppsPopover({ isOpen, onClose, hotelId, roles }: MoreAppsPop
         role="dialog"
         aria-label="More apps"
         className={cn(
-          'absolute right-0 z-50 mt-2 w-80 rounded-2xl p-5',
-          'border border-white/10 bg-[#0f141f]/95 shadow-2xl backdrop-blur-xl',
+          // Capped by the screen: the launcher is shown on phones too.
+          'absolute right-0 z-50 mt-2 w-[min(20rem,calc(100vw-1.5rem))] rounded-2xl p-5',
+          'border border-border bg-card shadow-2xl',
         )}
       >
-        <h2 className="mb-4 text-xs font-semibold tracking-wider text-zinc-400 uppercase">
+        <h2 className="mb-4 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
           More apps
         </h2>
 
@@ -158,8 +211,9 @@ export function MoreAppsPopover({ isOpen, onClose, hotelId, roles }: MoreAppsPop
             const Icon = app.icon;
 
             const restricted =
-              app.requiredPermission !== undefined &&
-              !granted.includes(app.requiredPermission);
+              (app.requiredPermission !== undefined && !granted.includes(app.requiredPermission)) ||
+              (app.requiredAnyOf !== undefined &&
+                !app.requiredAnyOf.some((permission) => granted.includes(permission)));
             // A property-scoped destination with no property is as unusable as
             // one that is locked, and silently linking nowhere is worse.
             const unavailable = app.href === undefined || hotelId === null;
@@ -172,8 +226,8 @@ export function MoreAppsPopover({ isOpen, onClose, hotelId, roles }: MoreAppsPop
                     className={cn(
                       'flex size-12 items-center justify-center rounded-xl border transition',
                       disabled
-                        ? 'border-white/[0.06] bg-zinc-800/40 text-zinc-500'
-                        : 'border-white/[0.08] bg-zinc-800/60 text-zinc-200 group-hover:border-blue-500/40 group-hover:text-blue-400',
+                        ? 'border-border bg-muted/40 text-muted-foreground'
+                        : 'border-border bg-muted/60 text-foreground group-hover:border-primary/40 group-hover:text-primary',
                     )}
                   >
                     <Icon className="size-5" aria-hidden="true" />
@@ -182,7 +236,7 @@ export function MoreAppsPopover({ isOpen, onClose, hotelId, roles }: MoreAppsPop
                   {app.isLocked === true ? (
                     <span
                       aria-hidden="true"
-                      className="absolute -top-1.5 -right-1.5 flex size-4 items-center justify-center rounded-full border border-amber-500/30 bg-amber-500/20 text-amber-400"
+                      className="absolute -top-1.5 -right-1.5 flex size-4 items-center justify-center rounded-full border border-warning/30 bg-warning/20 text-warning"
                     >
                       <Lock className="size-2.5" />
                     </span>
@@ -192,7 +246,7 @@ export function MoreAppsPopover({ isOpen, onClose, hotelId, roles }: MoreAppsPop
                 <span
                   className={cn(
                     'mt-2 text-center text-xs',
-                    disabled ? 'text-zinc-500' : 'font-medium text-zinc-300',
+                    disabled ? 'text-muted-foreground' : 'font-medium text-foreground/80',
                   )}
                 >
                   {app.name}
@@ -202,13 +256,14 @@ export function MoreAppsPopover({ isOpen, onClose, hotelId, roles }: MoreAppsPop
 
             // Why it cannot be opened, said plainly on hover. The three
             // reasons get three different sentences.
-            const reason = app.isLocked === true
-              ? `${app.name} is an add-on module. Talk to your account manager to enable it.`
-              : restricted
-                ? `${app.name} needs night audit access. Ask a property admin to grant it.`
-                : unavailable
-                  ? `${app.name} needs a property in context.`
-                  : app.name;
+            const reason =
+              app.isLocked === true
+                ? `${app.name} is an add-on module. Talk to your account manager to enable it.`
+                : restricted
+                  ? `${app.name} needs night audit access. Ask a property admin to grant it.`
+                  : unavailable
+                    ? `${app.name} needs a property in context.`
+                    : app.name;
 
             if (disabled) {
               return (

@@ -20,12 +20,7 @@
  */
 
 import { cn, OtpInput } from '@repo/ui';
-import {
-  ErrorCode,
-  TWO_FACTOR,
-  type Session,
-  type TwoFactorChallenge,
-} from '@repo/types';
+import { ErrorCode, TWO_FACTOR, type Session, type TwoFactorChallenge } from '@repo/types';
 import { ArrowLeft, CircleAlert, Hexagon, Loader2, MailCheck, Terminal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -175,16 +170,23 @@ export function VerifyForm({
       <div className="mx-auto flex w-full max-w-sm flex-col">
         {/* Header — mirrors the credentials step so the two read as one flow. */}
         <div className="flex flex-col items-center gap-4 text-center">
-          <span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-600">
-            <Hexagon className="size-5 text-white" strokeWidth={2.5} aria-hidden="true" />
+          <span className="grid size-10 place-items-center rounded-xl bg-primary">
+            <Hexagon
+              className="size-5 text-primary-foreground"
+              strokeWidth={2.5}
+              aria-hidden="true"
+            />
           </span>
           <div className="flex flex-col gap-2">
-            <h1 id="login-heading" className="text-3xl font-semibold tracking-tight text-white">
+            <h1
+              id="login-heading"
+              className="text-3xl font-semibold tracking-tight text-foreground"
+            >
               Verify your email
             </h1>
-            <p className="text-sm leading-relaxed text-balance text-zinc-500">
+            <p className="text-sm leading-relaxed text-balance text-muted-foreground">
               We sent a {challenge.codeLength}-digit code to{' '}
-              <span className="font-medium text-zinc-200">{challenge.maskedEmail}</span>. It is
+              <span className="font-medium text-foreground">{challenge.maskedEmail}</span>. It is
               good for one use.
             </p>
           </div>
@@ -194,11 +196,11 @@ export function VerifyForm({
             SMTP host configured — it refuses to boot without one in
             production, so this cannot appear there. */}
         {challenge.devMailFallback ? (
-          <div className="mt-6 flex items-start gap-2.5 rounded-lg border border-amber-400/20 bg-amber-500/[0.06] px-3.5 py-3">
-            <Terminal className="mt-0.5 size-4 shrink-0 text-amber-400" aria-hidden="true" />
-            <p className="text-[11px] leading-relaxed text-amber-200/90">
-              <span className="font-medium text-amber-200">No mail transport configured.</span>{' '}
-              The code was printed in the terminal running the API, not emailed. Set{' '}
+          <div className="mt-6 flex items-start gap-2.5 rounded-lg border border-warning/20 bg-warning/[0.06] px-3.5 py-3">
+            <Terminal className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
+            <p className="text-[11px] leading-relaxed text-warning/90">
+              <span className="font-medium text-warning">No mail transport configured.</span> The
+              code was printed in the terminal running the API, not emailed. Set{' '}
               <code>SMTP_HOST</code> to deliver for real.
             </p>
           </div>
@@ -207,20 +209,20 @@ export function VerifyForm({
         {error !== null ? (
           <div
             role="alert"
-            className="mt-6 flex items-start gap-2.5 rounded-lg border border-rose-500/25 bg-rose-500/[0.07] px-3.5 py-3"
+            className="mt-6 flex items-start gap-2.5 rounded-lg border border-destructive/25 bg-destructive/[0.07] px-3.5 py-3"
           >
-            <CircleAlert className="mt-0.5 size-4 shrink-0 text-rose-400" aria-hidden="true" />
-            <p className="text-xs leading-relaxed text-rose-200">{error}</p>
+            <CircleAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
+            <p className="text-xs leading-relaxed text-destructive">{error}</p>
           </div>
         ) : null}
 
         {error === null && notice !== null ? (
           <div
             role="status"
-            className="mt-6 flex items-start gap-2.5 rounded-lg border border-emerald-500/25 bg-emerald-500/[0.06] px-3.5 py-3"
+            className="mt-6 flex items-start gap-2.5 rounded-lg border border-success/25 bg-success/[0.06] px-3.5 py-3"
           >
-            <MailCheck className="mt-0.5 size-4 shrink-0 text-emerald-400" aria-hidden="true" />
-            <p className="text-xs leading-relaxed text-emerald-200">{notice}</p>
+            <MailCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
+            <p className="text-xs leading-relaxed text-success">{notice}</p>
           </div>
         ) : null}
 
@@ -253,15 +255,15 @@ export function VerifyForm({
             describedBy="otp-help"
           />
 
-          <p id="otp-help" className="text-center text-[11px] text-zinc-600">
+          <p id="otp-help" className="text-center text-[11px] text-muted-foreground/80">
             {expired ? (
-              <span className="text-amber-300/90">
+              <span className="text-warning/90">
                 This code has expired — request a new one below.
               </span>
             ) : (
               <>
                 Expires in{' '}
-                <span className="tabular text-zinc-400">
+                <span className="tabular text-muted-foreground">
                   {formatCountdown(codeExpiresInSeconds)}
                 </span>
               </>
@@ -271,7 +273,7 @@ export function VerifyForm({
           <button
             type="submit"
             disabled={submitting || code.length !== challenge.codeLength}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-white py-2.5 text-sm font-medium text-black transition hover:bg-zinc-200 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-foreground py-2.5 text-sm font-medium text-background transition hover:bg-foreground/90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
           >
             {submitting ? (
               <>
@@ -287,17 +289,17 @@ export function VerifyForm({
         {/* Resend — the cooldown is the server's, read off its own instant. */}
         <div className="mt-5 flex flex-col items-center gap-1.5 text-center">
           {resendExhausted ? (
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-muted-foreground">
               No more codes can be sent for this sign-in.
             </p>
           ) : resendInSeconds > 0 ? (
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-muted-foreground">
               You can request another code in{' '}
-              <span className="tabular text-zinc-400">{resendInSeconds}s</span>
+              <span className="tabular text-muted-foreground">{resendInSeconds}s</span>
             </p>
           ) : (
             <div className="flex flex-wrap items-center justify-center gap-1.5">
-              <span className="text-xs text-zinc-500">Did not get the code?</span>
+              <span className="text-xs text-muted-foreground">Did not get the code?</span>
               <button
                 type="button"
                 onClick={() => {
@@ -305,8 +307,8 @@ export function VerifyForm({
                 }}
                 disabled={!canResend}
                 className={cn(
-                  'inline-flex items-center gap-1.5 text-xs font-medium text-blue-400 transition-colors',
-                  canResend ? 'hover:text-blue-300' : 'cursor-not-allowed opacity-50',
+                  'inline-flex items-center gap-1.5 text-xs font-medium text-primary transition-colors',
+                  canResend ? 'hover:text-primary' : 'cursor-not-allowed opacity-50',
                 )}
               >
                 {resending ? (
@@ -322,29 +324,27 @@ export function VerifyForm({
           )}
 
           {!resendExhausted && challenge.resendsRemaining <= 1 ? (
-            <p className="text-[10px] text-zinc-600">
-              {challenge.resendsRemaining === 1
-                ? 'One resend left for this sign-in.'
-                : null}
+            <p className="text-[10px] text-muted-foreground/80">
+              {challenge.resendsRemaining === 1 ? 'One resend left for this sign-in.' : null}
             </p>
           ) : null}
         </div>
 
-        <div className="mt-6 flex items-center justify-center border-t border-white/[0.06] pt-5">
+        <div className="mt-6 flex items-center justify-center border-t border-border pt-5">
           <button
             type="button"
             onClick={() => {
               onRestart('');
             }}
             disabled={submitting}
-            className="inline-flex items-center gap-1.5 text-xs text-zinc-500 transition-colors hover:text-zinc-300 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground/80 disabled:opacity-50"
           >
             <ArrowLeft className="size-3.5" aria-hidden="true" />
             Not {email}? Start over
           </button>
         </div>
 
-        <p className="mt-6 text-center text-[11px] leading-relaxed text-zinc-600">
+        <p className="mt-6 text-center text-[11px] leading-relaxed text-muted-foreground/80">
           EaseIt will never ask you for this code by phone or message. Codes expire after{' '}
           {String(Math.round(TWO_FACTOR.CODE_TTL_SECONDS / 60))} minutes.
         </p>

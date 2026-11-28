@@ -34,7 +34,7 @@
 set -euo pipefail
 
 BACKUP_DIR="${BACKUP_DIR:-/backups}"
-BACKUP_TIME="${BACKUP_TIME:-20:30}"
+BACKUP_TIME="${BACKUP_TIME:-22:00}"
 BACKUP_RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-14}"
 BACKUP_MIN_KEEP="${BACKUP_MIN_KEEP:-3}"
 SOURCE_DB="${PGDATABASE:?PGDATABASE is required}"
@@ -187,7 +187,7 @@ prune() {
     if [ "$i" -le "$BACKUP_MIN_KEEP" ] && [ -f "${f%.dump}.verified" ]; then continue; fi
     if [ -n "$(find "$f" -mtime +"$BACKUP_RETENTION_DAYS")" ]; then
       log "prune $(basename "$f")"
-      rm -f "$f" "$f.sha256" "${f%.dump}.manifest" "${f%.dump}.verified"
+      rm -f "$f" "$f.sha256" "${f%.dump}.manifest" "${f%.dump}.verified" "${f%.dump}.offsite"
     fi
   done
   rm -f "$BACKUP_DIR"/.partial-* 2>/dev/null || true

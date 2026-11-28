@@ -29,10 +29,10 @@ import { formatMoney, formatMoneyRounded } from '@/lib/money';
 /** Signed YoY revenue change, or an em dash where there is no prior base. */
 function YoyCell({ percent }: { percent: number | null }) {
   if (percent === null) {
-    return <span className="text-zinc-600">—</span>;
+    return <span className="text-muted-foreground/80">—</span>;
   }
   if (percent === 0) {
-    return <span className="tabular text-zinc-400">0.0%</span>;
+    return <span className="tabular text-muted-foreground">0.0%</span>;
   }
 
   const up = percent > 0;
@@ -41,7 +41,7 @@ function YoyCell({ percent }: { percent: number | null }) {
   return (
     <span
       className={`tabular inline-flex items-center gap-0.5 ${
-        up ? 'text-emerald-400' : 'text-rose-400'
+        up ? 'text-success' : 'text-destructive'
       }`}
     >
       <Icon className="size-3" aria-hidden="true" />
@@ -61,71 +61,71 @@ export function PropertyPerformanceTable({ rows, compared }: PropertyPerformance
   return (
     <section className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-sm font-semibold text-white">Property breakdown</h2>
-        <p className="text-[11px] text-zinc-500">
+        <h2 className="text-sm font-semibold text-foreground">Property breakdown</h2>
+        <p className="text-[11px] text-muted-foreground">
           {rows.length} {rows.length === 1 ? 'property' : 'properties'}, highest revenue first
         </p>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
+      <div className="overflow-x-auto rounded-xl border border-border">
         <table className="w-full min-w-[56rem] border-collapse text-left">
           <caption className="sr-only">
             Revenue, occupancy, ADR and RevPAR for each property in the selected period.
           </caption>
           <thead>
-            <tr className="border-b border-white/[0.08] bg-white/[0.02]">
+            <tr className="border-b border-border bg-foreground/[0.02]">
               <th
                 scope="col"
-                className="px-3 py-2 text-[10px] font-semibold tracking-wider text-zinc-500 uppercase"
+                className="px-3 py-2 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase"
               >
                 Property
               </th>
               <th
                 scope="col"
-                className="px-3 py-2 text-right text-[10px] font-semibold tracking-wider text-zinc-500 uppercase"
+                className="px-3 py-2 text-right text-[10px] font-semibold tracking-wider text-muted-foreground uppercase"
               >
                 Rooms
               </th>
               <th
                 scope="col"
-                className="px-3 py-2 text-right text-[10px] font-semibold tracking-wider text-zinc-500 uppercase"
+                className="px-3 py-2 text-right text-[10px] font-semibold tracking-wider text-muted-foreground uppercase"
               >
                 Nights sold
               </th>
               <th
                 scope="col"
-                className="px-3 py-2 text-right text-[10px] font-semibold tracking-wider text-zinc-500 uppercase"
+                className="px-3 py-2 text-right text-[10px] font-semibold tracking-wider text-muted-foreground uppercase"
               >
                 Occupancy
               </th>
               <th
                 scope="col"
-                className="px-3 py-2 text-right text-[10px] font-semibold tracking-wider text-zinc-500 uppercase"
+                className="px-3 py-2 text-right text-[10px] font-semibold tracking-wider text-muted-foreground uppercase"
               >
                 ADR
               </th>
               <th
                 scope="col"
-                className="px-3 py-2 text-right text-[10px] font-semibold tracking-wider text-zinc-500 uppercase"
+                className="px-3 py-2 text-right text-[10px] font-semibold tracking-wider text-muted-foreground uppercase"
               >
                 RevPAR
               </th>
               <th
                 scope="col"
-                className="px-3 py-2 text-right text-[10px] font-semibold tracking-wider text-zinc-500 uppercase"
+                className="px-3 py-2 text-right text-[10px] font-semibold tracking-wider text-muted-foreground uppercase"
               >
                 Revenue
               </th>
               <th
                 scope="col"
-                className="px-3 py-2 text-right text-[10px] font-semibold tracking-wider text-zinc-500 uppercase"
+                className="px-3 py-2 text-right text-[10px] font-semibold tracking-wider text-muted-foreground uppercase"
               >
                 Share
               </th>
               {compared ? (
                 <th
                   scope="col"
-                  className="px-3 py-2 text-right text-[10px] font-semibold tracking-wider text-zinc-500 uppercase"
+                  className="px-3 py-2 text-right text-[10px] font-semibold tracking-wider text-muted-foreground uppercase"
                 >
                   YoY
                 </th>
@@ -136,7 +136,10 @@ export function PropertyPerformanceTable({ rows, compared }: PropertyPerformance
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={compared ? 9 : 8} className="px-3 py-8 text-center text-sm text-zinc-500">
+                <td
+                  colSpan={compared ? 9 : 8}
+                  className="px-3 py-8 text-center text-sm text-muted-foreground"
+                >
                   No properties in scope for this period.
                 </td>
               </tr>
@@ -144,37 +147,37 @@ export function PropertyPerformanceTable({ rows, compared }: PropertyPerformance
               rows.map((row) => (
                 <tr
                   key={row.propertyId}
-                  className="border-b border-white/[0.04] transition-colors last:border-b-0 hover:bg-white/[0.02]"
+                  className="border-b border-border transition-colors last:border-b-0 hover:bg-foreground/[0.02]"
                 >
                   <th scope="row" className="px-3 py-2.5 font-normal">
-                    <span className="block truncate text-xs font-medium text-white">
+                    <span className="block truncate text-xs font-medium text-foreground">
                       {row.name}
                     </span>
-                    <span className="tabular block text-[10px] text-zinc-600">
+                    <span className="tabular block text-[10px] text-muted-foreground/80">
                       {row.propertyCode}
                     </span>
                   </th>
-                  <td className="tabular px-3 py-2.5 text-right text-xs text-zinc-300">
+                  <td className="tabular px-3 py-2.5 text-right text-xs text-foreground/80">
                     {row.rooms}
                   </td>
-                  <td className="tabular px-3 py-2.5 text-right text-xs text-zinc-300">
+                  <td className="tabular px-3 py-2.5 text-right text-xs text-foreground/80">
                     {row.roomNightsSold}
-                    <span className="text-zinc-600">/{row.roomNightsAvailable}</span>
+                    <span className="text-muted-foreground/80">/{row.roomNightsAvailable}</span>
                   </td>
-                  <td className="tabular px-3 py-2.5 text-right text-xs text-zinc-300">
+                  <td className="tabular px-3 py-2.5 text-right text-xs text-foreground/80">
                     {row.occupancy}%
                   </td>
-                  <td className="tabular px-3 py-2.5 text-right text-xs text-zinc-300">
+                  <td className="tabular px-3 py-2.5 text-right text-xs text-foreground/80">
                     {row.adrMinor === null ? (
-                      <span className="text-zinc-600">—</span>
+                      <span className="text-muted-foreground/80">—</span>
                     ) : (
                       formatMoney(row.adrMinor, row.currency)
                     )}
                   </td>
-                  <td className="tabular px-3 py-2.5 text-right text-xs text-zinc-300">
+                  <td className="tabular px-3 py-2.5 text-right text-xs text-foreground/80">
                     {formatMoney(row.revParMinor, row.currency)}
                   </td>
-                  <td className="tabular px-3 py-2.5 text-right text-xs font-semibold text-white">
+                  <td className="tabular px-3 py-2.5 text-right text-xs font-semibold text-foreground">
                     {formatMoneyRounded(row.revenueMinor, row.currency)}
                   </td>
                   <td className="px-3 py-2.5">
@@ -183,14 +186,14 @@ export function PropertyPerformanceTable({ rows, compared }: PropertyPerformance
                           bar exists to make the ordering scannable. */}
                       <span
                         aria-hidden="true"
-                        className="h-1 w-16 shrink-0 overflow-hidden rounded-full bg-white/[0.06]"
+                        className="h-1 w-16 shrink-0 overflow-hidden rounded-full bg-foreground/[0.06]"
                       >
                         <span
-                          className="block h-full rounded-full bg-[#3987e5]"
+                          className="block h-full rounded-full bg-chart-1"
                           style={{ width: `${String(Math.min(100, row.revenueSharePercent))}%` }}
                         />
                       </span>
-                      <span className="tabular w-10 text-right text-xs text-zinc-400">
+                      <span className="tabular w-10 text-right text-xs text-muted-foreground">
                         {row.revenueSharePercent}%
                       </span>
                     </span>

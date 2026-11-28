@@ -21,6 +21,12 @@ const booleanFromEnv = z
  * cookie's `Max-Age` and the token's `exp` have to agree exactly — deriving
  * both from one integer is what guarantees that.
  */
+/**
+ * Compose passes an unset optional variable as an empty string
+ * (`${ALERT_WEBHOOK_URL:-}`); treat that as absent rather than as a value.
+ */
+const emptyAsUndefined = (value: unknown): unknown => (value === '' ? undefined : value);
+
 const durationSecondsFromEnv = z
   .string()
   .trim()
@@ -188,6 +194,74 @@ export const envSchema = z
     GST_PROVIDER: z.enum(['mock', 'sandbox', 'cashfree']).default('mock'),
     GST_API_KEY: z.string().min(1).optional(),
     GST_API_SECRET: z.string().min(1).optional(),
+    /**
+     * Which of the provider's hosts to call. `test` answers with the
+     * provider's canned data, so those answers are tagged MOCK, never
+     * VERIFIED; production refuses it.
+     */
+    GST_ENVIRONMENT: z.enum(['test', 'live']).default('test'),
+    /** Overrides the provider host. For tests and smoke runs; refused in production. */
+    GST_BASE_URL: z.url().optional(),
+
+    /**
+     * Razorpay payment links (FO-15). Optional: without the key pair no link
+     * can be sent and the screens say why. `rzp_test_` keys are test mode.
+     */
+    RAZORPAY_KEY_ID: z.preprocess(emptyAsUndefined, z.string().min(1).optional()),
+    RAZORPAY_KEY_SECRET: z.preprocess(emptyAsUndefined, z.string().min(1).optional()),
+    /** The webhook secret set in the Razorpay dashboard; checks every webhook. */
+    RAZORPAY_WEBHOOK_SECRET: z.preprocess(emptyAsUndefined, z.string().min(1).optional()),
+    /** Overrides https://api.razorpay.com. For tests only; refused in production. */
+    RAZORPAY_BASE_URL: z.url().optional(),
+    RAZORPAY_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(30_000).default(8_000),
+    PAYMENT_LINK_EXPIRY_DAYS: z.coerce.number().int().min(1).max(90).default(7),
+    /**
+     * How often the worker checks open payment links at Razorpay, the safety
+     * net for a payment whose webhook never arrived (PaymentsService.startPolling).
+     */
+    PAYMENT_LINK_POLL_MS: z.coerce.number().int().min(5_000).max(3_600_000).default(30_000),
+    /**
+     * The public booking site, e.g. https://book.example.com. Razorpay sends
+     * a guest back to their booking page here after paying, where the payment
+     * shows at once. Unset outside production means http://localhost:3002;
+     * unset in production means no redirect (the page still updates when the
+     * guest returns to it).
+     */
+    BOOKING_SITE_URL: z.preprocess(emptyAsUndefined, z.url().optional()),
+
+    /**
+     * Channel manager (CM-01 .. CM-05), through Channex. Optional: without a
+     * key a connection can be set up and mapped, and the screen says the
+     * provider is not configured; nothing is pushed or pulled.
+     */
+    CHANNEX_API_KEY: z.preprocess(emptyAsUndefined, z.string().min(1).optional()),
+    /**
+     * https://app.channex.io (production) or https://staging.channex.io (the
+     * sandbox). Plain http is for the test stand-in and refused in production.
+     */
+    CHANNEX_BASE_URL: z.url().default('https://app.channex.io'),
+    CHANNEX_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(30_000).default(10_000),
+    /**
+     * Whether this worker schedules channel pushes and pulls. Off by default
+     * outside production, like the night-audit scheduler, so a developer's
+     * worker never talks to a provider by surprise.
+     */
+    CHANNEL_SYNC_SCHEDULER: booleanFromEnv.optional(),
+    CHANNEL_SYNC_TICK_MS: z.coerce.number().int().min(500).max(600_000).default(5_000),
+    /** How long changes settle before a push, so a burst becomes one push. */
+    CHANNEL_ARI_DEBOUNCE_MS: z.coerce.number().int().min(0).max(600_000).default(2_000),
+    /** How often each connection's new bookings are fetched. */
+    CHANNEL_PULL_INTERVAL_MS: z.coerce.number().int().min(5_000).max(3_600_000).default(60_000),
+    /** How far ahead, from the business date, ARI is pushed. */
+    CHANNEL_ARI_WINDOW_DAYS: z.coerce.number().int().min(7).max(730).default(365),
+
+    /**
+     * OB-05. Bearer token for `GET /api/v1/metrics`. Required in production;
+     * unset elsewhere leaves the endpoint open for local inspection.
+     */
+    METRICS_TOKEN: z.preprocess(emptyAsUndefined, z.string().min(24).optional()),
+    /** How often the unexpected-error digest is sent through the alert sinks. */
+    ERROR_REPORT_INTERVAL_MS: z.coerce.number().int().min(10_000).max(3_600_000).default(60_000),
     /** Seconds before a provider lookup is abandoned. */
     GST_TIMEOUT_MS: z.coerce.number().int().min(500).max(15_000).default(4_000),
 
@@ -195,6 +269,55 @@ export const envSchema = z
     API_CORS_ORIGINS: z.string().default(''),
 
     SWAGGER_ENABLED: booleanFromEnv.default(true),
+
+    /* -- Operator alerting (OB-06, WK-11) --------------------------------- */
+
+    /**
+     * An incoming webhook that receives JSON `{ text, alert }` -- Slack,
+     * Teams, Mattermost or any HTTP receiver. Optional; see ALERT_EMAIL_TO.
+     */
+    ALERT_WEBHOOK_URL: z.preprocess(emptyAsUndefined, z.url({ protocol: /^https?$/ }).optional()),
+    /**
+     * Comma-separated addresses that receive alerts through the SMTP
+     * transport. Production requires this or ALERT_WEBHOOK_URL: a dead letter
+     * must reach a person, not only a log line.
+     */
+    ALERT_EMAIL_TO: z.preprocess(
+      emptyAsUndefined,
+      z
+        .string()
+        .transform((value) =>
+          value
+            .split(',')
+            .map((part) => part.trim())
+            .filter((part) => part !== ''),
+        )
+        .pipe(z.array(z.email()).min(1))
+        .optional(),
+    ),
+    /** How often the worker scans for unalerted dead letters and stuck leases. */
+    ALERT_CHECK_MS: z.coerce.number().int().min(1_000).max(3_600_000).default(30_000),
+    /** A lease expired this long without being reaped is an alert, not a blip. */
+    ALERT_STALE_LEASE_GRACE_MS: z.coerce.number().int().min(0).max(86_400_000).default(120_000),
+    /** While a stale-lease incident persists, repeat its alert this often. */
+    ALERT_REPEAT_MS: z.coerce.number().int().min(60_000).max(86_400_000).default(1_800_000),
+    /** Per-attempt bound on a webhook delivery. */
+    ALERT_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(60_000).default(10_000),
+    /**
+     * Alert when a property's business date was not rolled by the night audit
+     * (business-date-lag.ts). Unset means on in production, off elsewhere: a
+     * development database is weeks behind the calendar on purpose.
+     */
+    ALERT_BUSINESS_DATE_LAG: booleanFromEnv.optional(),
+    /** Minutes after NIGHT_AUDIT_LOCAL_TIME before a missing roll counts as behind. */
+    ALERT_BUSINESS_DATE_GRACE_MIN: z.coerce.number().int().min(0).max(720).default(120),
+    /** While a business date stays behind, repeat its alert this often. */
+    ALERT_BUSINESS_DATE_REPEAT_MS: z.coerce
+      .number()
+      .int()
+      .min(600_000)
+      .max(86_400_000)
+      .default(10_800_000),
   })
   .superRefine((env, ctx) => {
     // Applies in every environment: a transport configured with a username
@@ -216,6 +339,25 @@ export const envSchema = z
 
     // A live provider with no credentials would fall back to mock data
     // silently, which is the failure mode this whole feature has to avoid.
+    // A Razorpay key id is useless without its secret, and vice versa.
+    if ((env.RAZORPAY_KEY_ID === undefined) !== (env.RAZORPAY_KEY_SECRET === undefined)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['RAZORPAY_KEY_SECRET'],
+        message: 'Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET together, or neither.',
+      });
+    }
+
+    // Both live providers authenticate with a key AND a secret (Sandbox's
+    // /authenticate; Cashfree's x-client-id + x-client-secret).
+    if (env.GST_PROVIDER !== 'mock' && env.GST_API_SECRET === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['GST_API_SECRET'],
+        message: `GST_PROVIDER is "${env.GST_PROVIDER}" but GST_API_SECRET is unset.`,
+      });
+    }
+
     if (env.GST_PROVIDER !== 'mock' && env.GST_API_KEY === undefined) {
       ctx.addIssue({
         code: 'custom',
@@ -258,6 +400,17 @@ export const envSchema = z
       });
     }
 
+    if (env.ALERT_WEBHOOK_URL === undefined && env.ALERT_EMAIL_TO === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['ALERT_EMAIL_TO'],
+        message:
+          'Set ALERT_EMAIL_TO or ALERT_WEBHOOK_URL in production. A background ' +
+          'job that fails permanently (a confirmation email, a night-audit step) ' +
+          'must alert a person; without a sink it would only be a log line.',
+      });
+    }
+
     if (env.SMTP_HOST === undefined) {
       ctx.addIssue({
         code: 'custom',
@@ -266,6 +419,60 @@ export const envSchema = z
           'SMTP_HOST is required in production: sign-in needs a real mail ' +
           'transport to deliver two-factor codes, and the development log ' +
           'fallback is not available here.',
+      });
+    }
+
+    if (env.GST_PROVIDER !== 'mock' && env.GST_ENVIRONMENT !== 'live') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['GST_ENVIRONMENT'],
+        message:
+          'GST_ENVIRONMENT must be "live" in production: the provider test host ' +
+          'returns canned taxpayers, which must never reach a tax invoice.',
+      });
+    }
+
+    if (env.METRICS_TOKEN === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['METRICS_TOKEN'],
+        message:
+          'METRICS_TOKEN is required in production: /api/v1/metrics exposes route and ' +
+          'error counts and must not be public. Generate one with `openssl rand -hex 32`.',
+      });
+    }
+
+    if (env.RAZORPAY_BASE_URL !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['RAZORPAY_BASE_URL'],
+        message: 'RAZORPAY_BASE_URL is a test override and is refused in production.',
+      });
+    }
+
+    if (!env.CHANNEX_BASE_URL.startsWith('https://')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['CHANNEX_BASE_URL'],
+        message: 'CHANNEX_BASE_URL must be https in production (plain http is the test stand-in).',
+      });
+    }
+
+    // Payments arrive by webhook in production; without its secret every
+    // webhook is refused and payments wait for someone to press "Check".
+    if (env.RAZORPAY_KEY_ID !== undefined && env.RAZORPAY_WEBHOOK_SECRET === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['RAZORPAY_WEBHOOK_SECRET'],
+        message: 'RAZORPAY_WEBHOOK_SECRET is required in production when Razorpay keys are set.',
+      });
+    }
+
+    if (env.GST_BASE_URL !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['GST_BASE_URL'],
+        message: 'GST_BASE_URL is a test override and is refused in production.',
       });
     }
 

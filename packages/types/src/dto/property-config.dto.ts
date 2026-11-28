@@ -30,9 +30,11 @@ const ratePercentSchema = z.number().min(0).max(100);
 /**
  * One tariff band and the rate inside it.
  *
- * The band is half-open — `[minTariffMinor, maxTariffMinor)` — so adjacent
- * slabs can share a boundary without both claiming the tariff that sits on it.
- * `maxTariffMinor: null` is the open-ended top band.
+ * The band is half-open — `(minTariffMinor, maxTariffMinor]`, the lowest band
+ * also owning its floor — so adjacent slabs can share a boundary without both
+ * claiming the tariff that sits on it, and the ceiling claims it ("up to and
+ * including ₹7,500", as the statute words it). `maxTariffMinor: null` is the
+ * open-ended top band.
  */
 export const taxSlabSchema = z
   .object({
@@ -114,7 +116,20 @@ export const propertySettingsSchema = z.object({
 export type PropertySettings = z.infer<typeof propertySettingsSchema>;
 
 /** Every field optional: a settings form saves the tab the operator edited. */
-export const updatePropertySettingsSchema = propertySettingsSchema.partial();
+export const updatePropertySettingsSchema = propertySettingsSchema.partial().extend({
+  /**
+   * Starts every new booking code (`EST-31001-482137`), which appears in
+   * addresses (`/folio/<code>`, the guest's booking page) and on emails, so it
+   * is limited to letters, digits, `-` and `_`.
+   */
+  bookingPrefix: z
+    .string()
+    .trim()
+    .min(1)
+    .max(24)
+    .regex(/^[A-Za-z0-9_-]+$/, 'Use letters, digits, - or _ only.')
+    .optional(),
+});
 
 export type UpdatePropertySettings = z.infer<typeof updatePropertySettingsSchema>;
 

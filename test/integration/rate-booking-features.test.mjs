@@ -55,7 +55,7 @@ const other = createHarness({
 });
 
 const WINDOW_NIGHTS = 40;
-const gst = (rate) => (rate < 100000 ? 0 : rate < 750000 ? 5 : 18);
+const gst = (rate) => (rate <= 750000 ? 5 : 18);
 const taxOf = (rate) => Math.round((rate * gst(rate)) / 100);
 const dow = (iso) => new Date(`${iso}T12:00:00.000Z`).getUTCDay();
 

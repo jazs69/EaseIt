@@ -48,9 +48,9 @@ export function AccessControlView() {
 
   if (!canRead) {
     return (
-      <div className="flex items-start gap-3 rounded-xl border border-amber-400/20 bg-amber-500/[0.05] px-4 py-3.5">
-        <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-400" aria-hidden="true" />
-        <p className="text-xs leading-relaxed text-amber-200">
+      <div className="flex items-start gap-3 rounded-xl border border-warning/20 bg-warning/[0.05] px-4 py-3.5">
+        <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
+        <p className="text-xs leading-relaxed text-warning">
           You do not have permission to view staff or roles at this property. Ask a Property Admin
           for the <code>users:read</code> permission.
         </p>
@@ -115,17 +115,17 @@ export function AccessControlView() {
     <div className="flex flex-col gap-6">
       <div
         role="note"
-        className="flex items-start gap-3 rounded-xl border border-amber-400/20 bg-amber-500/[0.05] px-4 py-3"
+        className="flex items-start gap-3 rounded-xl border border-warning/20 bg-warning/[0.05] px-4 py-3"
       >
-        <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-400" aria-hidden="true" />
-        <p className="text-xs leading-relaxed text-amber-200/80">
-          <span className="font-medium text-amber-200">Local preview.</span> Roles come from the
+        <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
+        <p className="text-xs leading-relaxed text-warning/80">
+          <span className="font-medium text-warning">Local preview.</span> Roles come from the
           shared RBAC definitions, but staff data is a fixture and edits are not saved — the
           database has not been migrated yet.
         </p>
       </div>
 
-      <div className="flex items-center gap-1 border-b border-white/[0.08]">
+      <div className="flex items-center gap-1 border-b border-border">
         {TABS.map((item) => {
           const Icon = item.icon;
           const active = tab === item.id;
@@ -140,8 +140,8 @@ export function AccessControlView() {
               className={cn(
                 'inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm transition-colors',
                 active
-                  ? 'border-blue-500 text-white'
-                  : 'border-transparent text-zinc-500 hover:text-zinc-300',
+                  ? 'border-primary text-foreground'
+                  : 'border-transparent text-muted-foreground hover:text-foreground/80',
               )}
             >
               <Icon className="size-4" aria-hidden="true" />

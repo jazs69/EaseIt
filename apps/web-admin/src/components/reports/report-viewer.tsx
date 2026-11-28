@@ -126,35 +126,34 @@ export function ReportViewer({ report, hotelId, csvUrl }: ReportViewerProps) {
   return (
     <div className="flex flex-col gap-4">
       {/* Filter bar */}
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/[0.08] bg-[#0f141f]/70 p-3">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card/70 p-3">
         <label className="flex items-center gap-1.5">
-          <span className="text-[10px] tracking-wider text-zinc-500 uppercase">From</span>
+          <span className="text-[10px] tracking-wider text-muted-foreground uppercase">From</span>
           <input
             type="date"
             value={report.startDate}
             onChange={(event) => {
               if (event.target.value.length > 0) navigate({ startDate: event.target.value });
             }}
-            className="tabular rounded-lg border border-white/10 bg-zinc-900/60 px-2 py-1.5 text-xs text-white focus:border-blue-500 focus:outline-none"
+            className="tabular rounded-lg border border-border bg-card/60 px-2 py-1.5 text-xs text-foreground focus:border-primary focus:outline-none"
           />
         </label>
 
         <label className="flex items-center gap-1.5">
-          <span className="text-[10px] tracking-wider text-zinc-500 uppercase">To</span>
+          <span className="text-[10px] tracking-wider text-muted-foreground uppercase">To</span>
           <input
             type="date"
             value={report.endDate}
             onChange={(event) => {
               if (event.target.value.length > 0) navigate({ endDate: event.target.value });
             }}
-            className="tabular rounded-lg border border-white/10 bg-zinc-900/60 px-2 py-1.5 text-xs text-white focus:border-blue-500 focus:outline-none"
+            className="tabular rounded-lg border border-border bg-card/60 px-2 py-1.5 text-xs text-foreground focus:border-primary focus:outline-none"
           />
         </label>
 
-        <div className="flex items-center gap-0.5 rounded-lg border border-white/10 bg-zinc-900/60 p-0.5">
+        <div className="flex items-center gap-0.5 rounded-lg border border-border bg-card/60 p-0.5">
           {presets.map((preset) => {
-            const active =
-              report.startDate === preset.start && report.endDate === preset.end;
+            const active = report.startDate === preset.start && report.endDate === preset.end;
             return (
               <button
                 key={preset.label}
@@ -166,8 +165,8 @@ export function ReportViewer({ report, hotelId, csvUrl }: ReportViewerProps) {
                 className={cn(
                   'rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors',
                   active
-                    ? 'bg-white/[0.1] text-white'
-                    : 'text-zinc-400 hover:text-zinc-200',
+                    ? 'bg-foreground/[0.1] text-foreground'
+                    : 'text-muted-foreground hover:text-foreground',
                 )}
               >
                 {preset.label}
@@ -178,7 +177,7 @@ export function ReportViewer({ report, hotelId, csvUrl }: ReportViewerProps) {
 
         <div className="ml-auto flex items-center gap-2">
           {pending ? (
-            <Loader2 className="size-4 animate-spin text-blue-400" aria-hidden="true" />
+            <Loader2 className="size-4 animate-spin text-primary" aria-hidden="true" />
           ) : null}
 
           <button
@@ -188,7 +187,7 @@ export function ReportViewer({ report, hotelId, csvUrl }: ReportViewerProps) {
                 router.refresh();
               });
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-zinc-900/60 px-2.5 py-1.5 text-xs text-zinc-200 transition-colors hover:border-white/25"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card/60 px-2.5 py-1.5 text-xs text-foreground transition-colors hover:border-foreground/25"
           >
             <RefreshCw className="size-3.5" aria-hidden="true" />
             Refresh
@@ -199,7 +198,7 @@ export function ReportViewer({ report, hotelId, csvUrl }: ReportViewerProps) {
             onClick={() => {
               window.print();
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-zinc-900/60 px-2.5 py-1.5 text-xs text-zinc-200 transition-colors hover:border-white/25"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card/60 px-2.5 py-1.5 text-xs text-foreground transition-colors hover:border-foreground/25"
           >
             <Printer className="size-3.5" aria-hidden="true" />
             Print
@@ -209,7 +208,7 @@ export function ReportViewer({ report, hotelId, csvUrl }: ReportViewerProps) {
               the Content-Disposition filename and the progress UI. */}
           <a
             href={csvUrl}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-xs font-medium text-black transition hover:bg-zinc-200"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-foreground px-2.5 py-1.5 text-xs font-medium text-background transition hover:bg-foreground/90"
           >
             <Download className="size-3.5" aria-hidden="true" />
             Download CSV
@@ -218,27 +217,23 @@ export function ReportViewer({ report, hotelId, csvUrl }: ReportViewerProps) {
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
+      <div className="overflow-x-auto rounded-xl border border-border">
         <table className="w-full border-collapse text-left">
           <caption className="sr-only">
             {report.title} for {report.propertyName}, {report.startDate} to {report.endDate}
           </caption>
           <thead>
-            <tr className="border-b border-white/[0.08] bg-white/[0.02]">
+            <tr className="border-b border-border bg-foreground/[0.02]">
               {report.columns.map((column) => {
                 const active = sort?.key === column.key;
                 return (
                   <th
                     key={column.key}
                     scope="col"
-                    aria-sort={
-                      active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'
-                    }
+                    aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
                     className={cn(
-                      'px-3 py-2 text-[10px] font-semibold tracking-wider text-zinc-500 uppercase',
-                      column.kind === 'text' || column.kind === 'date'
-                        ? 'text-left'
-                        : 'text-right',
+                      'px-3 py-2 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase',
+                      column.kind === 'text' || column.kind === 'date' ? 'text-left' : 'text-right',
                     )}
                   >
                     <button
@@ -247,10 +242,8 @@ export function ReportViewer({ report, hotelId, csvUrl }: ReportViewerProps) {
                         toggleSort(column.key);
                       }}
                       className={cn(
-                        'inline-flex items-center gap-1 transition-colors hover:text-zinc-300',
-                        column.kind === 'text' || column.kind === 'date'
-                          ? ''
-                          : 'flex-row-reverse',
+                        'inline-flex items-center gap-1 transition-colors hover:text-foreground/80',
+                        column.kind === 'text' || column.kind === 'date' ? '' : 'flex-row-reverse',
                       )}
                     >
                       {column.label}
@@ -273,7 +266,7 @@ export function ReportViewer({ report, hotelId, csvUrl }: ReportViewerProps) {
               <tr>
                 <td
                   colSpan={report.columns.length}
-                  className="px-3 py-8 text-center text-sm text-zinc-500"
+                  className="px-3 py-8 text-center text-sm text-muted-foreground"
                 >
                   No rows for {report.startDate} to {report.endDate}.
                 </td>
@@ -282,13 +275,13 @@ export function ReportViewer({ report, hotelId, csvUrl }: ReportViewerProps) {
               sortedRows.map((row, index) => (
                 <tr
                   key={index}
-                  className="border-b border-white/[0.04] transition-colors last:border-b-0 hover:bg-white/[0.02]"
+                  className="border-b border-border transition-colors last:border-b-0 hover:bg-foreground/[0.02]"
                 >
                   {report.columns.map((column) => (
                     <td
                       key={column.key}
                       className={cn(
-                        'tabular px-3 py-2 text-xs text-zinc-300',
+                        'tabular px-3 py-2 text-xs text-foreground/80',
                         column.kind === 'text' || column.kind === 'date'
                           ? 'text-left'
                           : 'text-right',
@@ -304,15 +297,13 @@ export function ReportViewer({ report, hotelId, csvUrl }: ReportViewerProps) {
 
           {report.totals !== null ? (
             <tfoot>
-              <tr className="border-t border-white/[0.12] bg-white/[0.03]">
+              <tr className="border-t border-border bg-foreground/[0.03]">
                 {report.columns.map((column) => (
                   <td
                     key={column.key}
                     className={cn(
-                      'tabular px-3 py-2 text-xs font-semibold text-white',
-                      column.kind === 'text' || column.kind === 'date'
-                        ? 'text-left'
-                        : 'text-right',
+                      'tabular px-3 py-2 text-xs font-semibold text-foreground',
+                      column.kind === 'text' || column.kind === 'date' ? 'text-left' : 'text-right',
                     )}
                   >
                     {renderCell(report.totals?.[column.key], column, report.currency)}
@@ -328,10 +319,16 @@ export function ReportViewer({ report, hotelId, csvUrl }: ReportViewerProps) {
           figure with a known approximation in it should carry that
           approximation wherever it goes. */}
       {report.notes.length > 0 ? (
-        <ul className="flex flex-col gap-1.5 rounded-xl border border-white/[0.06] bg-white/[0.015] p-3">
+        <ul className="flex flex-col gap-1.5 rounded-xl border border-border bg-foreground/[0.015] p-3">
           {report.notes.map((note) => (
-            <li key={note} className="flex items-start gap-2 text-[11px] leading-relaxed text-zinc-500">
-              <Info className="mt-0.5 size-3 shrink-0 text-zinc-600" aria-hidden="true" />
+            <li
+              key={note}
+              className="flex items-start gap-2 text-[11px] leading-relaxed text-muted-foreground"
+            >
+              <Info
+                className="mt-0.5 size-3 shrink-0 text-muted-foreground/80"
+                aria-hidden="true"
+              />
               <span>{note}</span>
             </li>
           ))}

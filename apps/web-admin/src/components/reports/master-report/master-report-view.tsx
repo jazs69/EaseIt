@@ -130,10 +130,7 @@ export function MasterReportView({ report: initial, hotelId }: MasterReportViewP
   const [picking, setPicking] = useState(false);
 
   /** What the server actually returned, which is the truth about the table. */
-  const activeColumns = useMemo(
-    () => report.columns.map((column) => column.key),
-    [report.columns],
-  );
+  const activeColumns = useMemo(() => report.columns.map((column) => column.key), [report.columns]);
 
   /**
    * Applies a column selection: URL first, storage second.
@@ -222,18 +219,18 @@ export function MasterReportView({ report: initial, hotelId }: MasterReportViewP
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.08] px-4 py-4 sm:px-6">
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-4 sm:px-6">
         <div className="flex items-start gap-3">
           <Link
             href={`/reports/property-reports?hotelId=${encodeURIComponent(hotelId)}`}
             aria-label="Back to reports"
-            className="mt-0.5 rounded-md p-1 text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-zinc-200"
+            className="mt-0.5 rounded-md p-1 text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
           >
             <ChevronLeft className="size-4" aria-hidden="true" />
           </Link>
           <div>
-            <h1 className="text-lg font-semibold text-white">Master Report</h1>
-            <p className="mt-0.5 text-xs text-zinc-500">
+            <h1 className="text-lg font-semibold text-foreground">Master Report</h1>
+            <p className="mt-0.5 text-xs text-muted-foreground">
               Detailed transaction and booking history
             </p>
           </div>
@@ -260,7 +257,7 @@ export function MasterReportView({ report: initial, hotelId }: MasterReportViewP
             onClick={() => {
               setSchedulesOpen(true);
             }}
-            className="flex items-center gap-1.5 rounded-lg border border-white/[0.1] px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:border-white/20 hover:text-white"
+            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground/80 transition-colors hover:border-foreground/20 hover:text-foreground"
           >
             <CalendarClock className="size-3.5" aria-hidden="true" />
             View scheduled reports
@@ -270,7 +267,7 @@ export function MasterReportView({ report: initial, hotelId }: MasterReportViewP
             onClick={() => {
               setPicking(true);
             }}
-            className="flex items-center gap-1.5 rounded-lg border border-white/[0.1] px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:border-white/20 hover:text-white"
+            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground/80 transition-colors hover:border-foreground/20 hover:text-foreground"
           >
             <Columns3 className="size-3.5" aria-hidden="true" />
             Columns
@@ -280,23 +277,21 @@ export function MasterReportView({ report: initial, hotelId }: MasterReportViewP
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
         {selected.size > 0 ? (
-          <div className="mb-3 flex items-center gap-3 rounded-lg border border-blue-500/25 bg-blue-500/[0.07] px-3 py-2">
-            <span className="text-xs text-blue-100">
-              {String(selected.size)} selected
-            </span>
+          <div className="mb-3 flex items-center gap-3 rounded-lg border border-primary/25 bg-primary/[0.07] px-3 py-2">
+            <span className="text-xs text-primary">{String(selected.size)} selected</span>
             <button
               type="button"
               onClick={() => {
                 setSelected(new Set());
               }}
-              className="text-xs text-blue-300 transition-colors hover:text-blue-200"
+              className="text-xs text-primary transition-colors hover:text-primary"
             >
               Clear
             </button>
             {/* No bulk action is offered, because none is built. Selection is
                 still useful for reading a wide table, and claiming an action
                 that does not exist would be worse than offering none. */}
-            <span className="ml-auto text-[11px] text-blue-200/60">
+            <span className="ml-auto text-[11px] text-primary/60">
               Bulk actions need the operations module.
             </span>
           </div>
@@ -315,17 +310,17 @@ export function MasterReportView({ report: initial, hotelId }: MasterReportViewP
 
         {/* Pagination */}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 print:hidden">
-          <label className="flex items-center gap-2 text-xs text-zinc-500">
+          <label className="flex items-center gap-2 text-xs text-muted-foreground">
             Rows per page:
             <select
               value={limit}
               onChange={(event) => {
                 pushQuery({ limit: event.target.value });
               }}
-              className="rounded-md border border-white/[0.1] bg-white/[0.04] px-2 py-1 text-xs text-white outline-none focus:border-blue-500/60"
+              className="rounded-md border border-border bg-foreground/[0.04] px-2 py-1 text-xs text-foreground outline-none focus:border-primary/60"
             >
               {PAGE_SIZES.map((size) => (
-                <option key={size} value={size} className="bg-zinc-900">
+                <option key={size} value={size} className="bg-card">
                   {size}
                 </option>
               ))}
@@ -333,7 +328,7 @@ export function MasterReportView({ report: initial, hotelId }: MasterReportViewP
           </label>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs text-zinc-500">
+            <span className="text-xs text-muted-foreground">
               Showing {String(firstRow)}-{String(lastRow)} of {String(total)}
             </span>
             <button
@@ -343,7 +338,7 @@ export function MasterReportView({ report: initial, hotelId }: MasterReportViewP
                 pushQuery({ page: String(page - 1) });
               }}
               aria-label="Previous page"
-              className="rounded-md border border-white/[0.1] p-1 text-zinc-400 transition-colors hover:border-white/20 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+              className="rounded-md border border-border p-1 text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30"
             >
               <ChevronLeft className="size-3.5" aria-hidden="true" />
             </button>
@@ -354,7 +349,7 @@ export function MasterReportView({ report: initial, hotelId }: MasterReportViewP
                 pushQuery({ page: String(page + 1) });
               }}
               aria-label="Next page"
-              className="rounded-md border border-white/[0.1] p-1 text-zinc-400 transition-colors hover:border-white/20 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+              className="rounded-md border border-border p-1 text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30"
             >
               <ChevronRight className="size-3.5" aria-hidden="true" />
             </button>
@@ -367,7 +362,10 @@ export function MasterReportView({ report: initial, hotelId }: MasterReportViewP
         {report.notes.length > 0 ? (
           <ul className="mt-4 space-y-1.5">
             {report.notes.map((note) => (
-              <li key={note} className="flex items-start gap-2 text-[11px] leading-relaxed text-zinc-500">
+              <li
+                key={note}
+                className="flex items-start gap-2 text-[11px] leading-relaxed text-muted-foreground"
+              >
                 <Info className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
                 <span>{note}</span>
               </li>

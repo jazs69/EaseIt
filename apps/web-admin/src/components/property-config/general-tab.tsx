@@ -40,13 +40,7 @@ const MEDIA_CATEGORIES = [
 
 type MediaCategory = (typeof MEDIA_CATEGORIES)[number]['value'];
 
-export function GeneralTab({
-  state,
-  hotelId,
-}: {
-  state: PropertySettingsState;
-  hotelId: string;
-}) {
+export function GeneralTab({ state, hotelId }: { state: PropertySettingsState; hotelId: string }) {
   const { setup, saving, savedTab, saveSettings } = state;
 
   // Tagged against the server payload, so a save that returns new prefixes
@@ -77,12 +71,16 @@ export function GeneralTab({
   // FO-14: the hotel's GSTIN, tagged against the payload like the prefixes.
   const [gstinDraft, setGstinDraft] = useState<{ from: PropertySetup; value: string } | null>(null);
   const gstinText =
-    gstinDraft !== null && gstinDraft.from === setup ? gstinDraft.value : (setup.settings.gstin ?? '');
+    gstinDraft !== null && gstinDraft.from === setup
+      ? gstinDraft.value
+      : (setup.settings.gstin ?? '');
   const gstinNormalised = gstinText.trim().toUpperCase();
   const gstinValue = gstinNormalised === '' ? null : gstinNormalised;
   const gstinDirty = gstinValue !== setup.settings.gstin;
   const gstinError =
-    gstinValue !== null && !/^[0-9A-Z]{15}$/.test(gstinValue) ? 'A GSTIN is 15 letters and digits.' : null;
+    gstinValue !== null && !/^[0-9A-Z]{15}$/.test(gstinValue)
+      ? 'A GSTIN is 15 letters and digits.'
+      : null;
 
   const [media, setMedia] = useState<readonly PropertyMedia[]>(setup.media);
   const [mediaFrom, setMediaFrom] = useState<PropertySetup>(setup);
@@ -141,12 +139,11 @@ export function GeneralTab({
 
         <div className="mt-4">
           <NotWiredNotice>
-            These are not settings so much as the property&rsquo;s identity. Changing the
-            timezone would move the night-audit schedule and alter what every stored
-            business date means; changing the currency would reinterpret every amount
-            already posted, which are integers in that currency&rsquo;s minor units. Both
-            need a migration of existing rows rather than a form, so there is no endpoint
-            for them and this tab does not pretend otherwise.
+            These are not settings so much as the property&rsquo;s identity. Changing the timezone
+            would move the night-audit schedule and alter what every stored business date means;
+            changing the currency would reinterpret every amount already posted, which are integers
+            in that currency&rsquo;s minor units. Both need a migration of existing rows rather than
+            a form, so there is no endpoint for them and this tab does not pretend otherwise.
           </NotWiredNotice>
         </div>
       </Section>
@@ -169,7 +166,11 @@ export function GeneralTab({
         }
       >
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Booking prefix" htmlFor="booking-prefix">
+          <Field
+            label="Booking prefix"
+            htmlFor="booking-prefix"
+            hint={`New booking codes: ${prefixes.bookingPrefix}${setup.code}-123456`}
+          >
             <TextInput
               id="booking-prefix"
               value={prefixes.bookingPrefix}
@@ -244,9 +245,9 @@ export function GeneralTab({
         description="Where the property's images live. The booking engine reads this list."
       >
         <NotWiredNotice>
-          This records an image&rsquo;s address, it does not upload one — nothing in this
-          repository stores files yet. Paste a URL from wherever the images are already
-          hosted. Removing an entry needs a delete endpoint that is not built.
+          This records an image&rsquo;s address, it does not upload one — nothing in this repository
+          stores files yet. Paste a URL from wherever the images are already hosted. Removing an
+          entry needs a delete endpoint that is not built.
         </NotWiredNotice>
 
         <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -262,11 +263,7 @@ export function GeneralTab({
             </Field>
           </div>
           <div className="min-w-0 flex-1">
-            <Field
-              label="Image address"
-              htmlFor="media-url"
-              error={mediaError ?? undefined}
-            >
+            <Field label="Image address" htmlFor="media-url" error={mediaError ?? undefined}>
               <TextInput
                 id="media-url"
                 value={newUrl}
@@ -282,7 +279,7 @@ export function GeneralTab({
             onClick={() => {
               void addMedia();
             }}
-            className="flex h-[38px] shrink-0 items-center gap-1.5 rounded-lg bg-blue-500 px-4 text-xs font-bold tracking-wider text-white uppercase transition-colors hover:bg-blue-400 disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex h-[38px] shrink-0 items-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-bold tracking-wider text-primary-foreground uppercase transition-colors hover:bg-primary disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ImagePlus className="size-3.5" aria-hidden="true" />
             {adding ? 'Adding…' : 'Add'}
@@ -290,23 +287,19 @@ export function GeneralTab({
         </div>
 
         {shownMedia.length === 0 ? (
-          <p className="mt-4 text-xs text-zinc-500">No photographs recorded yet.</p>
+          <p className="mt-4 text-xs text-muted-foreground">No photographs recorded yet.</p>
         ) : (
-          <ul className="mt-4 divide-y divide-white/[0.06]">
+          <ul className="mt-4 divide-y divide-border">
             {shownMedia.map((item) => (
               <li key={item.id} className="flex items-center gap-3 py-2">
-                <span className="w-36 shrink-0 text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
-                  {MEDIA_CATEGORIES.find((c) => c.value === item.category)?.label ??
-                    item.category}
+                <span className="w-36 shrink-0 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                  {MEDIA_CATEGORIES.find((c) => c.value === item.category)?.label ?? item.category}
                 </span>
-                <span className="min-w-0 flex-1 truncate text-xs text-zinc-300">
+                <span className="min-w-0 flex-1 truncate text-xs text-foreground/80">
                   {item.url}
                 </span>
                 {item.isFeatured ? (
-                  <Star
-                    className="size-3.5 shrink-0 text-amber-400"
-                    aria-label="Featured"
-                  />
+                  <Star className="size-3.5 shrink-0 text-warning" aria-label="Featured" />
                 ) : null}
               </li>
             ))}
@@ -319,7 +312,7 @@ export function GeneralTab({
 
 function ReadOnly({ value }: { value: string }) {
   return (
-    <span className="rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-sm text-zinc-400">
+    <span className="rounded-lg border border-border bg-foreground/[0.02] px-3 py-2 text-sm text-muted-foreground">
       {value}
     </span>
   );

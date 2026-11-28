@@ -36,17 +36,17 @@ function BentoCard({
   return (
     <GlassPanel interactive className={cn('flex flex-col gap-4 p-6', className)}>
       <div className="flex items-center gap-2.5">
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-white/[0.08] bg-white/[0.03]">
-          <Icon className="size-4 text-blue-400" aria-hidden="true" />
+        <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-foreground/[0.03]">
+          <Icon className="size-4 text-primary" aria-hidden="true" />
         </span>
-        <span className="text-[10px] font-semibold tracking-[0.18em] text-zinc-500 uppercase">
+        <span className="text-[10px] font-semibold tracking-[0.18em] text-muted-foreground uppercase">
           {eyebrow}
         </span>
       </div>
 
       <div className="flex flex-col gap-2">
-        <h3 className="text-lg font-semibold tracking-tight text-white">{title}</h3>
-        <p className="text-sm leading-relaxed text-zinc-400">{description}</p>
+        <h3 className="text-lg font-semibold tracking-tight text-foreground">{title}</h3>
+        <p className="text-sm leading-relaxed text-muted-foreground">{description}</p>
       </div>
 
       {children ? <div className="mt-auto pt-2">{children}</div> : null}
@@ -69,12 +69,12 @@ const AUDIT_STEPS: readonly string[] = [
 
 function NightAuditVisual() {
   return (
-    <div className="rounded-xl border border-white/[0.06] bg-black/40 p-4">
+    <div className="rounded-xl border border-border bg-muted/40 p-4">
       <div className="mb-3 flex items-center justify-between">
-        <span className="text-[10px] font-medium tracking-wider text-zinc-500 uppercase">
+        <span className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
           Run 2026-10-14
         </span>
-        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
+        <span className="inline-flex items-center gap-1 rounded-full border border-success/30 bg-success/10 px-2 py-0.5 text-[10px] font-medium text-success">
           <Check className="size-2.5" aria-hidden="true" />
           Closed in 41s
         </span>
@@ -82,12 +82,12 @@ function NightAuditVisual() {
       <ol className="flex flex-col gap-2">
         {AUDIT_STEPS.map((step, index) => (
           <li key={step} className="flex items-center gap-2.5">
-            <span className="tabular grid size-4 shrink-0 place-items-center rounded-full border border-white/[0.1] bg-white/[0.04] text-[9px] text-zinc-400">
+            <span className="tabular grid size-4 shrink-0 place-items-center rounded-full border border-border bg-foreground/[0.04] text-[9px] text-muted-foreground">
               {index + 1}
             </span>
-            <span className="flex-1 truncate text-[11px] text-zinc-400">{step}</span>
+            <span className="flex-1 truncate text-[11px] text-muted-foreground">{step}</span>
             <span
-              className="h-1 w-10 shrink-0 rounded-full bg-gradient-to-r from-emerald-500/60 to-emerald-400/20"
+              className="h-1 w-10 shrink-0 rounded-full bg-gradient-to-r from-success/60 to-success/20"
               aria-hidden="true"
             />
           </li>
@@ -109,11 +109,11 @@ function ChannelVisual() {
       {channels.map((channel) => (
         <li
           key={channel.name}
-          className="flex items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] px-2.5 py-1.5"
+          className="flex items-center gap-2 rounded-lg border border-border bg-foreground/[0.02] px-2.5 py-1.5"
         >
-          <RefreshCw className="size-3 shrink-0 text-blue-400" aria-hidden="true" />
-          <span className="flex-1 truncate text-[11px] text-zinc-300">{channel.name}</span>
-          <span className="tabular text-[10px] text-emerald-300">{channel.ms}</span>
+          <RefreshCw className="size-3 shrink-0 text-primary" aria-hidden="true" />
+          <span className="flex-1 truncate text-[11px] text-foreground/80">{channel.name}</span>
+          <span className="tabular text-[10px] text-success">{channel.ms}</span>
         </li>
       ))}
     </ul>
@@ -124,15 +124,15 @@ function CommissionVisual() {
   return (
     <div className="flex items-end gap-3">
       <div className="flex flex-col gap-1">
-        <span className="text-[10px] text-zinc-500">OTA commission</span>
-        <span className="tabular text-xl font-semibold text-zinc-500 line-through decoration-rose-400/60">
+        <span className="text-[10px] text-muted-foreground">OTA commission</span>
+        <span className="tabular text-xl font-semibold text-muted-foreground line-through decoration-destructive/60">
           22%
         </span>
       </div>
-      <TrendingUp className="mb-1 size-4 shrink-0 text-emerald-400" aria-hidden="true" />
+      <TrendingUp className="mb-1 size-4 shrink-0 text-success" aria-hidden="true" />
       <div className="flex flex-col gap-1">
-        <span className="text-[10px] text-zinc-500">Direct</span>
-        <span className="tabular bg-gradient-to-r from-sky-300 to-indigo-400 bg-clip-text text-xl font-semibold text-transparent">
+        <span className="text-[10px] text-muted-foreground">Direct</span>
+        <span className="tabular bg-gradient-to-r from-chart-2 to-primary bg-clip-text text-xl font-semibold text-transparent">
           0%
         </span>
       </div>
@@ -188,7 +188,7 @@ export function FeatureBento() {
               {['Self check-in', 'ID upload', 'Digital key', 'Folio settle'].map((step) => (
                 <span
                   key={step}
-                  className="rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-[10px] text-zinc-400"
+                  className="rounded-full border border-border bg-foreground/[0.03] px-2.5 py-1 text-[10px] text-muted-foreground"
                 >
                   {step}
                 </span>

@@ -23,3 +23,18 @@ export {
 } from './components/card';
 export { Badge, badgeVariants, type BadgeProps } from './components/badge';
 export { OtpInput, type OtpInputProps } from './components/otp-input';
+export { Popover, PopoverTrigger, PopoverAnchor, PopoverContent } from './components/popover';
+export {
+  THEMES,
+  DEFAULT_COLOR_THEME,
+  COLOR_THEME_STORAGE_KEY,
+  COLOR_THEME_INIT_SCRIPT,
+  MODE_STORAGE_KEY,
+  isColorTheme,
+  type ColorTheme,
+  type ColorThemeDefinition,
+} from './lib/themes';
+export { ThemeProviders } from './components/theme/theme-providers';
+export { ColorThemeProvider, useColorTheme } from './components/theme/color-theme-provider';
+export { ModeToggle } from './components/theme/mode-toggle';
+export { ThemeCustomizer } from './components/theme/theme-customizer';

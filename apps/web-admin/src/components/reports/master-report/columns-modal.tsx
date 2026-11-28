@@ -131,23 +131,22 @@ export function ColumnsModal({ visible, onClose, onSave }: ColumnsModalProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="columns-modal-title"
-        className="relative flex max-h-[85vh] w-full max-w-4xl flex-col rounded-xl border border-white/[0.1] bg-zinc-950 shadow-2xl"
+        className="relative flex max-h-[85vh] w-full max-w-4xl flex-col rounded-xl border border-border bg-background shadow-2xl"
       >
-        <header className="flex items-start justify-between gap-4 border-b border-white/[0.08] px-5 py-4">
+        <header className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
           <div className="min-w-0">
-            <h2 id="columns-modal-title" className="text-sm font-semibold text-white">
+            <h2 id="columns-modal-title" className="text-sm font-semibold text-foreground">
               Columns
             </h2>
-            <p className="mt-0.5 text-xs text-zinc-500">
-              {String(staged.size)} of {String(everySelectable.length)} available columns
-              selected.
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {String(staged.size)} of {String(everySelectable.length)} available columns selected.
             </p>
           </div>
 
           <div className="flex items-center gap-2">
             <span className="relative flex items-center">
               <Search
-                className="pointer-events-none absolute left-2.5 size-3.5 text-zinc-600"
+                className="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground/80"
                 aria-hidden="true"
               />
               <input
@@ -159,14 +158,14 @@ export function ColumnsModal({ visible, onClose, onSave }: ColumnsModalProps) {
                 }}
                 placeholder="Search columns…"
                 aria-label="Search columns"
-                className="w-52 rounded-lg border border-white/[0.1] bg-white/[0.04] py-1.5 pr-2 pl-8 text-xs text-white outline-none transition-colors placeholder:text-zinc-600 focus:border-blue-500/60"
+                className="w-52 rounded-lg border border-border bg-foreground/[0.04] py-1.5 pr-2 pl-8 text-xs text-foreground transition-colors outline-none placeholder:text-muted-foreground/80 focus:border-primary/60"
               />
             </span>
             <button
               ref={closeRef}
               type="button"
               onClick={onClose}
-              className="rounded-md p-1 text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-zinc-200"
+              className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
             >
               <X className="size-4" aria-hidden="true" />
               <span className="sr-only">Close</span>
@@ -176,7 +175,7 @@ export function ColumnsModal({ visible, onClose, onSave }: ColumnsModalProps) {
 
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
           {sections.length === 0 ? (
-            <p className="py-8 text-center text-xs text-zinc-500">
+            <p className="py-8 text-center text-xs text-muted-foreground">
               No column matches “{search}”.
             </p>
           ) : (
@@ -184,13 +183,12 @@ export function ColumnsModal({ visible, onClose, onSave }: ColumnsModalProps) {
               {sections.map((section) => {
                 const selectable = section.columns.filter((column) => column.available);
                 const sectionAllOn =
-                  selectable.length > 0 &&
-                  selectable.every((column) => staged.has(column.key));
+                  selectable.length > 0 && selectable.every((column) => staged.has(column.key));
 
                 return (
                   <section key={section.category}>
-                    <div className="mb-2 flex items-center justify-between gap-2 border-b border-white/[0.06] pb-1.5">
-                      <h3 className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
+                    <div className="mb-2 flex items-center justify-between gap-2 border-b border-border pb-1.5">
+                      <h3 className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                         {MASTER_REPORT_CATEGORY_LABELS[section.category]}
                       </h3>
                       <button
@@ -199,7 +197,7 @@ export function ColumnsModal({ visible, onClose, onSave }: ColumnsModalProps) {
                         onClick={() => {
                           toggleSection(section.category);
                         }}
-                        className="text-[10px] font-medium text-blue-400 transition-colors hover:text-blue-300 disabled:cursor-not-allowed disabled:text-zinc-600"
+                        className="text-[10px] font-medium text-primary transition-colors hover:text-primary disabled:cursor-not-allowed disabled:text-muted-foreground/80"
                       >
                         {sectionAllOn ? 'Clear all' : 'Select all'}
                       </button>
@@ -218,7 +216,9 @@ export function ColumnsModal({ visible, onClose, onSave }: ColumnsModalProps) {
                               role="checkbox"
                               aria-checked={checked}
                               disabled={disabled}
-                              title={column.blockedBy ?? (locked ? 'Identifies the row' : undefined)}
+                              title={
+                                column.blockedBy ?? (locked ? 'Identifies the row' : undefined)
+                              }
                               onClick={() => {
                                 toggle(column);
                               }}
@@ -226,23 +226,23 @@ export function ColumnsModal({ visible, onClose, onSave }: ColumnsModalProps) {
                                 'flex w-full items-start gap-2 rounded-md px-1.5 py-1 text-left text-xs transition-colors',
                                 disabled
                                   ? 'cursor-not-allowed'
-                                  : 'text-zinc-300 hover:bg-white/[0.05] hover:text-white',
-                                !column.available && 'text-zinc-600',
-                                locked && 'text-zinc-500',
+                                  : 'text-foreground/80 hover:bg-foreground/[0.05] hover:text-foreground',
+                                !column.available && 'text-muted-foreground/80',
+                                locked && 'text-muted-foreground',
                               )}
                             >
                               <span
                                 className={cn(
                                   'mt-0.5 flex size-3.5 shrink-0 items-center justify-center rounded border',
                                   !column.available
-                                    ? 'border-white/[0.08] bg-white/[0.02]'
+                                    ? 'border-border bg-foreground/[0.02]'
                                     : checked
-                                      ? 'border-blue-500 bg-blue-500'
-                                      : 'border-white/20',
+                                      ? 'border-primary bg-primary'
+                                      : 'border-foreground/20',
                                 )}
                               >
                                 {checked && column.available ? (
-                                  <Check className="size-2.5 text-white" aria-hidden="true" />
+                                  <Check className="size-2.5 text-foreground" aria-hidden="true" />
                                 ) : null}
                               </span>
 
@@ -250,11 +250,14 @@ export function ColumnsModal({ visible, onClose, onSave }: ColumnsModalProps) {
                                 <span className="flex items-center gap-1">
                                   {column.label}
                                   {locked ? (
-                                    <Lock className="size-2.5 text-zinc-600" aria-hidden="true" />
+                                    <Lock
+                                      className="size-2.5 text-muted-foreground/80"
+                                      aria-hidden="true"
+                                    />
                                   ) : null}
                                 </span>
                                 {column.blockedBy === null ? null : (
-                                  <span className="mt-0.5 block text-[10px] leading-snug text-zinc-700">
+                                  <span className="mt-0.5 block text-[10px] leading-snug text-muted-foreground/60">
                                     {column.blockedBy}
                                   </span>
                                 )}
@@ -271,19 +274,15 @@ export function ColumnsModal({ visible, onClose, onSave }: ColumnsModalProps) {
           )}
         </div>
 
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] px-5 py-3">
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3">
           <button
             type="button"
             onClick={() => {
               setStaged(
-                new Set(
-                  allSelected
-                    ? [LOCKED]
-                    : everySelectable.map((column) => column.key),
-                ),
+                new Set(allSelected ? [LOCKED] : everySelectable.map((column) => column.key)),
               );
             }}
-            className="text-xs font-medium text-zinc-400 transition-colors hover:text-zinc-200"
+            className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
             {allSelected ? 'Clear all' : 'Select all'}
           </button>
@@ -294,14 +293,14 @@ export function ColumnsModal({ visible, onClose, onSave }: ColumnsModalProps) {
               onClick={() => {
                 setStaged(new Set(MASTER_REPORT_DEFAULT_COLUMNS));
               }}
-              className="rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-400 transition-colors hover:text-zinc-200"
+              className="rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
               Reset to default
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-white/[0.1] px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:border-white/20 hover:text-white"
+              className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground/80 transition-colors hover:border-foreground/20 hover:text-foreground"
             >
               Cancel
             </button>
@@ -317,7 +316,7 @@ export function ColumnsModal({ visible, onClose, onSave }: ColumnsModalProps) {
                   ),
                 );
               }}
-              className="rounded-lg bg-blue-500 px-4 py-1.5 text-xs font-bold tracking-wider text-white uppercase transition-colors hover:bg-blue-400 disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-lg bg-primary px-4 py-1.5 text-xs font-bold tracking-wider text-primary-foreground uppercase transition-colors hover:bg-primary disabled:cursor-not-allowed disabled:opacity-40"
             >
               Save
             </button>

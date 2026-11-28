@@ -3,11 +3,7 @@ import { redirect } from 'next/navigation';
 
 import { AvailabilityPanel } from '@/components/property-dashboard/availability-panel';
 import { PropertyDashboardView } from '@/components/property-dashboard/property-dashboard-view';
-import {
-  fetchPropertyDashboard,
-  parseIsoDate,
-  parseMetric,
-} from '@/lib/properties-client';
+import { fetchPropertyDashboard, parseIsoDate, parseMetric } from '@/lib/properties-client';
 import { requireSession } from '@/lib/server-session';
 
 export const metadata: Metadata = {

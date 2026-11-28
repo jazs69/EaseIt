@@ -49,9 +49,7 @@ export function ActionMenu({
 }: ActionMenuProps) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const [anchor, setAnchor] = useState<{ top: number; left?: number; right?: number } | null>(
-    null,
-  );
+  const [anchor, setAnchor] = useState<{ top: number; left?: number; right?: number } | null>(null);
 
   /**
    * Measure before the browser paints.
@@ -70,9 +68,7 @@ export function ActionMenu({
       if (rect === undefined) return;
       setAnchor({
         top: rect.bottom + 6,
-        ...(align === 'start'
-          ? { left: rect.left }
-          : { right: window.innerWidth - rect.right }),
+        ...(align === 'start' ? { left: rect.left } : { right: window.innerWidth - rect.right }),
       });
     };
 
@@ -131,10 +127,10 @@ export function ActionMenu({
         aria-expanded={open}
         aria-haspopup="menu"
         className={cn(
-          'flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-white/10 px-3',
-          'bg-zinc-900/60 text-[11px] font-semibold tracking-wider text-zinc-200 uppercase',
-          'transition-all outline-none select-none hover:bg-zinc-800',
-          'focus-visible:ring-2 focus-visible:ring-blue-500',
+          'flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border px-3',
+          'bg-card/60 text-[11px] font-semibold tracking-wider text-foreground uppercase',
+          'transition-all outline-none select-none hover:bg-muted',
+          'focus-visible:ring-2 focus-visible:ring-ring',
           triggerClassName,
         )}
       >
@@ -168,7 +164,7 @@ export function ActionMenu({
                 }}
                 className={cn(
                   'fixed z-[61] min-w-[13.5rem] rounded-xl p-1.5',
-                  'border border-white/10 bg-[#0f141f]/95 shadow-2xl backdrop-blur-md',
+                  'border border-border bg-card shadow-2xl',
                   'animate-menu-in focus:outline-none',
                   align === 'start' ? 'origin-top-left' : 'origin-top-right',
                 )}
@@ -212,10 +208,10 @@ export function ActionMenuItem({
         'group flex w-full items-center gap-2.5 rounded-lg px-3 py-2',
         'text-left text-xs font-medium transition-colors duration-150 outline-none select-none',
         inert
-          ? cn('cursor-not-allowed', destructive ? 'text-rose-400/50' : 'text-zinc-500')
+          ? cn('cursor-not-allowed', destructive ? 'text-destructive/50' : 'text-muted-foreground')
           : destructive
-            ? 'cursor-pointer text-zinc-300 hover:bg-rose-500/10 hover:text-rose-400'
-            : 'cursor-pointer text-zinc-300 hover:bg-white/[0.06] hover:text-white',
+            ? 'cursor-pointer text-foreground/80 hover:bg-destructive/10 hover:text-destructive'
+            : 'cursor-pointer text-foreground/80 hover:bg-foreground/[0.06] hover:text-foreground',
       )}
     >
       <Icon
@@ -223,11 +219,11 @@ export function ActionMenuItem({
           'size-4 shrink-0 transition-colors',
           inert
             ? destructive
-              ? 'text-rose-400/40'
-              : 'text-zinc-600'
+              ? 'text-destructive/40'
+              : 'text-muted-foreground/80'
             : destructive
-              ? 'text-zinc-400 group-hover:text-rose-400'
-              : 'text-zinc-400 group-hover:text-blue-400',
+              ? 'text-muted-foreground group-hover:text-destructive'
+              : 'text-muted-foreground group-hover:text-primary',
         )}
         aria-hidden={true}
       />

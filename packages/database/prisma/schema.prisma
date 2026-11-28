@@ -207,6 +207,10 @@ enum PaymentMethod {
   BANK_TRANSFER
   CHEQUE
   OTHER
+  /// GP-07: the folio balance was billed to the stay's company account. Written
+  /// only by the bill-to-company transfer, never chosen as a way to pay, and no
+  /// money was received: payment totals and the night-audit snapshot leave it out.
+  CITY_LEDGER
 }
 
 /// The kind of government photo ID recorded at check-in.
@@ -365,6 +369,9 @@ model Property {
   reservations      Reservation[]
   pricedNights      ReservationNight[]
   gatewayConfigs    PaymentGatewayConfig[]
+  paymentLinks      PaymentLink[]
+  workOrders        WorkOrder[]
+  onlineBookings    OnlineBooking[]
   companies         Company[]
   folios            Folio[]
   invoices          Invoice[]
@@ -380,6 +387,16 @@ model Property {
   amenityLinks      PropertyAmenityLink[]
   policies          PropertyPolicy[]
   fees              FeeAndSurcharge[]
+  guestProfiles     GuestProfile[]
+  companyLedger     CompanyLedgerEntry[]
+
+  channelConnections     ChannelConnection[]
+  channelRoomTypeMaps    ChannelRoomTypeMapping[]
+  channelRatePlanMaps    ChannelRatePlanMapping[]
+  channelAriChanges      ChannelAriChange[]
+  channelSyncAttempts    ChannelSyncAttempt[]
+  channelInboundMessages ChannelInboundMessage[]
+  channelReservations    ChannelReservation[]
 
   @@index([status])
   @@map("property")
@@ -479,7 +496,9 @@ model TwoFactorChallenge {
   /// Start of the resend cooldown for the current code.
   lastSentAt DateTime @db.Timestamptz(6)
 
-  /// Wrong codes so far. At TWO_FACTOR.MAX_ATTEMPTS the challenge is burned.
+  /// Codes compared so far against the current code, right or wrong: each
+  /// comparison is reserved here first. At TWO_FACTOR.MAX_ATTEMPTS the
+  /// challenge is burned.
   attempts    Int @default(0)
   /// Codes re-issued so far, capped at TWO_FACTOR.MAX_RESENDS.
   resendCount Int @default(0)
@@ -700,6 +719,7 @@ model RoomType {
   media            PropertyMedia[]
   ratePlans        RatePlanRoomType[]
   promotions       PromotionRoomType[]
+  channelMappings  ChannelRoomTypeMapping[]
 
   @@unique([propertyId, code], name: "room_type_unique_code_per_property")
   @@unique([propertyId, name], name: "room_type_unique_name_per_property")
@@ -737,6 +757,8 @@ model Room {
   reservationRooms  ReservationRoom[]
   roomBlocks        RoomBlock[]
   housekeepingTasks HousekeepingTask[]
+
+  workOrders WorkOrder[]
 
   @@unique([propertyId, number], name: "room_unique_number_per_property")
   @@index([propertyId, roomTypeId])
@@ -858,6 +880,9 @@ model RoomBlock {
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
 
+  /// The work order that took the room out of order (MA-01), if any.
+  workOrders WorkOrder[]
+
   @@index([propertyId, fromDate])
   @@index([propertyId, roomId, fromDate])
   @@index([propertyId, roomTypeId, fromDate])
@@ -975,6 +1000,7 @@ model RatePlan {
   pricingRules RatePricingRule[]
   promotions   PromotionRatePlan[]
   reservations Reservation[]
+  channelMappings ChannelRatePlanMapping[]
 
   /// Derived (linked) plan, AV-06: priced as the parent's nightly rate adjusted by
   /// derivationKind/Value. Null on a plan priced from its own calendar.
@@ -1877,6 +1903,10 @@ model Reservation {
   folio         Folio?
   invoices      Invoice[]
   internalNotes ReservationNote[]
+  companyLedger CompanyLedgerEntry[]
+  paymentLinks  PaymentLink[]
+  onlineBooking OnlineBooking[]
+  channelReservation ChannelReservation[]
   /// What each night was sold for. Written once at booking; never repriced.
   pricedNights  ReservationNight[]
 
@@ -1949,6 +1979,10 @@ model ReservationNight {
 
   @@unique([propertyId, reservationId, stayDate], name: "reservation_night_one_per_date")
   @@index([propertyId, stayDate])
+  /// PF-03: a relation load fetches children by the parent id alone; RLS's
+  /// `bypass OR propertyId = …` filter can never become an index condition,
+  /// so without this the propertyId-led indexes are walked end to end.
+  @@index([reservationId])
   @@map("reservation_night")
 }
 
@@ -2043,6 +2077,11 @@ model ReservationGuest {
 
   specialRequest String?
 
+  /// GP-02: the reusable profile a clerk linked this row to. Never set
+  /// automatically; null for a guest nobody has linked.
+  guestProfileId String?       @db.Uuid
+  guestProfile   GuestProfile? @relation(fields: [guestProfileId], references: [id], onDelete: SetNull)
+
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
 
@@ -2050,6 +2089,11 @@ model ReservationGuest {
   /// other operational unique constraint (section 3.2).
   @@unique([propertyId, reservationId, ordinal], name: "reservation_guest_unique_ordinal")
   @@index([propertyId, reservationId])
+  @@index([propertyId, guestProfileId])
+  /// PF-03: a relation load fetches children by the parent id alone; RLS's
+  /// `bypass OR propertyId = …` filter can never become an index condition,
+  /// so without this the propertyId-led indexes are walked end to end.
+  @@index([reservationId])
   @@map("reservation_guest")
 }
 
@@ -2104,6 +2148,7 @@ model Company {
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
 
   reservations Reservation[]
+  ledger       CompanyLedgerEntry[]
 
   @@unique([propertyId, gstin], name: "company_unique_gstin_per_property")
   @@index([propertyId, legalName])
@@ -2182,7 +2227,7 @@ model PropertySettings {
   turnaroundGraceMins Int @default(60)
 
   /// Prefixes for human-facing identifiers.
-  bookingPrefix String @default("SFBOOKING_")
+  bookingPrefix String @default("EST-")
   folioPrefix   String @default("FOL_")
   invoicePrefix String @default("INV_")
 
@@ -2439,7 +2484,8 @@ model Folio {
   /// because most properties never assign it.
   customFolioId String?
 
-  lines FolioLine[]
+  lines        FolioLine[]
+  paymentLinks PaymentLink[]
 
   /// FO-14: at most one, issued from the folio once it is closed.
   invoice Invoice?
@@ -2572,6 +2618,9 @@ model FolioLine {
   reverses       FolioLine?  @relation("Reversal", fields: [reversesLineId], references: [id], onDelete: SetNull)
   reversedBy     FolioLine[] @relation("Reversal")
 
+  /// GP-07: the company-ledger entry a CITY_LEDGER transfer line created.
+  companyLedgerEntry CompanyLedgerEntry?
+
   /// Staff member who posted it. Null for lines posted by the night audit.
   postedById String? @db.Uuid
 
@@ -2630,6 +2679,10 @@ model FolioLine {
   @@unique([propertyId, idempotencyKey], name: "folio_line_unique_idempotency_key")
   @@index([propertyId, folioId, chargeDate])
   @@index([propertyId, kind, chargeDate])
+  /// PF-03: a relation load fetches children by the parent id alone; RLS's
+  /// `bypass OR propertyId = …` filter can never become an index condition,
+  /// so without this the propertyId-led indexes are walked end to end.
+  @@index([folioId])
   @@map("folio_line")
 }
 
@@ -2674,14 +2727,18 @@ model AuditLog {
 
   @@index([propertyId, createdAt])
   @@index([propertyId, entityType, entityId])
+  /// The audit log viewer's "who did this" filter (AD-03).
+  @@index([propertyId, actorUserId, createdAt])
   @@map("audit_log")
 }
 
-/// A property's payment-gateway onboarding state.
+/// A property's payment-gateway onboarding state, and its on/off switch (FO-15).
 ///
 /// Drives the operational alert on the property dashboard: a property stuck in
 /// PENDING_KYC cannot take card payments, and the front desk needs to know
-/// that before a guest tries to pay rather than after.
+/// that before a guest tries to pay rather than after. Payment links can be
+/// sent only from a property whose RAZORPAY row is ACTIVE (and only when the
+/// API holds Razorpay keys).
 ///
 /// One row per (property, provider) so a property can migrate between
 /// providers without losing the old record.
@@ -2740,6 +2797,13 @@ enum OutboxEventType {
   /// NO-04: email the guest their booking confirmation. Enqueued in the
   /// booking's own transaction, once per reservation (UNIQUE_FOREVER).
   RESERVATION_CONFIRMATION_EMAIL
+  /// CM-03: push the pending ARI changes of one channel connection. Enqueued
+  /// by the channel scheduler, at most one PENDING or IN_FLIGHT per connection.
+  CHANNEL_ARI_PUSH
+  /// CM-04: fetch new booking revisions from the provider, store them raw, ack.
+  CHANNEL_BOOKINGS_PULL
+  /// CM-04: turn stored raw revisions into reservations, in arrival order.
+  CHANNEL_INBOUND_APPLY
 }
 
 /// How a row's `dedupeKey` constrains other rows.
@@ -2862,6 +2926,12 @@ model OutboxEvent {
   lastErrorAt DateTime? @db.Timestamptz(6)
 
   completedAt DateTime? @db.Timestamptz(6)
+
+  /// When an operator alert for this dead letter was delivered (OB-06, WK-11).
+  /// Null on a DEAD row means nobody has been told yet: the worker's alert
+  /// monitor keeps retrying until a sink accepts it, so a dead letter cannot
+  /// vanish into a log line. Meaningless on any other status.
+  alertedAt DateTime? @db.Timestamptz(6)
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
@@ -3094,4 +3164,526 @@ model HousekeepingTask {
   @@index([propertyId, roomId])
   @@index([propertyId, assignedToId, status])
   @@map("housekeeping_task")
+}
+
+/// A reusable guest profile (GP-02).
+///
+/// ===========================================================================
+/// One per guest per property. Shared across the portfolio it would be a
+/// cross-tenant record (section 3.2), so a guest who stays at two hotels has
+/// two profiles, as they have two companies' worth of terms with `Company`.
+///
+/// `emailNormalized` and `phoneNormalized` are the matching keys, written by
+/// the service from the same helpers that match `reservation_guest` rows.
+/// They are deliberately NOT unique: a family shares a phone and an agent's
+/// email is on many bookings. Duplicates are suggested, never merged.
+///
+/// Guest PII. Never logged, never copied into `audit_log` (section 5).
+/// ===========================================================================
+model GuestProfile {
+  id String @id @default(uuid()) @db.Uuid
+
+  propertyId String   @db.Uuid
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  firstName   String
+  lastName    String  @default("")
+  email       String?
+  phone       String?
+  countryCode String? @db.Char(2)
+
+  emailNormalized String?
+  phoneNormalized String?
+
+  preferences String?
+  notes       String?
+
+  createdById String?  @db.Uuid
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(6)
+
+  stays ReservationGuest[]
+
+  @@index([propertyId, lastName, firstName])
+  @@index([propertyId, emailNormalized])
+  @@index([propertyId, phoneNormalized])
+  @@map("guest_profile")
+}
+
+enum CompanyLedgerEntryKind {
+  /// A folio balance billed to the company. Positive.
+  TRANSFER
+  /// The company paid against its account. Negative.
+  PAYMENT
+}
+
+/// The city ledger: what each company owes this property (GP-07).
+///
+/// ===========================================================================
+/// Append-only, like `folio_line`: an UPDATE is refused by a trigger, and a
+/// mistake is corrected by a new entry. A company's balance is the sum of its
+/// entries and is never stored (section 3.4).
+///
+/// A TRANSFER is written in the same transaction as the guest folio's
+/// CITY_LEDGER payment line it mirrors, and points at it (`folioLineId`,
+/// unique), so the two cannot disagree. CHECK constraints in the migration
+/// pin the sign and the required fields to the kind.
+/// ===========================================================================
+model CompanyLedgerEntry {
+  id String @id @default(uuid()) @db.Uuid
+
+  propertyId String   @db.Uuid
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  companyId String  @db.Uuid
+  company   Company @relation(fields: [companyId], references: [id], onDelete: NoAction)
+
+  kind CompanyLedgerEntryKind
+
+  /// Integer minor units, signed by kind.
+  amountMinor Int
+  currency    String @db.Char(3)
+
+  /// The business date it was posted on (section 3.3), never `now()`.
+  postingDate DateTime @db.Date
+
+  /// TRANSFER only: the stay and the folio line it came from.
+  reservationId String?      @db.Uuid
+  reservation   Reservation? @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  folioLineId   String?      @unique @db.Uuid
+  folioLine     FolioLine?   @relation(fields: [folioLineId], references: [id], onDelete: Cascade)
+
+  /// PAYMENT only: how the company paid, and its reference.
+  paymentMethod PaymentMethod?
+  reference     String?
+
+  remark         String?
+  postedById     String? @db.Uuid
+  /// PAYMENT only; a TRANSFER is deduplicated by its folio line's key.
+  idempotencyKey String?
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([propertyId, idempotencyKey], name: "company_ledger_unique_idempotency_key")
+  @@index([propertyId, companyId, postingDate])
+  @@map("company_ledger_entry")
+}
+
+enum PaymentLinkStatus {
+  /// Row written; the provider has not confirmed the link yet.
+  CREATING
+  /// Live at the provider and payable.
+  ACTIVE
+  PARTIALLY_PAID
+  PAID
+  CANCELLED
+  EXPIRED
+  /// The provider refused or could not be reached when creating it.
+  FAILED
+  /// Money was captured but could not be posted (e.g. the folio had closed).
+  /// A person must post it by hand or refund it at the provider.
+  NEEDS_ATTENTION
+}
+
+/// A hosted payment link sent to a guest for a folio balance (FO-15).
+///
+/// ===========================================================================
+/// The link is ours first: this row is written before the provider is called,
+/// and its id is the provider's `reference_id` (unique at Razorpay), so a
+/// retried creation cannot open a second link. The provider is called outside
+/// any transaction (section 3.1).
+///
+/// The row is NOT the money. A captured payment is posted to the folio as an
+/// ordinary PAYMENT line whose idempotency key is `razorpay_<payment id>`, so
+/// a webhook and a status check racing on one payment post it once. This row
+/// only tracks the link's lifecycle for the screens.
+///
+/// No guest PII is stored here: the provider holds the contact it was sent to.
+/// ===========================================================================
+model PaymentLink {
+  id String @id @default(uuid()) @db.Uuid
+
+  propertyId String   @db.Uuid
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  folioId       String      @db.Uuid
+  folio         Folio       @relation(fields: [folioId], references: [id], onDelete: Cascade)
+  reservationId String      @db.Uuid
+  reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+
+  provider       PaymentGatewayProvider
+  /// The provider's id, e.g. `plink_...`. Null until the provider confirms.
+  providerLinkId String?
+  shortUrl       String?
+
+  amountMinor     Int
+  amountPaidMinor Int    @default(0)
+  currency        String @db.Char(3)
+
+  status    PaymentLinkStatus @default(CREATING)
+  /// The provider's or the poster's last error, short, never a payload.
+  lastError String?
+
+  expiresAt DateTime @db.Timestamptz(6)
+
+  /// The client's key for "send this link", so a retried click is one link.
+  idempotencyKey String
+
+  createdById String?  @db.Uuid
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(6)
+
+  @@unique([propertyId, idempotencyKey], name: "payment_link_unique_idempotency_key")
+  @@unique([propertyId, provider, providerLinkId], name: "payment_link_unique_provider_link")
+  @@index([propertyId, createdAt])
+  @@index([propertyId, folioId])
+  @@map("payment_link")
+}
+
+enum WorkOrderPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum WorkOrderStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CANCELLED
+}
+
+/// A maintenance work order on one room (MA-01).
+///
+/// ===========================================================================
+/// A fault report with a lifecycle (OPEN, IN_PROGRESS, then RESOLVED or
+/// CANCELLED). It may take the room out of order: that is a `room_block`
+/// (reason MAINTENANCE) created in the SAME transaction as the order and
+/// linked here, so inventory follows through the block code's own counter
+/// rules (`inventory_day.blocked`, the oversell CHECK, the refusal to block a
+/// room holding a stay). Resolving or cancelling gives the room back from the
+/// business date: the nights it really was out of order stay blocked, so
+/// occupancy history is not rewritten.
+///
+/// Lock order on every write: work order row, then block row, then inventory.
+/// ===========================================================================
+model WorkOrder {
+  id String @id @default(uuid()) @db.Uuid
+
+  propertyId String   @db.Uuid
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  roomId String @db.Uuid
+  room   Room   @relation(fields: [roomId], references: [id], onDelete: Restrict)
+
+  title       String
+  description String?
+  priority    WorkOrderPriority @default(NORMAL)
+  status      WorkOrderStatus   @default(OPEN)
+
+  reportedById String  @db.Uuid
+  assignedToId String? @db.Uuid
+
+  /// The block that holds the room out of order, while one does.
+  roomBlockId String?    @db.Uuid
+  roomBlock   RoomBlock? @relation(fields: [roomBlockId], references: [id], onDelete: SetNull)
+
+  resolutionNote String?
+  closedById     String?   @db.Uuid
+  closedAt       DateTime? @db.Timestamptz(6)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  @@unique([propertyId, roomBlockId], name: "work_order_unique_block")
+  @@index([propertyId, status, createdAt])
+  @@index([propertyId, roomId, status])
+  @@map("work_order")
+}
+
+/// BE-03: a booking made on the public booking engine.
+///
+/// Ties the signed quote the guest booked from (`quoteId`) to the stay it
+/// produced, so a double-submitted booking finds the first one instead of
+/// selling a second room, and records how the guest chose to pay. The stay
+/// itself is an ordinary `reservation` (source DIRECT_WEB) written by the same
+/// transaction as staff bookings.
+model OnlineBooking {
+  id String @id @default(uuid()) @db.Uuid
+
+  propertyId String   @db.Uuid
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  reservationId String      @db.Uuid
+  reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+
+  /// The signed quote's id: one booking per quote.
+  quoteId String @db.Uuid
+
+  /// PAY_AT_HOTEL or PAY_NOW (CHECK in the migration).
+  paymentChoice String
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([propertyId, quoteId], name: "online_booking_one_per_quote")
+  @@unique([propertyId, reservationId], name: "online_booking_one_per_reservation")
+  @@map("online_booking")
+}
+
+// -----------------------------------------------------------------------------
+// Channel manager (CM-01 .. CM-05)
+// -----------------------------------------------------------------------------
+
+/// Which channel provider a connection speaks to. Each value has exactly one
+/// adapter in `apps/api/src/modules/channels` (CM-05). CHANNEX is a channel
+/// aggregator: one connection reaches Booking.com, Expedia, Agoda, Airbnb and
+/// MakeMyTrip through the provider's own certified links.
+enum ChannelProvider {
+  CHANNEX
+}
+
+/// ACTIVE connections are pushed to and pulled from. PAUSED ones are not, and
+/// record no ARI changes while paused; activating one pushes the whole window.
+enum ChannelConnectionStatus {
+  ACTIVE
+  PAUSED
+}
+
+/// Where one stored inbound message is.
+enum ChannelInboundStatus {
+  /// Stored raw, not yet turned into reservations.
+  RECEIVED
+  /// Applied: the reservations it describes exist, or the cancellation ran.
+  APPLIED
+  /// Nothing to do, with the reason recorded.
+  IGNORED
+  /// A person must act; `attentionCode` says why. Never retried by itself.
+  NEEDS_ATTENTION
+  /// A person dealt with it and said so.
+  RESOLVED
+}
+
+/// One property's link to one channel provider (CM-01).
+///
+/// Credentials are NOT here: the provider's API key is server configuration
+/// (env), and this row carries only the provider's id for the hotel. Nothing
+/// secret reaches the outbox payload or this table.
+model ChannelConnection {
+  id String @id @default(uuid()) @db.Uuid
+
+  propertyId String   @db.Uuid
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  provider           ChannelProvider
+  /// The provider's identifier for this hotel (Channex `property_id`).
+  externalPropertyId String
+
+  status ChannelConnectionStatus @default(PAUSED)
+
+  lastAriSyncAt DateTime? @db.Timestamptz(6)
+  lastAriError  String?   @db.VarChar(500)
+  lastPulledAt  DateTime? @db.Timestamptz(6)
+  lastPullError String?   @db.VarChar(500)
+
+  createdByUserId String   @db.Uuid
+  createdAt       DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @db.Timestamptz(6)
+
+  roomTypeMappings ChannelRoomTypeMapping[]
+  ratePlanMappings ChannelRatePlanMapping[]
+  ariChanges       ChannelAriChange[]
+  syncAttempts     ChannelSyncAttempt[]
+  inboundMessages  ChannelInboundMessage[]
+  reservations     ChannelReservation[]
+
+  @@unique([propertyId, provider], name: "channel_connection_one_per_provider")
+  @@unique([id, propertyId], name: "channel_connection_id_property_pair")
+  @@index([status])
+  @@map("channel_connection")
+}
+
+/// Our room type <-> the provider's room type, per connection (CM-02).
+model ChannelRoomTypeMapping {
+  id String @id @default(uuid()) @db.Uuid
+
+  propertyId String   @db.Uuid
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  connectionId String            @db.Uuid
+  connection   ChannelConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  roomTypeId String   @db.Uuid
+  roomType   RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Restrict)
+
+  externalRoomTypeId String
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  ratePlans ChannelRatePlanMapping[]
+
+  @@unique([propertyId, connectionId, roomTypeId], name: "channel_room_type_mapping_one_per_room_type")
+  @@unique([propertyId, connectionId, externalRoomTypeId], name: "channel_room_type_mapping_one_per_external")
+  @@index([connectionId])
+  @@map("channel_room_type_mapping")
+}
+
+/// Our (room type, rate plan) <-> the provider's rate plan, per connection
+/// (CM-02). A provider rate plan belongs to one provider room type, so the
+/// pair hangs off the room-type mapping.
+model ChannelRatePlanMapping {
+  id String @id @default(uuid()) @db.Uuid
+
+  propertyId String   @db.Uuid
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  connectionId String            @db.Uuid
+  connection   ChannelConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  roomTypeMappingId String                 @db.Uuid
+  roomTypeMapping   ChannelRoomTypeMapping @relation(fields: [roomTypeMappingId], references: [id], onDelete: Cascade)
+
+  roomTypeId String   @db.Uuid
+  ratePlanId String   @db.Uuid
+  ratePlan   RatePlan @relation(fields: [ratePlanId], references: [id], onDelete: Restrict)
+
+  externalRatePlanId String
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([propertyId, connectionId, roomTypeId, ratePlanId], name: "channel_rate_plan_mapping_one_per_product")
+  @@unique([propertyId, connectionId, externalRatePlanId], name: "channel_rate_plan_mapping_one_per_external")
+  @@index([roomTypeMappingId])
+  @@map("channel_rate_plan_mapping")
+}
+
+/// A range of ARI that changed and has not been pushed yet (CM-03).
+///
+/// Written by triggers on `inventory_day` and the rate tables, in the very
+/// transaction that changed the data, one row per ACTIVE connection, so no
+/// write path can forget to tell the channels. A null room type means every
+/// room type; null dates mean the whole push window. The push handler merges
+/// the rows into ranges per room type (the debounce), reads the CURRENT state
+/// and sends it -- full state, so a repeated push is harmless -- then deletes
+/// exactly the rows it read. Rows committed during a push wait for the next.
+model ChannelAriChange {
+  id BigInt @id @default(autoincrement())
+
+  propertyId String   @db.Uuid
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  connectionId String            @db.Uuid
+  connection   ChannelConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  roomTypeId String?   @db.Uuid
+  fromDate   DateTime? @db.Date
+  toDate     DateTime? @db.Date
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([propertyId, connectionId, id])
+  @@index([connectionId, createdAt])
+  @@map("channel_ari_change")
+}
+
+/// Every call made to a provider, with what was sent and what came back, for
+/// dispute resolution (CLAUDE.md section 5). ARI bodies carry no personal data
+/// and are kept whole; a booking pull keeps only a count, because its body is
+/// guest data that already lives in `channel_inbound_message`.
+model ChannelSyncAttempt {
+  id String @id @default(uuid()) @db.Uuid
+
+  propertyId String   @db.Uuid
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  connectionId String            @db.Uuid
+  connection   ChannelConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  /// ARI_AVAILABILITY, ARI_RATES, BOOKINGS_PULL or BOOKING_ACK.
+  operation String
+  method    String
+  path      String
+
+  requestBody    Json?
+  responseStatus Int?
+  responseBody   Json?
+
+  ok         Boolean
+  error      String? @db.VarChar(500)
+  durationMs Int
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([propertyId, connectionId, createdAt])
+  @@map("channel_sync_attempt")
+}
+
+/// One message received from a provider, stored as it arrived (minus card
+/// data) BEFORE anything tries to read it (CM-04), so a parser bug can never
+/// lose a booking. Idempotent on the provider's message id.
+model ChannelInboundMessage {
+  id String @id @default(uuid()) @db.Uuid
+
+  /// Arrival order; the revisions of one booking are applied in it.
+  sequence BigInt @default(autoincrement())
+
+  propertyId String   @db.Uuid
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  connectionId String            @db.Uuid
+  connection   ChannelConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  /// The provider's id for this message (Channex booking revision id).
+  externalMessageId String
+  /// The provider's booking id, when it could be read without parsing.
+  externalBookingId String?
+
+  rawPayload Json
+
+  status        ChannelInboundStatus @default(RECEIVED)
+  /// Why it needs a person (UNMAPPED_ROOM_TYPE, NO_AVAILABILITY, ...).
+  attentionCode String?
+  /// The outcome in plain words; never a stack or SQL.
+  outcome       String?              @db.VarChar(500)
+  /// NEW, MODIFIED or CANCELLED, once read.
+  revisionKind  String?
+
+  attempts         Int       @default(0)
+  appliedAt        DateTime? @db.Timestamptz(6)
+  resolvedAt       DateTime? @db.Timestamptz(6)
+  resolvedByUserId String?   @db.Uuid
+
+  receivedAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(6)
+
+  @@unique([propertyId, connectionId, externalMessageId], name: "channel_inbound_message_once")
+  @@index([propertyId, connectionId, status, sequence])
+  @@index([propertyId, connectionId, externalBookingId])
+  @@map("channel_inbound_message")
+}
+
+/// Which reservation each room of a provider booking became (CM-04). The
+/// unique key is what makes applying a revision idempotent.
+model ChannelReservation {
+  id String @id @default(uuid()) @db.Uuid
+
+  propertyId String   @db.Uuid
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  connectionId String            @db.Uuid
+  connection   ChannelConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  externalBookingId String
+  /// 1-based position of the room within the provider booking.
+  roomIndex         Int
+
+  reservationId String      @db.Uuid
+  reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([propertyId, connectionId, externalBookingId, roomIndex], name: "channel_reservation_once_per_room")
+  @@unique([propertyId, reservationId], name: "channel_reservation_one_per_reservation")
+  @@index([reservationId])
+  @@map("channel_reservation")
 }
