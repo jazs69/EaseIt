@@ -45,7 +45,7 @@ export type PublicRoomType = z.infer<typeof publicRoomTypeSchema>;
  * version the guest accepted, which is the evidence the DPDP Act puts on the
  * hotel (section 6(10)).
  */
-export const PRIVACY_NOTICE_VERSION = '2026-11-27';
+export const PRIVACY_NOTICE_VERSION = '2026-11-28';
 
 /**
  * Policy types a hotel publishes to guests. `CUSTOM` is left out on purpose:

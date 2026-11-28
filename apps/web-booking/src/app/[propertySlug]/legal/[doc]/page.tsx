@@ -249,8 +249,7 @@ function Privacy({ property }: DocProps) {
           </li>
           <li>
             When you use this site: your internet (IP) address, used to protect the site against
-            abuse. The site sets no advertising or analytics cookies; your colour-theme choice is
-            stored only in your own browser.
+            abuse. This site sets no cookies, and uses no advertising, analytics or tracking tools.
           </li>
         </ul>
       </Section>
