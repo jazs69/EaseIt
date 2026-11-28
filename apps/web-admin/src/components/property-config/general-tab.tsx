@@ -166,7 +166,11 @@ export function GeneralTab({ state, hotelId }: { state: PropertySettingsState; h
         }
       >
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Booking prefix" htmlFor="booking-prefix">
+          <Field
+            label="Booking prefix"
+            htmlFor="booking-prefix"
+            hint={`New booking codes: ${prefixes.bookingPrefix}${setup.code}-123456`}
+          >
             <TextInput
               id="booking-prefix"
               value={prefixes.bookingPrefix}

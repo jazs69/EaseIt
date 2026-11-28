@@ -49,7 +49,7 @@ import { inspectGstin } from '../companies/gstin.js';
 /** What the settings columns default to for a property with no row yet. */
 const SETTINGS_DEFAULTS = {
   turnaroundGraceMins: 60,
-  bookingPrefix: 'SFBOOKING_',
+  bookingPrefix: 'EST-',
   folioPrefix: 'FOL_',
   invoicePrefix: 'INV_',
   gstin: null as string | null,

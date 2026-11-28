@@ -227,7 +227,7 @@ async function timed(name, request, expected = []) {
 }
 
 function get(vu, path, expected = []) {
-  const name = path.split('?')[0].replace(/\/[0-9a-f-]{36}|\/(?:LT-|SFBOOKING_)[\w-]+/g, '/:id');
+  const name = path.split('?')[0].replace(/\/[0-9a-f-]{36}|\/(?:LT-|EST-|SFBOOKING_)[\w-]+/g, '/:id');
   return timed(
     `GET ${name}`,
     () => fetch(`${API}/properties/${vu.property.code}${path}`, { headers: { cookie: vu.cookie } }),

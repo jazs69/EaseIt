@@ -2227,7 +2227,7 @@ model PropertySettings {
   turnaroundGraceMins Int @default(60)
 
   /// Prefixes for human-facing identifiers.
-  bookingPrefix String @default("SFBOOKING_")
+  bookingPrefix String @default("EST-")
   folioPrefix   String @default("FOL_")
   invoicePrefix String @default("INV_")
 

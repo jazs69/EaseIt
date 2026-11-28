@@ -40,6 +40,8 @@
  * ===========================================================================
  */
 
+import { randomInt } from 'node:crypto';
+
 import { Injectable, Logger } from '@nestjs/common';
 import {
   CHECK_IN_BLOCKER_MESSAGES,
@@ -85,6 +87,10 @@ import { quoteStay, nightsBetween, stayDates, type QuoteInput } from './reservat
 /** Postgres SQLSTATEs that mean "try again", not "give up". */
 const MAX_ATTEMPTS = 3;
 const TRANSACTION_TIMEOUT_MS = 10_000;
+/** Matches `property_settings.bookingPrefix`'s default, for a property with no settings row. */
+const DEFAULT_BOOKING_PREFIX = 'EST-';
+/** Candidate codes tried against existing bookings before giving up. */
+const BOOKING_CODE_DRAWS = 25;
 
 function toUtcMidnight(date: string): Date {
   return new Date(`${date}T00:00:00.000Z`);
@@ -584,7 +590,6 @@ export class CreateReservationService {
       return userId;
     };
     const dates = stayDates(command.arrivalDate, command.departureDate);
-    const bookingCode = this.generateBookingCode(property.code);
 
     // Guest 1 is the booker. Their name, email and phone are copied onto the
     // reservation because that is what search, the timeline and every report
@@ -697,6 +702,7 @@ export class CreateReservationService {
           data: { sold: { increment: 1 } },
         });
 
+        const bookingCode = await this.generateBookingCode(tx, property);
         const reservation = await tx.reservation.create({
           data: {
             propertyId: property.id,
@@ -1208,21 +1214,44 @@ export class CreateReservationService {
   /* -------------------------------------------------------------------- */
 
   /**
-   * `SFBOOKING_31336_A7K2P9QX`.
+   * `EST-31001-482137`: the hotel's booking prefix (Settings -> General,
+   * `EST-` unless changed), its property code, a dash, six random digits.
    *
-   * Random, not `Date.now()`. Two clerks submitting in the same millisecond
-   * would collide on a timestamp, and the unique constraint would turn that
-   * into a failed booking for one of them. Collisions here are retried by
-   * `withRetry` on 23505, so the window is a genuine accident rather than a
-   * predictable one.
+   * Random, not `Date.now()` or a counter: a counter would need a locked
+   * sequence row on every booking, and a timestamp collides when two clerks
+   * submit in the same millisecond.
+   *
+   * Six digits are 900,000 codes per property (100000-999999, never a leading
+   * zero for a guest to drop), so collisions with EXISTING bookings become
+   * common as the hotel fills them. Each candidate is therefore checked
+   * against the property's bookings before use; the unique index
+   * `reservation_unique_code_per_property` still backstops two concurrent
+   * bookings drawing the same free code, and `withRetry` retries that 23505
+   * with a fresh draw. Runs inside the booking transaction, after the
+   * inventory locks: a plain read, no new lock.
    */
-  private generateBookingCode(propertyCode: string): string {
-    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    const suffix = Array.from(
-      { length: 8 },
-      () => alphabet[Math.floor(Math.random() * alphabet.length)] ?? 'X',
-    ).join('');
-    return `SFBOOKING_${propertyCode}_${suffix}`;
+  private async generateBookingCode(
+    tx: Prisma.TransactionClient,
+    property: { id: string; code: string },
+  ): Promise<string> {
+    const settings = await tx.propertySettings.findUnique({
+      where: { propertyId: property.id },
+      select: { bookingPrefix: true },
+    });
+    const prefix = settings?.bookingPrefix ?? DEFAULT_BOOKING_PREFIX;
+    for (let attempt = 0; attempt < BOOKING_CODE_DRAWS; attempt += 1) {
+      const code = `${prefix}${property.code}-${String(randomInt(100_000, 1_000_000))}`;
+      const taken = await tx.reservation.findFirst({
+        where: { propertyId: property.id, confirmationCode: code },
+        select: { id: true },
+      });
+      if (taken === null) return code;
+    }
+    // Only when most of the 900,000 codes are in use: years of bookings at one
+    // hotel. Changing the booking prefix in Settings opens a fresh 900,000.
+    throw new Error(
+      `No free booking code after ${String(BOOKING_CODE_DRAWS)} draws for property ${property.code}; change its booking prefix.`,
+    );
   }
 
   private assertStayWindow(arrival: string, departure: string): void {

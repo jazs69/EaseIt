@@ -523,6 +523,11 @@ async function body() {
       (await soldOn(A.categoryA, shiftDays(D, 2))) === 0,
   );
   h.check('counters agree with live rows, per date and category', (await consistent()).ok);
+  h.check(
+    'the booking code is EST-<property code>-<six digits>',
+    new RegExp(`^EST-${A.propertyCode}-[1-9]\\d{5}$`).test(book1.payload?.bookingCode ?? ''),
+    String(book1.payload?.bookingCode),
+  );
   const rooms1 = await roomsOf(book1.payload?.bookingCode ?? '');
   h.check(
     'given a room automatically: the first free room of the booked category (A1)',

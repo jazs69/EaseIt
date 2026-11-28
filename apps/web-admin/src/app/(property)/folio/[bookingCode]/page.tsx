@@ -18,7 +18,7 @@ function first(value: string | string[] | undefined): string | undefined {
 }
 
 /**
- * The folio and billing page, at `/folio/SFBOOKING_31001_A03?hotelId=31001`.
+ * The folio and billing page, at `/folio/EST-31001-482137?hotelId=31001`.
  *
  * ===========================================================================
  * Routed by booking code, scoped by hotel.
