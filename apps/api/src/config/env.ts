@@ -215,6 +215,19 @@ export const envSchema = z
     RAZORPAY_BASE_URL: z.url().optional(),
     RAZORPAY_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(30_000).default(8_000),
     PAYMENT_LINK_EXPIRY_DAYS: z.coerce.number().int().min(1).max(90).default(7),
+    /**
+     * How often the worker checks open payment links at Razorpay, the safety
+     * net for a payment whose webhook never arrived (PaymentsService.startPolling).
+     */
+    PAYMENT_LINK_POLL_MS: z.coerce.number().int().min(5_000).max(3_600_000).default(30_000),
+    /**
+     * The public booking site, e.g. https://book.example.com. Razorpay sends
+     * a guest back to their booking page here after paying, where the payment
+     * shows at once. Unset outside production means http://localhost:3002;
+     * unset in production means no redirect (the page still updates when the
+     * guest returns to it).
+     */
+    BOOKING_SITE_URL: z.preprocess(emptyAsUndefined, z.url().optional()),
 
     /**
      * Channel manager (CM-01 .. CM-05), through Channex. Optional: without a

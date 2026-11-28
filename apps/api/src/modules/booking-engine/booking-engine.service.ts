@@ -31,6 +31,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import {
   MAX_ONLINE_LEAD_DAYS,
   MAX_ONLINE_NIGHTS,
@@ -93,6 +94,8 @@ class AlreadyBooked extends Error {
 @Injectable()
 export class BookingEngineService {
   private readonly logger = new Logger(BookingEngineService.name);
+  /** Where Razorpay returns a guest after paying; null means no redirect. */
+  private readonly bookingSiteUrl: string | null;
 
   constructor(
     private readonly repository: BookingEngineRepository,
@@ -102,7 +105,16 @@ export class BookingEngineService {
     private readonly cache: AvailabilityCache,
     private readonly limiter: RateLimiterService,
     private readonly clock: ClockService,
-  ) {}
+    config: ConfigService,
+  ) {
+    const configured = config.get<string>('BOOKING_SITE_URL');
+    this.bookingSiteUrl =
+      configured !== undefined
+        ? configured.replace(/\/$/, '')
+        : config.get<string>('NODE_ENV') === 'production'
+          ? null
+          : 'http://localhost:3002';
+  }
 
   /* ------------------------------------------------------------ profile -- */
 
@@ -189,9 +201,10 @@ export class BookingEngineService {
     }
 
     const nights = days(query.arrivalDate, query.departureDate);
-    const [types, stock, plans, priced] = await Promise.all([
+    const [types, stock, free, plans, priced] = await Promise.all([
       this.repository.roomTypes(ctx.id),
       this.repository.sellable(ctx.id, query.arrivalDate, query.departureDate),
+      this.repository.freeRooms(ctx.id, query.arrivalDate, query.departureDate),
       this.repository.publicPlans(ctx.id),
       this.repository.pricedRoomTypes(ctx.id),
     ]);
@@ -200,8 +213,12 @@ export class BookingEngineService {
     for (const type of types) {
       if (type.maxGuests < query.adults + query.children) continue;
       if (type.maxAdults !== null && type.maxAdults < query.adults) continue;
-      const left = stock.get(type.id);
-      if (left === undefined || left.nights !== nights || left.left < 1) continue;
+      const counted = stock.get(type.id);
+      if (counted === undefined || counted.nights !== nights) continue;
+      // Every online booking is given a room (createForGuest), so a category
+      // sells only while the counter AND a whole-stay free room both allow it.
+      const left = { left: Math.min(counted.left, free.get(type.id) ?? 0) };
+      if (left.left < 1) continue;
 
       const offers: PublicRateOffer[] = [];
       const candidates = plans.filter((p) => p.roomTypeIds.includes(type.id));
@@ -332,13 +349,16 @@ export class BookingEngineService {
     }
 
     // Fresh, uncached: a guest should not fill a form for a room that is gone.
-    const stock = (
-      await this.repository.sellable(ctx.id, request.arrivalDate, request.departureDate)
-    ).get(type.id);
+    const [sellable, free] = await Promise.all([
+      this.repository.sellable(ctx.id, request.arrivalDate, request.departureDate),
+      this.repository.freeRooms(ctx.id, request.arrivalDate, request.departureDate),
+    ]);
+    const stock = sellable.get(type.id);
     if (
       stock === undefined ||
       stock.nights !== days(request.arrivalDate, request.departureDate) ||
-      stock.left < 1
+      stock.left < 1 ||
+      (free.get(type.id) ?? 0) < 1
     ) {
       throw new RoomUnavailableError({
         reason: `${type.name} is no longer available for these dates.`,
@@ -504,7 +524,8 @@ export class BookingEngineService {
 
     const row = await this.repository.bookingById(ctx.id, reservationId);
     if (row === null) throw new EntityNotFoundError('Booking');
-    if (request.paymentChoice === 'PAY_NOW') await this.linkFor(ctx.id, reservationId);
+    if (request.paymentChoice === 'PAY_NOW')
+      await this.linkFor(ctx, reservationId, row.confirmationCode);
     return { ...(await this.view(ctx, row.confirmationCode)), replayed };
   }
 
@@ -515,7 +536,11 @@ export class BookingEngineService {
     bookingCode: string,
     access: string,
   ): Promise<PublicBooking> {
-    await this.authorise(ctx, bookingCode, access);
+    const reservationId = await this.authorise(ctx, bookingCode, access);
+    // Live payments: a guest back from Razorpay (or watching this page) sees
+    // the payment as soon as Razorpay has it, webhook or not. Throttled per
+    // link inside, and a Razorpay failure never fails the page.
+    await this.payments.syncReservationLinks(ctx.id, reservationId);
     return { ...(await this.view(ctx, bookingCode)), replayed: false };
   }
 
@@ -533,7 +558,11 @@ export class BookingEngineService {
       });
     }
     // Asked for explicitly, so a failure is the guest's answer: not absorbed.
-    const link = await this.payments.sendGuestLink(ctx.id, reservationId);
+    const link = await this.payments.sendGuestLink(
+      ctx.id,
+      reservationId,
+      this.returnUrl(ctx, reservationId, bookingCode),
+    );
     if (link === null)
       throw new ValidationFailedError({ payment: 'Nothing is owed on this booking.' });
     return { ...(await this.view(ctx, bookingCode)), replayed: false };
@@ -545,15 +574,39 @@ export class BookingEngineService {
    * ids (never the guest) and the guest sees no link. They can ask again from
    * the confirmation page, where a failure IS reported (`pay`).
    */
-  private async linkFor(propertyId: string, reservationId: string): Promise<PaymentLink | null> {
+  private async linkFor(
+    ctx: PublicPropertyContext,
+    reservationId: string,
+    bookingCode: string,
+  ): Promise<PaymentLink | null> {
     try {
-      return await this.payments.sendGuestLink(propertyId, reservationId);
+      return await this.payments.sendGuestLink(
+        ctx.id,
+        reservationId,
+        this.returnUrl(ctx, reservationId, bookingCode),
+      );
     } catch (error) {
       this.logger.warn(
         `Online payment link not created for reservation ${reservationId}: ${error instanceof Error ? error.message : String(error)}`,
       );
       return null;
     }
+  }
+
+  /**
+   * The guest's own booking page, where Razorpay sends them after paying.
+   * It carries the access token, as the confirmation page's address always
+   * does; Razorpay, already the payment processor for this booking (privacy
+   * notice), is the only party that sees it.
+   */
+  private returnUrl(
+    ctx: PublicPropertyContext,
+    reservationId: string,
+    bookingCode: string,
+  ): string | null {
+    if (this.bookingSiteUrl === null) return null;
+    const access = this.tokens.access(ctx.id, reservationId);
+    return `${this.bookingSiteUrl}/${encodeURIComponent(ctx.slug)}/booking/${encodeURIComponent(bookingCode)}?access=${encodeURIComponent(access)}`;
   }
 
   /** The booking's id, when the access token is right; not-found otherwise (never 403). */

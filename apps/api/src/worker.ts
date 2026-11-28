@@ -26,6 +26,7 @@ import 'reflect-metadata';
 import './config/load-env.js';
 
 import { Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 
 import { AppModule } from './app.module.js';
@@ -36,6 +37,7 @@ import { PrismaService } from './prisma/prisma.service.js';
 import { AlertMonitorService } from './modules/platform/alerting/alert-monitor.service.js';
 import { NightAuditScheduler } from './modules/nightaudit/night-audit.scheduler.js';
 import { ChannelSyncScheduler } from './modules/channels/channel-sync.scheduler.js';
+import { PaymentsService } from './modules/payments/payments.service.js';
 
 async function bootstrap(): Promise<void> {
   const logger = new Logger('Worker');
@@ -88,6 +90,12 @@ async function bootstrap(): Promise<void> {
   // CM-03 / CM-04: ARI pushes, booking pulls and applies, per connection.
   // Off unless enabled (see env.ts), like the night-audit schedule.
   app.get(ChannelSyncScheduler).start();
+
+  // Open Razorpay links are checked in the background, so a payment posts
+  // even when its webhook never arrives and no page is open to sync it.
+  app
+    .get(PaymentsService)
+    .startPolling(app.get(ConfigService).get<number>('PAYMENT_LINK_POLL_MS', 30_000));
 
   logger.log('EaseIt worker running. Dependencies: PostgreSQL ok, Redis ok.');
 

@@ -105,6 +105,19 @@ export type PaymentLink = z.infer<typeof paymentLinkSchema>;
 export const paymentLinkListSchema = z.object({ items: z.array(paymentLinkSchema) });
 export type PaymentLinkList = z.infer<typeof paymentLinkListSchema>;
 
+/**
+ * A booking's live payment state, after its open links were checked at
+ * Razorpay. Staff screens poll this while `activeLinks > 0` and redraw when
+ * `paidAmountMinor` changes.
+ */
+export const paymentSyncResultSchema = z.object({
+  /** Links still waiting for the payer. Zero means there is nothing to watch. */
+  activeLinks: z.number().int().min(0),
+  /** What the booking has been paid so far, in minor units. */
+  paidAmountMinor: z.number().int(),
+});
+export type PaymentSyncResult = z.infer<typeof paymentSyncResultSchema>;
+
 /* -------------------------------------------------------------------------- */
 /*  Payments ledger (FO-16)                                                   */
 /* -------------------------------------------------------------------------- */

@@ -37,6 +37,7 @@ import {
   type PaymentLinkList,
   type PaymentsOverview,
   type PaymentsQuery,
+  type PaymentSyncResult,
   type SendPaymentLinkCommand,
   type SetPaymentGatewayCommand,
 } from '@repo/types';
@@ -131,6 +132,22 @@ export class PaymentsController {
     @Param('linkId') linkId: string,
   ): Promise<PaymentLink> {
     return this.payments.refreshLink(this.userId(request), hotelId, linkId);
+  }
+
+  @Post(':hotelId/reservations/:reservationId/payment-links/sync')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: "Live payments: check a booking's open links at Razorpay and post what was paid",
+    description:
+      'Polled by the staff screens while a link is open (folio:read). Each link is checked ' +
+      'at Razorpay at most once every few seconds however many screens poll. Safe to repeat.',
+  })
+  sync(
+    @Req() request: FastifyRequest,
+    @Param('hotelId') hotelId: string,
+    @Param('reservationId') reservationId: string,
+  ): Promise<PaymentSyncResult> {
+    return this.payments.syncForStaff(this.userId(request), hotelId, reservationId);
   }
 
   @Post(':hotelId/payment-links/:linkId/cancel')

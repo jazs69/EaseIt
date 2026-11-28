@@ -264,6 +264,12 @@ async function body() {
     const bad = rows.filter((r) => r.sold !== r.live);
     return { ok: bad.length === 0, bad: bad.slice(0, 4), sold: rows };
   };
+  /** The room rows of a booking, by its code. */
+  const roomsOf = async (code) =>
+    prisma.reservationRoom.findMany({
+      where: { propertyId: P, reservation: { confirmationCode: code } },
+      select: { roomTypeId: true, roomId: true, room: { select: { number: true, roomTypeId: true } } },
+    });
   const soldOn = async (typeId, date) =>
     (
       await prisma.inventoryDay.findFirst({
@@ -517,6 +523,14 @@ async function body() {
       (await soldOn(A.categoryA, shiftDays(D, 2))) === 0,
   );
   h.check('counters agree with live rows, per date and category', (await consistent()).ok);
+  const rooms1 = await roomsOf(book1.payload?.bookingCode ?? '');
+  h.check(
+    'given a room automatically: the first free room of the booked category (A1)',
+    rooms1.length === 1 &&
+      rooms1[0].roomId === A.rooms.A1.id &&
+      rooms1[0].room?.roomTypeId === A.categoryA,
+    JSON.stringify(rooms1),
+  );
 
   /* -------------------------------------------------------------- 5 */
   console.log('5. Guest access to the booking.');
@@ -743,6 +757,21 @@ async function body() {
     (await soldOn(catC.id, lastNight)) === 1 && (await consistent()).ok,
     JSON.stringify((await consistent()).bad),
   );
+  const winnerRooms = await roomsOf(won[0]?.payload?.bookingCode ?? '');
+  const cHolders = await prisma.reservationRoom.count({
+    where: {
+      propertyId: P,
+      roomTypeId: catC.id,
+      arrivalDate: { lte: utcMidnight(lastNight) },
+      departureDate: { gt: utcMidnight(lastNight) },
+      reservation: { status: 'CONFIRMED' },
+    },
+  });
+  h.check(
+    'the winner holds the C room; no other stay holds C that night',
+    winnerRooms.length === 1 && winnerRooms[0].room?.number === 'ZZBEA-C1' && cHolders === 1,
+    `${JSON.stringify(winnerRooms)} holders=${String(cHolders)}`,
+  );
 
   /* ------------------------------------------------------------- 10 */
   console.log('10. The overbooking allowance is not sold publicly.');
@@ -906,6 +935,165 @@ async function body() {
     'one address: bookings throttled after 10 (429)',
     statuses.slice(0, 10).every((s) => s === 400) && statuses.slice(10).every((s) => s === 429),
     statuses.join(','),
+  );
+
+  /* ------------------------------------------------------------- 13 */
+  // The counter can show every night free while no single room is free for
+  // the whole stay. Online bookings are always given a room, so such a stay
+  // must be neither offered nor booked.
+  console.log('13. A stay no single room can hold is not offered or booked.');
+  const F = shiftDays(D, 16);
+  const F1 = shiftDays(F, 1);
+  const F2 = shiftDays(F, 2);
+  const blockA2 = await h.call(
+    'POST',
+    `/properties/${A.propertyCode}/room-blocks`,
+    A.users.admin.cookie,
+    {
+      roomTypeId: A.categoryA,
+      roomId: A.rooms.A2.id,
+      fromDate: F1,
+      throughDate: F1,
+      reason: 'MAINTENANCE',
+    },
+  );
+  h.check('setup: room A2 blocked for the second night', blockA2.status === 201, show(blockA2));
+  const qF = await quoteA(F, F1);
+  const bookF = await pub('POST', `/${slugA}/bookings`, {
+    quoteToken: qF.payload?.quoteToken,
+    guest: guest(60),
+    specialRequests: null,
+    paymentChoice: 'PAY_AT_HOTEL',
+    acceptedPolicies: true,
+  });
+  const roomsF = await roomsOf(bookF.payload?.bookingCode ?? '');
+  h.check(
+    'setup: a one-night stay on the first night takes A1',
+    bookF.status === 201 && roomsF[0]?.roomId === A.rooms.A1.id,
+    `${show(bookF)} ${JSON.stringify(roomsF)}`,
+  );
+  const leftF = await prisma.inventoryDay.findMany({
+    where: {
+      propertyId: P,
+      roomTypeId: A.categoryA,
+      stayDate: { in: [utcMidnight(F), utcMidnight(F1)] },
+    },
+    select: { physical: true, sold: true, blocked: true },
+  });
+  h.check(
+    'the counter alone would sell it: one A left on each night',
+    leftF.length === 2 && leftF.every((row) => row.physical - row.sold - row.blocked === 1),
+    JSON.stringify(leftF),
+  );
+  const splitSearch = await pub('GET', q(F, F2));
+  h.check(
+    'search does not offer A for both nights',
+    splitSearch.status === 200 && !roomNames(splitSearch).includes(A.categoryA),
+    JSON.stringify(roomNames(splitSearch)),
+  );
+  const splitQuote = await quoteA(F, F2);
+  h.check(
+    'quote refuses it: 409 ROOM_UNAVAILABLE',
+    splitQuote.status === 409 && splitQuote.payload?.code === 'ROOM_UNAVAILABLE',
+    show(splitQuote),
+  );
+  // A quote for the same stay signed with the real key (as one held before
+  // the block would be) reaches the booking transaction, which must refuse it.
+  const heldF = resign({
+    ...decode(qF.payload.quoteToken),
+    quoteId: randomUUID(),
+    departureDate: F2,
+  });
+  const soldBefore = [await soldOn(A.categoryA, F), await soldOn(A.categoryA, F1)];
+  const splitBook = await pub('POST', `/${slugA}/bookings`, {
+    quoteToken: heldF,
+    guest: guest(61),
+    specialRequests: null,
+    paymentChoice: 'PAY_AT_HOTEL',
+    acceptedPolicies: true,
+  });
+  const soldAfter = [await soldOn(A.categoryA, F), await soldOn(A.categoryA, F1)];
+  h.check(
+    'refused at booking: 409, nothing sold',
+    splitBook.status === 409 && JSON.stringify(soldAfter) === JSON.stringify(soldBefore),
+    `${show(splitBook)} sold ${JSON.stringify(soldBefore)} -> ${JSON.stringify(soldAfter)}`,
+  );
+  h.check(
+    'counters still agree with live rows',
+    (await consistent()).ok,
+    JSON.stringify((await consistent()).bad),
+  );
+  const unassigned = await prisma.reservationRoom.count({
+    where: { propertyId: P, roomId: null, reservation: { status: 'CONFIRMED' } },
+  });
+  h.check('no online booking was left without a room', unassigned === 0, String(unassigned));
+
+  /* ------------------------------------------------------------- 14 */
+  // Live payments: the guest's page asks Razorpay itself, so a payment shows
+  // with no webhook. The stand-in Razorpay says the link was paid; nothing
+  // calls the webhook.
+  console.log('14. A payment shows on the guest page with no webhook.');
+  const laterLink = [...rzp.links.values()].find((l) => l.notes?.booking === code1);
+  h.check(
+    'the link carries a return address to the guest page',
+    typeof laterLink?.callback_url === 'string' &&
+      laterLink.callback_url.includes(`/${slugA}/booking/${code1}?access=`) &&
+      laterLink.callback_method === 'get',
+    JSON.stringify({ url: laterLink?.callback_url, method: laterLink?.callback_method }),
+  );
+  laterLink.status = 'paid';
+  laterLink.amount_paid = laterLink.amount;
+  laterLink.payments = [
+    {
+      payment_id: `pay_live${run}`,
+      amount: laterLink.amount,
+      method: 'upi',
+      status: 'captured',
+      plink_id: laterLink.id,
+      created_at: 1,
+      updated_at: 1,
+    },
+  ];
+  const livePage = await pub('GET', `/${slugA}/bookings/${code1}?access=${access1}`);
+  h.check(
+    'the guest page shows it paid at once, nothing owed',
+    livePage.status === 200 &&
+      livePage.payload?.paidMinor === laterLink.amount &&
+      livePage.payload?.balanceMinor === 0,
+    show(livePage),
+  );
+  const pageAgain = await Promise.all(
+    [1, 2, 3].map(() => pub('GET', `/${slugA}/bookings/${code1}?access=${access1}`)),
+  );
+  const paymentLines = await prisma.folioLine.count({
+    where: { propertyId: P, kind: 'PAYMENT', folio: { reservation: { confirmationCode: code1 } } },
+  });
+  h.check(
+    'posted once, however often the page asks',
+    paymentLines === 1 && pageAgain.every((r) => r.payload?.paidMinor === laterLink.amount),
+    String(paymentLines),
+  );
+  const staffSync = await h.call(
+    'POST',
+    `/properties/${A.propertyCode}/reservations/${res1.id}/payment-links/sync`,
+    A.users.admin.cookie,
+  );
+  h.check(
+    'the staff sync reports it: paid, nothing open',
+    staffSync.status === 200 &&
+      staffSync.payload?.paidAmountMinor === laterLink.amount &&
+      staffSync.payload?.activeLinks === 0,
+    `HTTP ${String(staffSync.status)} ${JSON.stringify(staffSync.payload)}`,
+  );
+  const foreignSync = await h.call(
+    'POST',
+    `/properties/${B.propertyCode}/reservations/${res1.id}/payment-links/sync`,
+    B.users.admin.cookie,
+  );
+  h.check(
+    "another property's staff: 404, not 403",
+    foreignSync.status === 404,
+    `HTTP ${String(foreignSync.status)}`,
   );
 }
 

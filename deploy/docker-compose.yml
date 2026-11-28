@@ -22,6 +22,8 @@ x-api-env: &api-env
   AUTH_COOKIE_SECURE: 'true'
   WEB_ADMIN_URL: https://${ADMIN_DOMAIN:?set ADMIN_DOMAIN}
   API_CORS_ORIGINS: https://${ADMIN_DOMAIN},https://${BOOKING_DOMAIN:?set BOOKING_DOMAIN}
+  # Razorpay sends a guest back to their booking page here after paying.
+  BOOKING_SITE_URL: https://${BOOKING_DOMAIN}
   SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
   SMTP_HOST: ${SMTP_HOST:?set SMTP_HOST (sign-in codes are emailed)}
   SMTP_PORT: ${SMTP_PORT:-587}

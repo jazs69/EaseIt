@@ -52,8 +52,9 @@ import {
   X,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { useLivePayments } from '@/components/common/use-live-payments';
 import { RefreshBar, useRefresh } from '@/components/common/use-refresh';
 import { ApiRequestError } from '@/lib/api';
 import { formatMoney } from '@/lib/money';
@@ -140,6 +141,21 @@ export function ReservationDrawer({
     error: string | null;
   } | null>(null);
 
+  /** Bumped when a payment lands, to fetch the detail again. */
+  const [detailVersion, setDetailVersion] = useState(0);
+  const { refresh: refreshGrid } = useRefresh();
+  const onPaymentChange = useCallback(() => {
+    setDetailVersion((version) => version + 1);
+    // The block's paid figure and colour come from the server-rendered grid.
+    refreshGrid();
+  }, [refreshGrid]);
+  useLivePayments({
+    hotelId,
+    reservationId: blockId,
+    enabled: block !== null && (block.status === 'CONFIRMED' || block.status === 'CHECKED_IN'),
+    onChange: onPaymentChange,
+  });
+
   const forThisBlock = loaded !== null && loaded.id === blockId ? loaded : null;
   const detail = forThisBlock?.detail ?? null;
   const loadError = forThisBlock?.error ?? null;
@@ -176,7 +192,7 @@ export function ReservationDrawer({
     return () => {
       controller.abort();
     };
-  }, [hotelId, blockId]);
+  }, [hotelId, blockId, detailVersion]);
 
   useEffect(() => {
     if (block === null) return;

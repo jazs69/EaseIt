@@ -33,9 +33,11 @@ import {
   paymentGatewayStateSchema,
   paymentLinkListSchema,
   paymentLinkSchema,
+  paymentSyncResultSchema,
   paymentsOverviewSchema,
   type PaymentGatewayState,
   type PaymentLink,
+  type PaymentSyncResult,
   type PaymentsOverview,
   type SendPaymentLinkCommand,
   companyStatementSchema,
@@ -2194,6 +2196,22 @@ export function refreshPaymentLink(hotelId: string, linkId: string): Promise<Pay
     `${propertyPath(hotelId)}/payment-links/${encodeURIComponent(linkId)}/refresh`,
     paymentLinkSchema,
     { method: 'POST' },
+  );
+}
+
+/**
+ * Live payments: asks the API to check this booking's open Razorpay links and
+ * post what was paid, then reports what the booking has been paid.
+ */
+export function syncReservationPayments(
+  hotelId: string,
+  reservationId: string,
+  signal?: AbortSignal,
+): Promise<PaymentSyncResult> {
+  return apiFetch(
+    `${propertyPath(hotelId)}/reservations/${encodeURIComponent(reservationId)}/payment-links/sync`,
+    paymentSyncResultSchema,
+    { method: 'POST', ...(signal === undefined ? {} : { signal }) },
   );
 }
 

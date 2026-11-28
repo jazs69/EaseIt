@@ -60,6 +60,7 @@ import {
   type PaymentMethod,
 } from '@repo/types';
 
+import { useLivePayments } from '../common/use-live-payments';
 import { RefreshBar, useRefresh } from '../common/use-refresh';
 import { CheckOutButton } from '../calendar/timeline/reservation-drawer';
 import { BookingActionsMenu } from './booking-actions-menu';
@@ -183,6 +184,14 @@ export function FolioView({ folio: initial, hotelId }: FolioViewProps) {
   // FOLIO_ALREADY_CLOSED), so the screen does not offer them.
   const folioClosed = folio.folioId !== null && folio.folioStatus !== 'OPEN';
   const stayClosable = CLOSABLE_STAY_STATUSES.has(reservation.status);
+  // A guest paying online shows here without a reload (webhook or not).
+  useLivePayments({
+    hotelId,
+    reservationId: reservation.id,
+    enabled:
+      !folioClosed && (reservation.status === 'CONFIRMED' || reservation.status === 'CHECKED_IN'),
+    onChange: refresh,
+  });
   const refundablePayments = folio.transactions.filter(
     (entry) => entry.kind === 'PAYMENT' && entry.isPosted && (entry.refundableMinor ?? 0) > 0,
   );

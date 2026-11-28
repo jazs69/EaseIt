@@ -11,6 +11,7 @@ import { Prisma } from '@repo/database';
 import { PUBLIC_POLICY_TYPES } from '@repo/types';
 
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { freeRoomWhere } from '../reservations/free-room.js';
 
 /** Plan kinds sold to the public. CORPORATE and COMPLIMENTARY never are. */
 export const PUBLIC_PLAN_KINDS = ['STANDARD', 'PACKAGE', 'PROMOTIONAL'] as const;
@@ -89,6 +90,25 @@ export class BookingEngineRepository {
          AND "stayDate" >= ${arrivalDate}::date AND "stayDate" < ${departureDate}::date
        GROUP BY "roomTypeId"`;
     return new Map(rows.map((r) => [r.roomTypeId, { nights: r.nights, left: r.left }]));
+  }
+
+  /**
+   * Per category: rooms free for the WHOLE stay, by the same rule the booking
+   * uses to assign one (`free-room.ts`). The counter alone can show a night
+   * free when no single room is free for every night; the booking would then
+   * refuse, so the search must not offer it.
+   */
+  async freeRooms(
+    propertyId: string,
+    arrivalDate: string,
+    departureDate: string,
+  ): Promise<Map<string, number>> {
+    const rows = await this.prisma.client.room.groupBy({
+      by: ['roomTypeId'],
+      where: freeRoomWhere({ propertyId, arrivalDate, departureDate }),
+      _count: { _all: true },
+    });
+    return new Map(rows.map((r) => [r.roomTypeId, r._count._all]));
   }
 
   async publicPlans(propertyId: string): Promise<PublicPlan[]> {

@@ -5,6 +5,7 @@ import { Badge, Card, CardContent, CardHeader, CardTitle } from '@repo/ui';
 
 import { BookingApiError, bookingApi } from '@/lib/booking-api';
 import { loadProperty } from '@/lib/property';
+import { LivePayment } from './live-payment';
 import { PayButton } from './pay-button';
 
 export const dynamic = 'force-dynamic';
@@ -27,8 +28,11 @@ export default async function BookingPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { propertySlug, code } = await params;
-  const accessParam = (await searchParams)['access'];
+  const query = await searchParams;
+  const accessParam = query['access'];
   const access = Array.isArray(accessParam) ? accessParam[0] : accessParam;
+  // Razorpay adds these when it sends the guest back after paying.
+  const returnedFromPayment = query['razorpay_payment_id'] !== undefined;
   if (access === undefined) notFound();
 
   let booking;
@@ -54,6 +58,11 @@ export default async function BookingPage({
   const price = (minor: number) => format(money(minor, booking.currency));
   const owed = booking.balanceMinor > 0 && booking.status === 'CONFIRMED';
   const canPayOnline = owed && prepayAvailable;
+  // A link is open, or the guest is back from paying and it has not posted yet.
+  const watching =
+    booking.status === 'CONFIRMED' &&
+    (booking.payment?.status === 'ACTIVE' || (returnedFromPayment && booking.paidMinor === 0));
+  const justPaid = returnedFromPayment && booking.paidMinor > 0;
 
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-10 sm:px-6">
@@ -89,7 +98,13 @@ export default async function BookingPage({
           </dl>
         </CardContent>
       </Card>
-      {canPayOnline && (
+      <LivePayment watching={watching} returned={returnedFromPayment} />
+      {justPaid && (
+        <p role="status" className="text-sm font-medium text-foreground">
+          Payment received. Thank you.
+        </p>
+      )}
+      {canPayOnline && !(returnedFromPayment && watching) && (
         <div className="flex flex-col gap-2">
           <p className="text-sm text-muted-foreground">
             {booking.paymentChoice === 'PAY_NOW'

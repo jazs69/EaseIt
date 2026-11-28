@@ -79,6 +79,7 @@ import { PromotionService } from '../rates/promotion.service.js';
 import { RateCalendarService } from '../rates/rate-calendar.service.js';
 import { OutboxService } from '../platform/outbox/outbox.service.js';
 import { postCheckIn } from './check-in-posting.js';
+import { byRoomNumber, freeRoomWhere } from './free-room.js';
 import { quoteStay, nightsBetween, stayDates, type QuoteInput } from './reservation-pricing.js';
 
 /** Postgres SQLSTATEs that mean "try again", not "give up". */
@@ -95,6 +96,13 @@ export type CommitOptions = {
   allowOverbooking: boolean;
   /** Runs first inside the transaction, before any inventory lock. */
   before?: (tx: Prisma.TransactionClient) => Promise<void>;
+  /**
+   * Give the stay a free room of its category, chosen inside the transaction
+   * after the inventory locks, and refuse the booking when no single room is
+   * free for every night. The booking engine's choice: a guest is sold a
+   * category, and the hotel wants every online booking on the room grid.
+   */
+  autoAssignRoom?: boolean;
   /** Runs after the reservation row exists, in the same transaction. */
   after?: (
     tx: Prisma.TransactionClient,
@@ -434,6 +442,7 @@ export class CreateReservationService {
     return this.withRetry(() =>
       this.commit(null, property, roomType, command, heldQuote, {
         allowOverbooking: false,
+        autoAssignRoom: true,
         ...hooks,
       }),
     );
@@ -520,7 +529,8 @@ export class CreateReservationService {
       command.companyId !== null
     ) {
       throw new ValidationFailedError({
-        request: 'A channel booking cannot check in, pay at the desk, pick a room or bill a company.',
+        request:
+          'A channel booking cannot check in, pay at the desk, pick a room or bill a company.',
       });
     }
     const property = await this.loadProperty(propertyId);
@@ -823,10 +833,29 @@ export class CreateReservationService {
          * Half-open on both sides, matching the constraint's `'[)'` range: a
          * stay departing on this arrival date does not overlap it.
          */
-        if (command.roomId !== null) {
+        /**
+         * The room this stay gets: the one chosen at the desk, or, for the
+         * booking engine, the first free room of the category.
+         *
+         * Chosen here, after the inventory locks, not before the transaction:
+         * any other booking of this category on an overlapping night locks at
+         * least one of the same `inventory_day` rows, so it has either
+         * committed (and its room is visible to this read) or is waiting
+         * behind us. A same-category room move takes no inventory lock and
+         * can still race the pick; the exclusion constraint then raises 23P01,
+         * which `withRetry` retries with a fresh read. No new lock is taken,
+         * so the lock order in section 3.1.1 is unchanged.
+         */
+        const roomId =
+          command.roomId ??
+          (options.autoAssignRoom === true
+            ? await this.pickFreeRoom(tx, property.id, roomType.id, command)
+            : null);
+
+        if (roomId !== null) {
           const clash = await tx.reservationRoom.findFirst({
             where: {
-              roomId: command.roomId,
+              roomId,
               status: { notIn: [ReservationStatus.CANCELLED, ReservationStatus.NO_SHOW] },
               arrivalDate: { lt: toUtcMidnight(command.departureDate) },
               departureDate: { gt: toUtcMidnight(command.arrivalDate) },
@@ -877,7 +906,7 @@ export class CreateReservationService {
             propertyId: property.id,
             reservationId: reservation.id,
             roomTypeId: roomType.id,
-            roomId: command.roomId,
+            roomId,
             arrivalDate: toUtcMidnight(command.arrivalDate),
             departureDate: toUtcMidnight(command.departureDate),
             status,
@@ -886,10 +915,10 @@ export class CreateReservationService {
         });
 
         const room =
-          command.roomId === null
+          roomId === null
             ? null
             : ((await tx.room.findUnique({
-                where: { id: command.roomId },
+                where: { id: roomId },
                 select: { id: true, number: true, status: true },
               })) ?? null);
         const roomNumber = room?.number ?? null;
@@ -1080,6 +1109,38 @@ export class CreateReservationService {
         isolationLevel: 'ReadCommitted',
       },
     );
+  }
+
+  /**
+   * The first free room of the category for the whole stay (`free-room.ts`),
+   * or a refusal. Refused, not booked unassigned: the counter can show a
+   * night free while no single room is free for every night (a stay split
+   * across rooms), and the hotel wants no online booking without a room.
+   * A typed refusal, so the transaction rolls back the nights it sold and
+   * `withRetry` rethrows it rather than retrying.
+   */
+  private async pickFreeRoom(
+    tx: Prisma.TransactionClient,
+    propertyId: string,
+    roomTypeId: string,
+    command: { arrivalDate: string; departureDate: string },
+  ): Promise<string> {
+    const free = await tx.room.findMany({
+      where: freeRoomWhere({
+        propertyId,
+        roomTypeId,
+        arrivalDate: command.arrivalDate,
+        departureDate: command.departureDate,
+      }),
+      select: { id: true, number: true },
+    });
+    const first = free.sort(byRoomNumber)[0];
+    if (first === undefined) {
+      throw new RoomUnavailableError({
+        reason: 'No single room of that type is free for every night of this stay.',
+      });
+    }
+    return first.id;
   }
 
   /* -------------------------------------------------------------------- */

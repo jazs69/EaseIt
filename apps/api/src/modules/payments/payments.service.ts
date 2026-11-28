@@ -29,7 +29,7 @@
  * ===========================================================================
  */
 
-import { Injectable, Logger, Optional } from '@nestjs/common';
+import { Injectable, Logger, Optional, type OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   addDays,
@@ -42,11 +42,12 @@ import {
   type PaymentLinkStatus,
   type PaymentsOverview,
   type PaymentsQuery,
+  type PaymentSyncResult,
   type Role,
   type SendPaymentLinkCommand,
   type SetPaymentGatewayCommand,
 } from '@repo/types';
-import { Prisma, runInPropertyScope } from '@repo/database';
+import { Prisma, runInPropertyScope, withoutTenantScope } from '@repo/database';
 
 import {
   FolioAlreadyClosedError,
@@ -72,6 +73,14 @@ import {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_WINDOW_DAYS = 92;
 const PAYMENT_KEY_PREFIX = 'razorpay_';
+/**
+ * The most often one link is asked about at Razorpay by a page's live sync.
+ * A guest's page and every staff screen showing the booking may all poll; this
+ * keeps the calls to Razorpay at one per link per interval however many do.
+ */
+const SYNC_MIN_INTERVAL_MS = 5_000;
+/** Open links the background pass checks per run, oldest-checked first. */
+const POLL_BATCH = 100;
 
 const LINK_SELECT = {
   id: true,
@@ -138,12 +147,16 @@ function statusFor(remote: string): PaymentLinkStatus {
 }
 
 @Injectable()
-export class PaymentsService {
+export class PaymentsService implements OnModuleDestroy {
   private readonly logger = new Logger(PaymentsService.name);
   private readonly client: RazorpayClient | null;
   private readonly mode: 'test' | 'live' | null;
   private readonly webhookSecret: string | undefined;
   private readonly expiryDays: number;
+  /** When each link was last asked about by a live sync (in-process, like the rate limiter). */
+  private readonly lastSync = new Map<string, number>();
+  private pollTimer: NodeJS.Timeout | null = null;
+  private polling = false;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -325,7 +338,11 @@ export class PaymentsService {
     return (await this.gatewayState(propertyId)).canSendLinks;
   }
 
-  async sendGuestLink(propertyId: string, reservationId: string): Promise<PaymentLink | null> {
+  async sendGuestLink(
+    propertyId: string,
+    reservationId: string,
+    callbackUrl: string | null = null,
+  ): Promise<PaymentLink | null> {
     const state = await this.gatewayState(propertyId);
     const client = this.client;
     if (!state.canSendLinks || client === null) return null;
@@ -402,6 +419,7 @@ export class PaymentsService {
       `online-${reservation.id}-${String(amountMinor)}-${String(existing.length)}`,
       null,
       { sms: false, email: false },
+      callbackUrl,
     );
   }
 
@@ -429,6 +447,7 @@ export class PaymentsService {
     idempotencyKey: string,
     actorUserId: string | null,
     notify: { sms: boolean; email: boolean },
+    callbackUrl: string | null = null,
   ): Promise<PaymentLink> {
     const expiresAt = new Date(this.clock.now().getTime() + this.expiryDays * 86_400_000);
     let link: LinkRow;
@@ -480,6 +499,7 @@ export class PaymentsService {
         },
         notifySms: notify.sms,
         notifyEmail: notify.email,
+        callbackUrl,
         notes: { property_id: property.id, link_id: link.id, booking: booker.confirmationCode },
       });
       link = await this.prisma.client.paymentLink.update({
@@ -511,6 +531,159 @@ export class PaymentsService {
     }
     await this.settle(property.id, link, link.providerLinkId);
     return toLink(await this.findLink(property.id, linkId));
+  }
+
+  /* -------------------------------------------------------------------- */
+  /*  Live payments: no webhook needed for a payment to appear            */
+  /* -------------------------------------------------------------------- */
+
+  /**
+   * Asks Razorpay about this booking's open links and posts what was
+   * captured, so a payment shows on the guest's page and the staff screens
+   * without anyone pressing "Check payment".
+   *
+   * The webhook remains the fast path in production; this is what makes a
+   * payment appear when the webhook is slow, misconfigured or (in
+   * development) cannot reach the API at all. Posting goes through `settle`,
+   * keyed on the Razorpay payment id, so a webhook, this sync and the
+   * background pass racing still post each payment once.
+   *
+   * Each link is checked at most once per SYNC_MIN_INTERVAL_MS. A check that
+   * fails (Razorpay unreachable) is logged and leaves the link open, and the
+   * next poll asks again: the page is never failed for it.
+   *
+   * Must run in the property's tenant scope (the booking engine's guard or
+   * the staff route provides it).
+   */
+  async syncReservationLinks(
+    propertyId: string,
+    reservationId: string,
+  ): Promise<PaymentSyncResult> {
+    if (this.client !== null) {
+      const open = await this.prisma.client.paymentLink.findMany({
+        where: { propertyId, reservationId, status: 'ACTIVE', providerLinkId: { not: null } },
+        select: LINK_SELECT,
+      });
+      const now = this.clock.now().getTime();
+      for (const link of open) {
+        if (link.providerLinkId === null) continue;
+        if (now - (this.lastSync.get(link.id) ?? 0) < SYNC_MIN_INTERVAL_MS) continue;
+        this.lastSync.set(link.id, now);
+        await this.settleQuietly(propertyId, link, link.providerLinkId);
+      }
+      if (this.lastSync.size > 2_048) this.forgetOldSyncs(now);
+    }
+    const [activeLinks, reservation] = await Promise.all([
+      this.prisma.client.paymentLink.count({
+        where: { propertyId, reservationId, status: 'ACTIVE' },
+      }),
+      this.prisma.client.reservation.findFirst({
+        where: { id: reservationId, propertyId },
+        select: { paidAmountMinor: true },
+      }),
+    ]);
+    return { activeLinks, paidAmountMinor: reservation?.paidAmountMinor ?? 0 };
+  }
+
+  /** The staff screens' live sync: anyone who may read the folio may refresh it. */
+  async syncForStaff(
+    userId: string,
+    hotelId: string,
+    reservationId: string,
+  ): Promise<PaymentSyncResult> {
+    const property = await this.authorise(userId, hotelId, Permission.FOLIO_READ);
+    const reservation = await this.prisma.client.reservation.findFirst({
+      where: { id: reservationId, propertyId: property.id },
+      select: { id: true },
+    });
+    // Another property's booking is not found, never forbidden (section 3.2).
+    if (reservation === null) throw new TenantScopeViolationError('Reservation');
+    return this.syncReservationLinks(property.id, reservation.id);
+  }
+
+  /**
+   * The worker's safety net: every PAYMENT_LINK_POLL_MS, check open links
+   * across the portfolio, so a payment made with no page open and no
+   * webhook still posts. Idempotent; overlapping passes are skipped.
+   */
+  startPolling(intervalMs: number): void {
+    if (this.pollTimer !== null) return;
+    if (this.client === null) {
+      this.logger.log('Razorpay is not configured; payment links are not polled.');
+      return;
+    }
+    this.pollTimer = setInterval(() => {
+      void this.pollOpenLinks();
+    }, intervalMs);
+    this.logger.log(`Payment link poller started: every ${String(intervalMs)}ms.`);
+    void this.pollOpenLinks();
+  }
+
+  onModuleDestroy(): void {
+    this.stopPolling();
+  }
+
+  stopPolling(): void {
+    if (this.pollTimer !== null) clearInterval(this.pollTimer);
+    this.pollTimer = null;
+  }
+
+  /** One pass of the poller. Exposed for tests. Returns the links checked. */
+  async pollOpenLinks(): Promise<number> {
+    if (this.polling || this.client === null) return 0;
+    this.polling = true;
+    try {
+      const now = this.clock.now();
+      const open = await withoutTenantScope(
+        'payment poller: open Razorpay links across properties',
+        () =>
+          this.prisma.client.paymentLink.findMany({
+            where: { status: 'ACTIVE', providerLinkId: { not: null }, expiresAt: { gt: now } },
+            select: { ...LINK_SELECT, propertyId: true },
+            orderBy: { updatedAt: 'asc' },
+            take: POLL_BATCH,
+          }),
+      );
+      for (const link of open) {
+        if (link.providerLinkId === null) continue;
+        const providerLinkId = link.providerLinkId;
+        this.lastSync.set(link.id, now.getTime());
+        await runInPropertyScope(link.propertyId, () =>
+          this.settleQuietly(link.propertyId, link, providerLinkId),
+        );
+      }
+      return open.length;
+    } catch (cause) {
+      // The links are still ACTIVE in the database, so the next pass retries them.
+      this.logger.error(
+        `Payment link poll failed: ${cause instanceof Error ? cause.message : String(cause)}`,
+      );
+      return 0;
+    } finally {
+      this.polling = false;
+    }
+  }
+
+  /** `settle`, with a Razorpay failure logged rather than thrown: the caller polls again. */
+  private async settleQuietly(propertyId: string, link: LinkRow, providerLinkId: string) {
+    try {
+      await this.settle(propertyId, link, providerLinkId);
+    } catch (cause) {
+      this.logger.warn(
+        `Payment link ${link.id} not checked: ${cause instanceof Error ? cause.message : String(cause)}`,
+      );
+      // Touch it so the poller's oldest-first order moves on to the next link.
+      await this.prisma.client.paymentLink.updateMany({
+        where: { id: link.id, propertyId },
+        data: { updatedAt: this.clock.now() },
+      });
+    }
+  }
+
+  private forgetOldSyncs(now: number): void {
+    for (const [id, at] of this.lastSync) {
+      if (now - at > SYNC_MIN_INTERVAL_MS) this.lastSync.delete(id);
+    }
   }
 
   async cancelLink(userId: string, hotelId: string, linkId: string): Promise<PaymentLink> {

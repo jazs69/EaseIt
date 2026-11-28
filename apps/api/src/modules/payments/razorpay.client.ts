@@ -52,6 +52,8 @@ export interface CreateLinkInput {
   notifySms: boolean;
   notifyEmail: boolean;
   notes: Record<string, string>;
+  /** Where Razorpay sends the payer's browser after paying (GET); none when null. */
+  callbackUrl?: string | null;
 }
 
 const text = (value: unknown): string | null =>
@@ -113,6 +115,9 @@ export class RazorpayClient {
       },
       reminder_enable: true,
       notes: input.notes,
+      ...(input.callbackUrl === undefined || input.callbackUrl === null
+        ? {}
+        : { callback_url: input.callbackUrl, callback_method: 'get' }),
     });
     return mapRazorpayLink(body);
   }
