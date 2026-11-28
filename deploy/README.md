@@ -100,7 +100,6 @@ once:
 
 ```bash
 docker compose run --rm \
-  -e PROPERTY_CODE=31001 \
   -e PROPERTY_NAME="Grand Marine Goa" \
   -e PROPERTY_SLUG=grand-marine-goa \
   -e PROPERTY_TIMEZONE=Asia/Kolkata \
@@ -110,7 +109,11 @@ docker compose run --rm \
   migrate provision
 ```
 
-It creates the property (with the default GST slabs for INR), grants the
+It creates the property (with the default GST slabs for INR) and prints its
+**hotel ID**, assigned automatically: the next free number, `10001` for the
+first hotel. To choose it yourself, add `-e PROPERTY_CODE=31001`. The ID appears
+in every booking code (`EST-10001-482137`), on folios and in staff addresses,
+and there is no screen to change it later. It then grants the
 administrator (`ADMIN_ROLE`, default `SUPER_ADMIN`; use `PROPERTY_ADMIN` for a
 single-hotel manager) and prints a **single-use invitation link valid for 72
 hours**. Send it to that person only; they choose their own password. Re-running

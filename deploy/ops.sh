@@ -23,15 +23,15 @@ case "$command" in
     echo "[ops] 1/3 migrations"
     ./node_modules/.bin/prisma migrate deploy
     echo "[ops] 2/3 reference data"
-    # PROPERTY_CODE is cleared so a stray value in the environment can never
-    # turn a routine migration into a property creation.
-    PROPERTY_CODE= ADMIN_EMAIL= ./node_modules/.bin/tsx prisma/provision.ts
+    # PROPERTY_NAME and PROPERTY_CODE are cleared so a stray value in the
+    # environment can never turn a routine migration into a property creation.
+    PROPERTY_NAME= PROPERTY_CODE= ADMIN_EMAIL= ./node_modules/.bin/tsx prisma/provision.ts
     echo "[ops] 3/3 app database role"
     node /ops/scripts/db-app-role.mjs
     echo "[ops] done"
     ;;
   provision)
-    : "${PROPERTY_CODE:?PROPERTY_CODE is required to provision a property}"
+    : "${PROPERTY_NAME:?PROPERTY_NAME is required to provision a property}"
     ./node_modules/.bin/tsx prisma/provision.ts
     ;;
   *)
