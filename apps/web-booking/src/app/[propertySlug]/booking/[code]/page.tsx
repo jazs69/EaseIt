@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { format, money, publicBookingSchema } from '@repo/types';
 import { Badge, Card, CardContent, CardHeader, CardTitle } from '@repo/ui';
 
+import { accessCookieName } from '@/lib/booking-access';
 import { BookingApiError, bookingApi } from '@/lib/booking-api';
 import { loadProperty } from '@/lib/property';
 import { LivePayment } from './live-payment';
@@ -17,8 +19,9 @@ export const metadata: Metadata = {
 
 /**
  * A guest's confirmation page. Reachable only with the booking's access
- * token in the address; without it, or with another hotel's slug, the API
- * answers not-found and so does this page.
+ * token, which `middleware.ts` (or the booking action) put in a cookie scoped
+ * to this page; without it, or with another hotel's slug, the API answers
+ * not-found and so does this page.
  */
 export default async function BookingPage({
   params,
@@ -29,10 +32,10 @@ export default async function BookingPage({
 }) {
   const { propertySlug, code } = await params;
   const query = await searchParams;
-  const accessParam = query['access'];
-  const access = Array.isArray(accessParam) ? accessParam[0] : accessParam;
-  // Razorpay adds these when it sends the guest back after paying.
-  const returnedFromPayment = query['razorpay_payment_id'] !== undefined;
+  // The middleware turns an ?access= link into this cookie before we get here.
+  const access = (await cookies()).get(accessCookieName(code))?.value;
+  // Set by the middleware when Razorpay sent the guest back after paying.
+  const returnedFromPayment = query['returned'] === '1';
   if (access === undefined) notFound();
 
   let booking;
@@ -125,7 +128,8 @@ export default async function BookingPage({
         </p>
       )}
       <p className="text-xs text-muted-foreground">
-        Keep this page’s address: it is how you can see this booking again.
+        This browser remembers this booking. Keep your confirmation email and quote your booking
+        reference if you contact the hotel.
       </p>
     </main>
   );

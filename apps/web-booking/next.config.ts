@@ -2,6 +2,17 @@ import path from 'node:path';
 
 import type { NextConfig } from 'next';
 
+/** Where gtag.js and fbevents.js are served from. */
+const TRACKER_SCRIPTS = 'https://www.googletagmanager.com https://connect.facebook.net';
+/** Where they report (images are already allowed from any https host). */
+const TRACKER_CONNECT = [
+  'https://*.google-analytics.com',
+  'https://*.analytics.google.com',
+  'https://*.googletagmanager.com',
+  'https://www.facebook.com',
+  'https://connect.facebook.net',
+].join(' ');
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
 
@@ -31,16 +42,20 @@ const nextConfig: NextConfig = {
    * without nonces; everything else is same-origin. Payment is a top-level
    * redirect to Razorpay, which a CSP does not restrict. Production only:
    * `next dev` needs eval.
+   *
+   * Google Analytics and the Meta Pixel are allowed by name, and only their
+   * own hosts: their scripts load only after the guest accepts cookies
+   * (components/analytics-consent.tsx), and only when an ID is configured.
    */
   async headers() {
     if (process.env.NODE_ENV !== 'production') return [];
     const csp = [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline'",
+      `script-src 'self' 'unsafe-inline' ${TRACKER_SCRIPTS}`,
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: https:",
       "font-src 'self' data:",
-      "connect-src 'self'",
+      `connect-src 'self' ${TRACKER_CONNECT}`,
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",

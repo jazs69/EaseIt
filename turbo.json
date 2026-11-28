@@ -13,7 +13,9 @@
     "API_CORS_ORIGINS",
     "SWAGGER_ENABLED",
     "API_INTERNAL_URL",
-    "DEFAULT_PROPERTY_SLUG"
+    "DEFAULT_PROPERTY_SLUG",
+    "GA_MEASUREMENT_ID",
+    "META_PIXEL_ID"
   ],
   "tasks": {
     "build": {

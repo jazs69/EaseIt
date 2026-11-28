@@ -3,6 +3,8 @@ import type { BookingEngineProperty } from '@repo/types';
 
 import { LEGAL_DOCS, addressLines, legalHref, supplierName, type LegalDoc } from '@/lib/property';
 
+import { CookieSettingsButton } from './analytics-consent';
+
 /**
  * On every page of a hotel's booking site: who the guest is dealing with, how
  * to reach them, and the policies they agree to. Payment providers check for
@@ -11,9 +13,12 @@ import { LEGAL_DOCS, addressLines, legalHref, supplierName, type LegalDoc } from
 export function PropertyFooter({
   slug,
   property,
+  cookieSettings,
 }: {
   slug: string;
   property: BookingEngineProperty;
+  /** Offer "Cookie settings": only when an analytics tool is configured. */
+  cookieSettings: boolean;
 }) {
   const { phone, email, gstin } = property.contact;
   const address = addressLines(property);
@@ -43,6 +48,7 @@ export function PropertyFooter({
               {LEGAL_DOCS[doc]}
             </Link>
           ))}
+          {cookieSettings && <CookieSettingsButton />}
         </nav>
       </div>
     </footer>

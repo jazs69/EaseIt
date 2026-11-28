@@ -16,6 +16,9 @@ import {
   type PublicQuote,
 } from '@repo/types';
 
+import { cookies } from 'next/headers';
+
+import { accessCookieName, accessCookieOptions } from '@/lib/booking-access';
 import { BookingApiError, bookingApi } from '@/lib/booking-api';
 
 export type ActionResult<T> = { ok: true; value: T } | { ok: false; message: string };
@@ -58,12 +61,22 @@ export async function bookStay(
     acceptedPolicies: true;
   },
 ): Promise<ActionResult<PublicBooking>> {
-  return attempt(() =>
+  const result = await attempt(() =>
     bookingApi(`${slugPath(slug)}/bookings`, publicBookingSchema, {
       method: 'POST',
       body: request,
     }),
   );
+  // The guest's access to their booking, kept out of the address (see
+  // lib/booking-access): the confirmation page opens at a clean URL.
+  if (result.ok) {
+    (await cookies()).set(
+      accessCookieName(result.value.bookingCode),
+      result.value.accessToken,
+      accessCookieOptions(slug, result.value.bookingCode),
+    );
+  }
+  return result;
 }
 
 export async function payForBooking(

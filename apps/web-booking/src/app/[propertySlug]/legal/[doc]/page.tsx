@@ -9,6 +9,7 @@ import {
   type PublicPolicy,
 } from '@repo/types';
 
+import { analyticsConfig } from '@/lib/analytics-config';
 import {
   LEGAL_DOCS,
   addressLines,
@@ -61,7 +62,9 @@ export default async function LegalPage({ params }: Params) {
       <div className="flex flex-col gap-6 text-sm leading-relaxed">
         {doc === 'terms' && <Terms slug={propertySlug} property={property} />}
         {doc === 'cancellation' && <Cancellation slug={propertySlug} property={property} />}
-        {doc === 'privacy' && <Privacy slug={propertySlug} property={property} />}
+        {doc === 'privacy' && (
+          <Privacy slug={propertySlug} property={property} tracking={trackingTools()} />
+        )}
         {doc === 'contact' && <Contact property={property} />}
       </div>
     </main>
@@ -69,6 +72,14 @@ export default async function LegalPage({ params }: Params) {
 }
 
 type DocProps = { slug: string; property: BookingEngineProperty };
+
+/** Which measurement tools this site may load (only with the visitor's consent). */
+type TrackingTools = { google: boolean; meta: boolean };
+
+function trackingTools(): TrackingTools {
+  const config = analyticsConfig();
+  return { google: config.gaId !== null, meta: config.metaPixelId !== null };
+}
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -219,9 +230,14 @@ function Cancellation({ slug, property }: DocProps) {
   );
 }
 
-function Privacy({ property }: DocProps) {
+function Privacy({ property, tracking }: DocProps & { tracking: TrackingTools }) {
   const supplier = supplierName(property);
   const address = addressLines(property);
+  const tools = [
+    tracking.google ? 'Google Analytics (Google)' : null,
+    tracking.meta ? 'the Meta Pixel (Meta)' : null,
+  ].filter((tool) => tool !== null);
+  const measuring = tools.length > 0;
   return (
     <>
       <p className="text-muted-foreground">Version {PRIVACY_NOTICE_VERSION}</p>
@@ -249,7 +265,7 @@ function Privacy({ property }: DocProps) {
           </li>
           <li>
             When you use this site: your internet (IP) address, used to protect the site against
-            abuse. This site sets no cookies, and uses no advertising, analytics or tracking tools.
+            abuse.
           </li>
         </ul>
       </Section>
@@ -264,9 +280,39 @@ function Privacy({ property }: DocProps) {
       <Section title="Who we share it with">
         <p>
           Razorpay, to process online payments; our email and hosting providers, to send your
-          confirmation and run this site; and government authorities where the law requires it. If
-          you booked through an online travel agency, it holds your details under its own policy.
+          confirmation and run this site;
+          {measuring ? ` ${tools.join(' and ')}, only if you accept cookies (below);` : ''} and
+          government authorities where the law requires it. If you booked through an online travel
+          agency, it holds your details under its own policy.
         </p>
+      </Section>
+      <Section title="Cookies">
+        <p>
+          After you book, this site keeps a small cookie in your browser so that this browser can
+          show your booking again. It is needed for the site to work, is used for nothing else, and
+          is sent only to this booking&rsquo;s page.
+        </p>
+        {measuring ? (
+          <>
+            <p>
+              With your permission only, this site also uses {tools.join(' and ')} to count visits
+              and bookings and to measure and improve our advertising. Nothing is loaded and no
+              cookie is set for them unless you press &ldquo;Accept&rdquo;. If you do, they receive
+              the pages you visit, the dates and number of guests you search for, the room and price
+              when you start a booking, and the booking reference and value when you book, together
+              with your device&rsquo;s internet address and identifiers stored in their cookies.
+              They never receive your name, email address or phone number. They process this data
+              under their own privacy policies, and it may be processed outside India.
+            </p>
+            <p>
+              Your choice is remembered for six months. You can change it at any time with
+              &ldquo;Cookie settings&rdquo; at the bottom of every page; withdrawing it removes
+              their cookies from this site.
+            </p>
+          </>
+        ) : (
+          <p>This site uses no advertising, analytics or tracking tools.</p>
+        )}
       </Section>
       <Section title="How long we keep it">
         <p>

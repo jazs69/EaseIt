@@ -146,6 +146,10 @@ services:
       # One hotel: the bare booking address redirects to it, and the sitemap
       # lists it. Empty: a neutral page and an empty sitemap.
       DEFAULT_PROPERTY_SLUG: ${DEFAULT_PROPERTY_SLUG:-}
+      # Optional measurement, loaded only after a guest accepts cookies. Empty:
+      # no third-party script, no banner. A restart applies a change.
+      GA_MEASUREMENT_ID: ${GA_MEASUREMENT_ID:-}
+      META_PIXEL_ID: ${META_PIXEL_ID:-}
     depends_on: [api]
 
   # web-marketing (the EaseIt product site) is deliberately not deployed: for

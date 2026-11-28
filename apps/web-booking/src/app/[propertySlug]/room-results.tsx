@@ -5,13 +5,14 @@
  *
  * The quote is held in component state (it can run to several kilobytes for a
  * long stay, too much for a URL or a cookie) and sent back exactly as the API
- * signed it. After booking, the guest lands on their confirmation page, whose
- * address carries the booking's access token.
+ * signed it. After booking, the guest lands on their confirmation page; the
+ * booking's access token travels in a cookie the booking action set, never in
+ * the address (lib/booking-access).
  */
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import {
   QUOTE_HOLD_MINUTES,
   format,
@@ -21,6 +22,8 @@ import {
   type PublicQuote,
 } from '@repo/types';
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@repo/ui';
+
+import { trackBeginCheckout, trackPurchase, trackSearch, trackersActive } from '@/lib/analytics';
 
 import { bookStay, quoteStay } from './actions';
 
@@ -47,6 +50,25 @@ export function RoomResults({
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const [choice, setChoice] = useState<PaymentChoice>('PAY_AT_HOTEL');
+  /** The category of the held quote, which the quote itself does not carry. */
+  const chosenRoomType = useRef<string | null>(null);
+
+  // Measurement (only if the guest accepted cookies): one search per result set.
+  useEffect(() => {
+    trackSearch({
+      arrivalDate: results.arrivalDate,
+      departureDate: results.departureDate,
+      adults: results.adults,
+      children: results.children,
+      categoriesShown: results.rooms.length,
+    });
+  }, [
+    results.arrivalDate,
+    results.departureDate,
+    results.adults,
+    results.children,
+    results.rooms.length,
+  ]);
 
   const select = (roomTypeId: string, ratePlanId: string | null) => {
     setError(null);
@@ -59,8 +81,17 @@ export function RoomResults({
         adults: results.adults,
         children: results.children,
       });
-      if (result.ok) setQuote(result.value);
-      else setError(result.message);
+      if (result.ok) {
+        setQuote(result.value);
+        chosenRoomType.current = roomTypeId;
+        trackBeginCheckout({
+          roomTypeId,
+          roomTypeName: result.value.roomTypeName,
+          ratePlanName: result.value.ratePlanName,
+          totalMinor: result.value.totalMinor,
+          currency: result.value.currency,
+        });
+      } else setError(result.message);
     });
   };
 
@@ -92,12 +123,23 @@ export function RoomResults({
         return;
       }
       const booking = result.value;
+      trackPurchase({
+        bookingCode: booking.bookingCode,
+        roomTypeId: chosenRoomType.current ?? '',
+        roomTypeName: booking.roomTypeName,
+        totalMinor: booking.totalMinor,
+        currency: booking.currency,
+      });
+      // Leaving for Razorpay unloads the page: give the purchase event a moment.
+      if (choice === 'PAY_NOW' && booking.payment?.url && trackersActive()) {
+        await new Promise((resolve) => setTimeout(resolve, 400));
+      }
       if (choice === 'PAY_NOW' && booking.payment?.url) {
         window.location.assign(booking.payment.url);
         return;
       }
       router.push(
-        `/${encodeURIComponent(slug)}/booking/${encodeURIComponent(booking.bookingCode)}?access=${encodeURIComponent(booking.accessToken)}`,
+        `/${encodeURIComponent(slug)}/booking/${encodeURIComponent(booking.bookingCode)}`,
       );
     });
   };
@@ -213,7 +255,12 @@ export function RoomResults({
               <input type="checkbox" name="acceptedPolicies" required className="mt-1" />
               <span>
                 I agree to the{' '}
-                <Link className="underline" href={legal(slug, 'terms')} target="_blank" rel="noopener">
+                <Link
+                  className="underline"
+                  href={legal(slug, 'terms')}
+                  target="_blank"
+                  rel="noopener"
+                >
                   terms of booking
                 </Link>
                 , the{' '}
@@ -226,7 +273,12 @@ export function RoomResults({
                   cancellation and refund policy
                 </Link>{' '}
                 and the{' '}
-                <Link className="underline" href={legal(slug, 'privacy')} target="_blank" rel="noopener">
+                <Link
+                  className="underline"
+                  href={legal(slug, 'privacy')}
+                  target="_blank"
+                  rel="noopener"
+                >
                   privacy notice
                 </Link>
                 .
