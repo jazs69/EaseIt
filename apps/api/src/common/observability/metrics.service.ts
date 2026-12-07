@@ -9,6 +9,7 @@
  */
 
 import { Injectable } from '@nestjs/common';
+import { tenantBypassCounts } from '@repo/database';
 
 import { OutboxMetricsService } from '../../modules/platform/outbox/outbox-metrics.service.js';
 import { Counter, Gauge, Histogram, renderAll } from './metrics.js';
@@ -50,6 +51,10 @@ export class MetricsService {
     'easeit_process_uptime_seconds',
     'Seconds since the process started.',
   );
+  private readonly tenantBypasses = new Counter(
+    'easeit_tenant_bypass_total',
+    'Cross-property (withoutTenantScope) entries by their reviewed reason (MT-08).',
+  );
   private readonly scrapeErrors = new Counter(
     'easeit_metrics_collect_errors_total',
     'Failures reading a metric source at scrape time (the rest still render).',
@@ -72,6 +77,9 @@ export class MetricsService {
     this.memory.set(mem.rss);
     this.heap.set(mem.heapUsed);
     this.uptime.set(Math.round(process.uptime()));
+    for (const [reason, count] of tenantBypassCounts()) {
+      this.tenantBypasses.inc({ reason }, count - this.tenantBypasses.get({ reason }));
+    }
     try {
       const backlog = await this.outbox.backlog();
       this.outboxGauge.set(backlog.pending, { state: 'pending' });
@@ -95,6 +103,7 @@ export class MetricsService {
       this.memory,
       this.heap,
       this.uptime,
+      this.tenantBypasses,
       this.scrapeErrors,
     ]);
   }

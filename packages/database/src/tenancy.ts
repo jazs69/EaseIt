@@ -63,24 +63,75 @@ export function enterPropertyScope(propertyId: string): void {
   storage.enterWith({ kind: 'property', propertyId });
 }
 
-type BypassLogger = (reason: string) => void;
+/**
+ * Every reason the API may cross properties for (MT-08). Closed on purpose:
+ * a new bypass means adding its reason here, where review sees it, and the
+ * type checker refuses any other string. The reasons are also the label set
+ * of the `easeit_tenant_bypass_total` metric, so that stays bounded.
+ *
+ * Crossing properties is permitted only where it is the point:
+ *   - sign-in, session and grant resolution (a person's grants span hotels);
+ *   - portfolio views, still filtered by the caller's own grants;
+ *   - background orchestration that fans out to every property and then
+ *     does its work inside `runInPropertyScope` (outbox, pollers, schedulers,
+ *     alerts);
+ *   - operator tooling run by hand (the night-audit dry run).
+ */
+export const TENANT_BYPASS_REASONS = [
+  // Sign-in, session and grants
+  'sign-in and session resolution span every grant a person holds',
+  'resolving the active property from grants',
+  'listing the properties a person is granted',
+  'verifying a grant before switching property',
+  'checking where a person works before deactivating them',
+  'global role templates',
+  // Portfolio views, filtered by the caller's grants
+  'portfolio calendar across granted properties',
+  'portfolio performance across granted properties',
+  'portfolio-wide outbox backlog gauge',
+  'portfolio-wide metrics scrape (outbox backlog gauge)',
+  // Background orchestration
+  'outbox dispatch',
+  'outbox backlog log',
+  'outbox delivery bookkeeping',
+  'channel sync scheduling',
+  'payment poller: open Razorpay links across properties',
+  'alert monitor: outbox dead letters, stale leases and business dates',
+] as const;
+
+export type TenantBypassReason = (typeof TENANT_BYPASS_REASONS)[number];
+
+const PERMITTED_REASONS: ReadonlySet<string> = new Set(TENANT_BYPASS_REASONS);
+
+type BypassLogger = (reason: TenantBypassReason) => void;
 let logBypass: BypassLogger = () => undefined;
+const bypassCounts = new Map<TenantBypassReason, number>();
 
 /** Where `withoutTenantScope` reports itself. The API wires its logger in. */
 export function onTenantScopeBypass(logger: BypassLogger): void {
   logBypass = logger;
 }
 
+/** How many times each reason has crossed properties in this process. */
+export function tenantBypassCounts(): ReadonlyMap<TenantBypassReason, number> {
+  return bypassCounts;
+}
+
 /**
  * Run `work` across properties (MT-08).
  *
- * Permitted only where crossing properties is the point: sign-in and session
- * resolution (a person's grants span hotels), portfolio dashboards and
- * reports, the outbox dispatcher, and night-audit orchestration. Every call
- * names its reason and is logged; a bypass is never ambient.
+ * The reason must be one of `TENANT_BYPASS_REASONS`: the type says so, and
+ * the check below says so again for JavaScript callers and casts. Every call
+ * is counted and logged; a bypass is never ambient.
  */
-export function withoutTenantScope<T>(reason: string, work: () => T): T {
-  if (reason.trim().length === 0) throw new Error('withoutTenantScope() needs a reason.');
+export function withoutTenantScope<T>(reason: TenantBypassReason, work: () => T): T {
+  if (!PERMITTED_REASONS.has(reason)) {
+    throw new TenantScopeError(
+      `withoutTenantScope(): "${String(reason)}" is not a permitted reason. ` +
+        'Add it to TENANT_BYPASS_REASONS in packages/database/src/tenancy.ts, where review sees it.',
+    );
+  }
+  bypassCounts.set(reason, (bypassCounts.get(reason) ?? 0) + 1);
   logBypass(reason);
   return storage.run({ kind: 'bypass', reason }, work);
 }

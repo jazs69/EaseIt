@@ -23,6 +23,11 @@ import { PropertiesModule } from '../properties/properties.module.js';
 import { RatesModule } from '../rates/rates.module.js';
 import { OutboxModule } from '../platform/outbox/outbox.module.js';
 import { BookingConfirmationHandler, BookingConfirmationRegistrar } from './booking-confirmation.handler.js';
+import {
+  BookingConfirmationMessageHandler,
+  BookingConfirmationMessageRegistrar,
+} from './booking-confirmation-message.handler.js';
+import { guestMessengerProvider } from '../platform/messaging/messaging.provider.js';
 
 /**
  * The `reservations` bounded context.
@@ -70,6 +75,10 @@ import { BookingConfirmationHandler, BookingConfirmationRegistrar } from './book
   providers: [
     BookingConfirmationHandler,
     BookingConfirmationRegistrar,
+    // NO-06: the same confirmation by WhatsApp or SMS, with consent.
+    guestMessengerProvider,
+    BookingConfirmationMessageHandler,
+    BookingConfirmationMessageRegistrar,
     CancelReservationService,
     ChangeStayDatesService,
     CheckInService,

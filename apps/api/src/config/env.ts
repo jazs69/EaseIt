@@ -230,6 +230,42 @@ export const envSchema = z
     BOOKING_SITE_URL: z.preprocess(emptyAsUndefined, z.url().optional()),
 
     /**
+     * NO-06: booking confirmations by WhatsApp (Meta Cloud API) or SMS
+     * (MSG91), to bookers who agreed to it. `none` sends nothing. Each needs
+     * a template approved on the provider's side; see deploy/README.md.
+     */
+    GUEST_MESSAGING_PROVIDER: z.enum(['none', 'whatsapp', 'msg91']).default('none'),
+    GUEST_MESSAGING_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(30_000).default(8_000),
+    /** Added to a ten-digit number written without one: the hotel's country. */
+    GUEST_MESSAGING_DEFAULT_COUNTRY_CODE: z
+      .string()
+      .regex(/^[1-9][0-9]{0,2}$/, 'A country calling code, digits only (91 for India).')
+      .default('91'),
+    WHATSAPP_PHONE_NUMBER_ID: z.preprocess(
+      emptyAsUndefined,
+      z
+        .string()
+        .regex(/^[0-9]+$/)
+        .optional(),
+    ),
+    WHATSAPP_ACCESS_TOKEN: z.preprocess(emptyAsUndefined, z.string().min(20).optional()),
+    WHATSAPP_TEMPLATE_NAME: z
+      .string()
+      .regex(/^[a-z0-9_]+$/)
+      .default('booking_confirmation'),
+    WHATSAPP_TEMPLATE_LANGUAGE: z.string().min(2).max(10).default('en'),
+    WHATSAPP_API_VERSION: z
+      .string()
+      .regex(/^v[0-9]+\.[0-9]+$/)
+      .default('v21.0'),
+    /** Test override only (a local stand-in); refused in production. */
+    WHATSAPP_BASE_URL: z.preprocess(emptyAsUndefined, z.url().optional()),
+    MSG91_AUTH_KEY: z.preprocess(emptyAsUndefined, z.string().min(10).optional()),
+    MSG91_TEMPLATE_ID: z.preprocess(emptyAsUndefined, z.string().min(1).optional()),
+    /** Test override only; refused in production. */
+    MSG91_BASE_URL: z.preprocess(emptyAsUndefined, z.url().optional()),
+
+    /**
      * Channel manager (CM-01 .. CM-05), through Channex. Optional: without a
      * key a connection can be set up and mapped, and the screen says the
      * provider is not configured; nothing is pushed or pulled.
@@ -334,6 +370,31 @@ export const envSchema = z
             'SMTP_USER and SMTP_PASS must be set together. Set both for an ' +
             'authenticated relay, or neither for an open local one.',
         });
+      }
+    }
+
+    // NO-06: a messaging provider without its credentials would fail every
+    // confirmation; say so at boot instead.
+    if (env.GUEST_MESSAGING_PROVIDER === 'whatsapp') {
+      for (const key of ['WHATSAPP_PHONE_NUMBER_ID', 'WHATSAPP_ACCESS_TOKEN'] as const) {
+        if (env[key] === undefined) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: `${key} is required when GUEST_MESSAGING_PROVIDER=whatsapp.`,
+          });
+        }
+      }
+    }
+    if (env.GUEST_MESSAGING_PROVIDER === 'msg91') {
+      for (const key of ['MSG91_AUTH_KEY', 'MSG91_TEMPLATE_ID'] as const) {
+        if (env[key] === undefined) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: `${key} is required when GUEST_MESSAGING_PROVIDER=msg91.`,
+          });
+        }
       }
     }
 
@@ -448,6 +509,16 @@ export const envSchema = z
         path: ['RAZORPAY_BASE_URL'],
         message: 'RAZORPAY_BASE_URL is a test override and is refused in production.',
       });
+    }
+
+    for (const key of ['WHATSAPP_BASE_URL', 'MSG91_BASE_URL'] as const) {
+      if (env[key] !== undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [key],
+          message: `${key} is a test override and is refused in production.`,
+        });
+      }
     }
 
     if (!env.CHANNEX_BASE_URL.startsWith('https://')) {

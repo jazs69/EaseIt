@@ -12,6 +12,8 @@
     "dev": "nest start --watch",
     "worker:dev": "nest start --watch --entryFile worker",
     "worker": "node dist/worker.js",
+    "queue:ui": "nest start --entryFile queue-ui",
+    "audit:dry-run": "nest start --entryFile audit-dry-run --",
     "start": "node dist/main.js",
     "start:prod": "NODE_ENV=production node dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -21,6 +23,8 @@
     "clean": "rimraf dist .turbo"
   },
   "dependencies": {
+    "@bull-board/api": "9.14.0",
+    "@bull-board/fastify": "9.14.0",
     "@fastify/static": "10.1.6",
     "@nestjs/bullmq": "12.0.0",
     "@nestjs/common": "12.1.3",

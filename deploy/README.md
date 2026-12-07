@@ -238,22 +238,108 @@ docker compose run --rm offsite fetch 20261117T013110Z   # into BACKUP_DIR
 docker compose run --rm backup restore /backups/easeit-20261117T013110Z.dump
 ```
 
-Everything written after the backup is lost: with one dump a day, up to 24
-hours. Point-in-time recovery (WAL archiving) is not set up yet.
+Restoring a dump loses everything written after it: with one dump a day, up
+to 24 hours. To lose less, recover to a moment instead (below).
+
+### Point-in-time recovery
+
+PostgreSQL archives every finished WAL segment, gzipped, into `BACKUP_DIR/wal`
+(`postgres-start.sh`, `wal-archive.sh`), closing a segment at least every
+`WAL_ARCHIVE_TIMEOUT` seconds (300). That is the **recovery point objective:
+at most 5 minutes of committed work** if the server's disk is lost, plus the
+off-site copy's interval (`OFFSITE_INTERVAL_MIN`, 60) if the whole server is.
+Each nightly run also takes a **base backup** into `BACKUP_DIR/base`, replays
+it to consistency in a throwaway server inside the backup container and runs
+the same guard and invariant checks as a dump. The newest `BASEBACKUP_KEEP`
+(7) verified ones are kept, which is how far back a recovery can go, and WAL
+older than the oldest of them is deleted. A nightly run fails, and `backup`
+turns unhealthy, while PostgreSQL reports archiving failures.
+
+```bash
+# Recover to a moment (give the zone). The replay happens in a throwaway
+# server; the result is restored into a NEW database and verified like a dump.
+docker compose run --rm backup pitr '2026-11-28 14:30:00+05:30'
+#    ... RESTORED_DATABASE=easeit_pitr_20261128t091512z
+# Then steps 2-4 above, with that name:
+docker compose stop api worker
+docker compose run --rm backup activate easeit_pitr_20261128t091512z
+docker compose up -d
+
+docker compose run --rm backup pitr-check   # replay to the latest moment and check it
+docker compose run --rm backup list         # base backups, and the newest archived WAL
+```
+
+A recovery restores the moment's data into a new database (dumped from the
+replayed copy and restored), so it takes a few minutes for this database's
+size: the **recovery time objective is under 30 minutes**, most of it the
+stop/activate/start above. Rehearsed 2026-11-28 against throwaway containers
+wired like this stack: recovered to a second between two writes, with the
+earlier write present, the later absent and the live database untouched.
+
+On a **new server**, fetch the base backups and the WAL first:
+`docker compose run --rm offsite fetch-pitr`, then `pitr` as above.
+
+Turning this on for an existing install needs PostgreSQL restarted once
+(`docker compose up -d` recreates it with the new entrypoint); the first base
+backup is taken at the next nightly run, or now with `backup now`.
 
 ## 7. Day to day
 
-| Task                   | Command                                              |
-| ---------------------- | ---------------------------------------------------- |
-| Logs                   | `docker compose logs -f api worker`                  |
-| Outbox backlog         | `curl https://api.example.com/api/v1/health/outbox`  |
-| Database shell (owner) | `docker compose exec postgres psql -U easeit easeit` |
-| Restart one service    | `docker compose restart worker`                      |
-| Backups                | `docker compose run --rm backup list`                |
+| Task                   | Command                                                                       |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| Logs                   | `docker compose logs -f api worker`                                           |
+| Outbox backlog         | `curl https://api.example.com/api/v1/health/outbox`                           |
+| Database shell (owner) | `docker compose exec postgres psql -U easeit easeit`                          |
+| Restart one service    | `docker compose restart worker`                                               |
+| Backups                | `docker compose run --rm backup list`                                         |
+| Night audit dry run    | `docker compose run --rm worker node dist/audit-dry-run.js --property=<slug>` |
+| Queue dashboard        | see below                                                                     |
 
 The worker drains the outbox (booking confirmations, night audit runs) and runs
 each property's night-audit schedule; if it is down, bookings still work and
 the emails go out when it returns.
+
+**Night audit dry run** (`audit:dry-run`): what tonight's audit would do, step
+by step (no-shows, each night's charge, folios closed or flagged, the projected
+snapshot, the date roll), without doing any of it. It reads in one READ ONLY
+transaction, so PostgreSQL refuses any write. Exit status 0 means the run
+would complete, 2 that it would stop at a step (the output says which and why).
+Add `--date=YYYY-MM-DD` to check a date, `--json` for the full detail.
+
+**Queue dashboard** (`queue:ui`, Bull Board, read-only): the outbox queue in
+Redis. It has no login, so it is never exposed: run it on the server, bound to
+the server's loopback, and reach it through an SSH tunnel.
+
+```bash
+# on the server
+docker compose run --rm -p 127.0.0.1:3100:3100 -e QUEUE_UI_HOST=0.0.0.0 -e QUEUE_UI_ALLOW_NON_LOOPBACK=true worker node dist/queue-ui.js
+# on your machine, then open http://localhost:3100
+ssh -L 3100:127.0.0.1:3100 <server>
+```
+
+Retries and removals are off on purpose: PostgreSQL (`outbox_event`) owns
+delivery and retries, and the dispatcher re-publishes anything Redis loses.
+
+### Guest messages by WhatsApp or SMS
+
+Booking confirmations go by email always, and also to the booker's phone when
+they tick "send my confirmation to my phone" on the booking site (or the desk
+ticks it with their agreement). Set `GUEST_MESSAGING_PROVIDER` and restart:
+
+- `whatsapp`: in Meta Business Manager, add a WhatsApp Business number, create
+  a system-user **permanent** access token with `whatsapp_business_messaging`,
+  and get a **Utility** template approved with five body variables, in this
+  order: `{{1}}` guest name, `{{2}}` hotel, `{{3}}` booking code, `{{4}}`
+  check-in, `{{5}}` check-out. Set `WHATSAPP_PHONE_NUMBER_ID`,
+  `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_TEMPLATE_NAME` and its language.
+- `msg91`: register the hotel and an SMS template on DLT (Indian law), link it
+  to an MSG91 Flow whose variables are `var1`..`var5` in the same order, and
+  set `MSG91_AUTH_KEY` and `MSG91_TEMPLATE_ID`.
+
+A number written without a country code gets `GUEST_MESSAGING_DEFAULT_COUNTRY_CODE`
+(91). Each booking is messaged at most once; a refusal the provider will
+repeat (bad number, unapproved template) ends DEAD and alerts like a failed
+email, and a timeout is retried.
 
 ### Alerts
 
@@ -326,13 +412,13 @@ Staff see who changed what in the admin app under **Audit Log** (permission
 
 ## Images
 
-| Image                  | Runs                                               |
-| ---------------------- | -------------------------------------------------- |
-| `easeit-api`           | `node dist/main.js` (API) or `node dist/worker.js` |
-| `easeit-ops`           | `ops.sh migrate` (default) or `ops.sh provision`   |
-| `easeit-web-admin`     | staff dashboard (Next.js standalone)               |
-| `easeit-web-booking`   | public booking engine                              |
-| `easeit-web-marketing` | marketing site (built by hand only; not deployed)  |
+| Image                  | Runs                                                                                                                    |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `easeit-api`           | `node dist/main.js` (API), `node dist/worker.js`, and the operator tools `dist/audit-dry-run.js` and `dist/queue-ui.js` |
+| `easeit-ops`           | `ops.sh migrate` (default) or `ops.sh provision`                                                                        |
+| `easeit-web-admin`     | staff dashboard (Next.js standalone)                                                                                    |
+| `easeit-web-booking`   | public booking engine                                                                                                   |
+| `easeit-web-marketing` | marketing site (built by hand only; not deployed)                                                                       |
 
 `web-marketing` describes EaseIt the software, not a hotel, so a single-hotel
 deployment does not run it: Caddy answers `MARKETING_DOMAIN` with a temporary

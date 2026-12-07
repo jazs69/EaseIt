@@ -13,6 +13,25 @@
 #                     while anything is connected. The old one is kept as
 #                     <db>_before_<stamp>, never dropped.
 #   list              backups with size and verification result
+#   pitr TIME         point-in-time recovery (BR-04): replay the archived WAL
+#                     onto the newest base backup taken before TIME, in a
+#                     throwaway server inside this container, then restore
+#                     the result into a NEW database <db>_pitr_<stamp> and
+#                     verify it like any restore. TIME is anything PostgreSQL
+#                     reads as a timestamptz ('2026-11-28 14:30:00+05:30').
+#                     `activate` then swaps it in. The live database is never
+#                     touched.
+#   pitr-check        replay the newest base backup to the end of the archive
+#                     (the latest recoverable moment) and check it; no restore
+#
+# Point-in-time recovery: PostgreSQL archives every WAL segment into
+# BACKUP_DIR/wal (deploy/postgres-start.sh, wal-archive.sh), and each nightly
+# run also takes a base backup into BACKUP_DIR/base/base-<stamp>, verified by
+# replaying it to consistency in a throwaway server and checking the same
+# guards and invariants as a dump. The newest BASEBACKUP_KEEP verified base
+# backups are kept (default 7: a week of recoverable moments), and WAL older
+# than the oldest of them is removed. A run fails, and the service turns
+# unhealthy, while PostgreSQL reports archiving failures.
 #
 # Every backup is three files plus a rehearsal record:
 #   easeit-<stamp>.dump           pg_dump custom format
@@ -38,6 +57,12 @@ BACKUP_TIME="${BACKUP_TIME:-22:00}"
 BACKUP_RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-14}"
 BACKUP_MIN_KEEP="${BACKUP_MIN_KEEP:-3}"
 SOURCE_DB="${PGDATABASE:?PGDATABASE is required}"
+WAL_DIR="$BACKUP_DIR/wal"
+BASE_DIR="$BACKUP_DIR/base"
+PITR_DIR="$BACKUP_DIR/pitr"
+BASEBACKUP_KEEP="${BASEBACKUP_KEEP:-7}"
+# The throwaway replay server listens only on a socket in its own directory.
+REPLAY_PORT=5499
 GUARDS="'inventory_day_not_oversold','reservation_room_no_overlap','inventory_day_counters_non_negative','reservation_cancelled_at_matches_status'"
 
 # Progress goes to stderr so stdout carries only results (a file name, a database).
@@ -147,7 +172,13 @@ restore_and_check() {
   fi
 
   log "layers 2+4: guards and business invariants"
-  q -d "$target" -c "
+  check_guards_and_invariants "$target"
+  log "verified: $(grep -c '^rows' "$manifest") tables, $(awk -F'\t' '$1=="rows"{s+=$3} END{print s+0}' "$manifest") rows, 4 guards, invariants hold"
+}
+
+# Layers 2 and 4 against database DB on whichever server PGHOST/PGPORT name.
+check_guards_and_invariants() {
+  q -d "$1" -c "
     DO \$\$
     DECLARE guards int; not_valid int; oversold int; orphans int; unfinished int;
     BEGIN
@@ -164,7 +195,6 @@ restore_and_check() {
       SELECT count(*) INTO unfinished FROM _prisma_migrations WHERE finished_at IS NULL AND rolled_back_at IS NULL;
       IF unfinished <> 0 THEN RAISE EXCEPTION '% unfinished migration(s)', unfinished; END IF;
     END \$\$;" > /dev/null
-  log "verified: $(grep -c '^rows' "$manifest") tables, $(awk -F'\t' '$1=="rows"{s+=$3} END{print s+0}' "$manifest") rows, 4 guards, invariants hold"
 }
 
 verify() {
@@ -193,10 +223,220 @@ prune() {
   rm -f "$BACKUP_DIR"/.partial-* 2>/dev/null || true
 }
 
+# --------------------------------------------------------------------------
+# Point-in-time recovery (BR-04)
+# --------------------------------------------------------------------------
+
+pitr_enabled() { [ "$(q -d postgres -c 'SHOW archive_mode')" = "on" ]; }
+
+# Fails while PostgreSQL's last archive attempt failed: WAL is then piling up
+# in pg_wal instead of reaching the archive, and recovery points stop moving.
+check_archiver() {
+  local row
+  row="$(q -F '|' -d postgres -c "SELECT failed_count, coalesce(last_failed_wal, ''),
+      coalesce(last_failed_time > coalesce(last_archived_time, 'epoch'), false),
+      coalesce(to_char(last_archived_time AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'), 'never')
+    FROM pg_stat_archiver")"
+  IFS='|' read -r failed wal failing last <<< "$row"
+  [ "$failing" = "t" ] && die "WAL archiving is failing (last failed segment $wal, $failed failure(s)); check the postgres log and free space in $WAL_DIR"
+  log "WAL archiving healthy: last segment archived $last"
+}
+
+# Base backup into BACKUP_DIR/base/base-<stamp>: base.tar.gz, pg_wal.tar.gz,
+# backup_manifest, SHA256SUMS, start_wal (first segment it needs) and
+# finished_at (the earliest moment it can recover to). Prints the directory.
+basebackup() {
+  mkdir -p "$BASE_DIR"
+  local s dir tmp
+  s="$(stamp)"
+  dir="$BASE_DIR/base-$s"
+  tmp="$BASE_DIR/.partial-$s"
+  log "base backup -> $(basename "$dir")"
+  pg_basebackup -D "$tmp" -Ft -z -X stream --checkpoint=fast --label="easeit $s" --manifest-checksums=SHA256
+  (cd "$tmp" && sha256sum base.tar.gz pg_wal.tar.gz backup_manifest > SHA256SUMS)
+  tar -xzOf "$tmp/base.tar.gz" backup_label | sed -n 's/^START WAL LOCATION: .*(file \([0-9A-F]\{24\}\))$/\1/p' > "$tmp/start_wal"
+  [ -s "$tmp/start_wal" ] || die "could not read the starting WAL segment from backup_label"
+  date -u +%Y-%m-%dT%H:%M:%SZ > "$tmp/finished_at"
+  mv "$tmp" "$dir"
+  log "base backup written: $(du -sh "$dir" | cut -f1), starts at WAL $(cat "$dir/start_wal")"
+  echo "$dir"
+}
+
+# Start a throwaway server from base backup BASE in WORK, replaying archived
+# WAL up to TARGET ('immediate': just to consistency; 'latest': to the end of
+# the archive; otherwise a timestamptz), then promote it. It listens only on
+# a socket in WORK. Leaves it running; stop_replay stops it.
+start_replay() {
+  local base="$1" target="$2" work="$3" state
+  (cd "$base" && sha256sum -c --quiet SHA256SUMS) || die "$(basename "$base") is damaged (checksum mismatch)"
+  mkdir -p "$work/data/pg_wal" "$work/sock"
+  tar -xzf "$base/base.tar.gz" -C "$work/data"
+  tar -xzf "$base/pg_wal.tar.gz" -C "$work/data/pg_wal"
+  {
+    echo "restore_command = 'gunzip -c $WAL_DIR/%f.gz > %p'"
+    case "$target" in
+      immediate) echo "recovery_target = 'immediate'" ;;
+      latest) ;; # no target: replay everything archived
+      *) echo "recovery_target_time = '$target'" ;;
+    esac
+    echo "recovery_target_action = 'promote'"
+    echo "recovery_target_timeline = 'latest'"
+    # It must never archive: its WAL would land in the live archive.
+    echo "archive_mode = 'off'"
+    echo "listen_addresses = ''"
+    echo "port = $REPLAY_PORT"
+    echo "unix_socket_directories = '$work/sock'"
+    echo "hba_file = '$work/pg_hba.conf'"
+  } >> "$work/data/postgresql.auto.conf"
+  echo "local all all trust" > "$work/pg_hba.conf"
+  touch "$work/data/recovery.signal"
+  chown -R postgres:postgres "$work"
+  chmod 700 "$work/data"
+  log "replaying WAL onto $(basename "$base") (target: $target)"
+  gosu postgres pg_ctl -D "$work/data" -l "$work/replay.log" -w -t 3600 start > /dev/null \
+    || { tail -n 20 "$work/replay.log" >&2; die "the replay server did not start"; }
+  for _ in $(seq 1 3600); do
+    state="$(PGHOST="$work/sock" PGPORT="$REPLAY_PORT" q -d postgres -c 'SELECT pg_is_in_recovery()' 2>/dev/null || echo gone)"
+    [ "$state" = "f" ] && return 0
+    if [ "$state" = "gone" ] && ! gosu postgres pg_ctl -D "$work/data" status > /dev/null 2>&1; then
+      tail -n 20 "$work/replay.log" >&2
+      die "replay stopped before reaching its target (see the log above)"
+    fi
+    sleep 1
+  done
+  die "replay did not finish within an hour"
+}
+
+stop_replay() {
+  local work="$1"
+  [ -d "$work/data" ] && gosu postgres pg_ctl -D "$work/data" -m fast -w stop > /dev/null 2>&1 || true
+  rm -rf "$work"
+}
+
+# The last transaction the replay applied, in UTC: the moment it recovered to.
+replayed_until() {
+  # After promotion this stays at the last transaction recovery applied.
+  PGHOST="$1/sock" PGPORT="$REPLAY_PORT" q -d postgres -c \
+    "SELECT coalesce(to_char(pg_last_xact_replay_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS \"UTC\"'),
+                     'no transaction after the base backup')" 2>/dev/null || echo unknown
+}
+
+# A base backup is usable only if it replays to consistency and passes the
+# same guards and invariants as a dump.
+verify_base() {
+  local base="$1" work
+  work="$PITR_DIR/.work-verify-$(stamp)"
+  mkdir -p "$PITR_DIR"
+  local ok=0
+  (
+    trap 'stop_replay "$work"' EXIT
+    start_replay "$base" immediate "$work"
+    PGHOST="$work/sock" PGPORT="$REPLAY_PORT" check_guards_and_invariants "$SOURCE_DB"
+  ) || ok=$?
+  [ "$ok" = 0 ] || die "base backup $(basename "$base") failed its replay check"
+  date -u +%Y-%m-%dT%H:%M:%SZ > "$base/.verified"
+  log "base backup verified: replays to consistency, 4 guards, invariants hold"
+}
+
+newest_base_before() { # newest verified base backup finished before TARGET_EPOCH
+  local target_epoch="$1" dir finished
+  for dir in $(ls -1d "$BASE_DIR"/base-* 2>/dev/null | sort -r); do
+    [ -f "$dir/.verified" ] || continue
+    finished="$(date -u -d "$(cat "$dir/finished_at")" +%s)"
+    [ "$finished" -lt "$target_epoch" ] && { echo "$dir"; return 0; }
+  done
+  return 1
+}
+
+prune_pitr() {
+  local i=0 dir oldest=""
+  for dir in $(ls -1d "$BASE_DIR"/base-* 2>/dev/null | sort -r); do
+    if [ -f "$dir/.verified" ] && [ "$i" -lt "$BASEBACKUP_KEEP" ]; then
+      i=$((i + 1))
+      oldest="$dir"
+      continue
+    fi
+    # Unverified ones only once a newer verified one exists.
+    if [ -f "$dir/.verified" ] || [ -n "$oldest" ]; then
+      log "prune $(basename "$dir")"
+      rm -rf "$dir"
+    fi
+  done
+  rm -rf "$BASE_DIR"/.partial-* "$PITR_DIR"/.work-* 2>/dev/null || true
+  # Dumps made by `pitr` age out like the nightly ones.
+  find "$PITR_DIR" -maxdepth 1 -name 'easeit-*' -mtime +"$BACKUP_RETENTION_DAYS" -delete 2>/dev/null || true
+  # WAL before the oldest kept base backup can never be replayed onto anything.
+  if [ -n "$oldest" ] && [ -d "$WAL_DIR" ]; then
+    pg_archivecleanup -x .gz "$WAL_DIR" "$(cat "$oldest/start_wal")"
+    log "WAL kept from $(cat "$oldest/start_wal") (recoverable from $(cat "$oldest/finished_at"))"
+  fi
+}
+
+pitr_once() {
+  if ! pitr_enabled; then
+    log "point-in-time recovery is off (archive_mode is not on): no base backup taken"
+    return 0
+  fi
+  check_archiver
+  verify_base "$(basebackup)"
+  prune_pitr
+  date -u +%Y-%m-%dT%H:%M:%SZ > "$BACKUP_DIR/last-pitr-success"
+}
+
+pitr() {
+  local target="${1:?usage: pitr '<timestamp with time zone>', e.g. pitr '2026-11-28 14:30:00+05:30'}"
+  local utc epoch base work s file restored
+  # The live server parses it, so TIME means exactly what PostgreSQL will
+  # take it to mean; a value without a zone is refused rather than guessed.
+  [[ "$target" =~ [+-][0-9]{2}(:?[0-9]{2})?$|[Zz]$|UTC$ ]] || die "give the time WITH its zone, e.g. '2026-11-28 14:30:00+05:30'"
+  utc="$(q -d postgres -c "SELECT to_char('$(printf '%s' "$target" | sed "s/'/''/g")'::timestamptz AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS')")" \
+    || die "PostgreSQL cannot read '$target' as a time"
+  epoch="$(date -u -d "$utc" +%s)"
+  [ "$epoch" -le "$(date -u +%s)" ] || die "$utc UTC is in the future"
+  base="$(newest_base_before "$epoch")" || die "no verified base backup finished before $utc UTC (see 'list')"
+  s="$(stamp | tr 'A-Z' 'a-z')"
+  work="$PITR_DIR/.work-$s"
+  mkdir -p "$PITR_DIR"
+  log "recovering to $utc UTC from $(basename "$base")"
+  file="$(
+    trap 'stop_replay "$work"' EXIT
+    start_replay "$base" "$utc+00" "$work"
+    log "replayed up to the last transaction committed at $(replayed_until "$work")"
+    # Dumped with its manifest, exactly like a nightly backup, so the restore
+    # below runs the same four verification layers.
+    PGHOST="$work/sock" PGPORT="$REPLAY_PORT" BACKUP_DIR="$PITR_DIR" dump
+  )" || die "point-in-time recovery to $utc UTC failed; nothing was restored"
+  restored="${SOURCE_DB}_pitr_$s"
+  if ! (restore_and_check "$file" "$restored"); then
+    dropdb --if-exists "$restored" || true
+    die "the recovered copy failed verification; nothing kept"
+  fi
+  log "recovered to $utc UTC into $restored. The live database is untouched."
+  echo "RESTORED_DATABASE=$restored"
+  log "to switch to it: docker compose stop api worker web-admin web-booking"
+  log "                 docker compose run --rm backup activate $restored"
+  log "                 docker compose up -d"
+}
+
+pitr_check() {
+  local base work
+  base="$(ls -1d "$BASE_DIR"/base-* 2>/dev/null | sort -r | while read -r d; do [ -f "$d/.verified" ] && { echo "$d"; break; }; done)"
+  [ -n "$base" ] || die "no verified base backup yet"
+  work="$PITR_DIR/.work-check-$(stamp)"
+  mkdir -p "$PITR_DIR"
+  (
+    trap 'stop_replay "$work"' EXIT
+    start_replay "$base" latest "$work"
+    PGHOST="$work/sock" PGPORT="$REPLAY_PORT" check_guards_and_invariants "$SOURCE_DB"
+    log "latest recoverable moment: the last transaction committed at $(replayed_until "$work")"
+  )
+}
+
 run_once() {
   local file
   file="$(dump)"
   verify "$file"
+  pitr_once
   date -u +%Y-%m-%dT%H:%M:%SZ > "$BACKUP_DIR/last-success"
   prune
   log "backup complete: $(basename "$file")"
@@ -243,7 +483,7 @@ restore() {
 
 activate() {
   local target="${1:?usage: activate <database printed by restore>}" old others
-  [[ "$target" =~ ^${SOURCE_DB}_restored_[0-9a-z]+$ ]] || die "activate only takes a database made by 'restore' (${SOURCE_DB}_restored_...)"
+  [[ "$target" =~ ^${SOURCE_DB}_(restored|pitr)_[0-9a-z]+$ ]] || die "activate only takes a database made by 'restore' or 'pitr' (${SOURCE_DB}_restored_... or ${SOURCE_DB}_pitr_...)"
   [ "$(q -d postgres -c "SELECT count(*) FROM pg_database WHERE datname = '$target'")" = "1" ] || die "no database $target"
   others="$(q -d postgres -c "SELECT string_agg(DISTINCT coalesce(nullif(usename, ''), '?') || '@' || coalesce(host(client_addr), 'local'), ', ')
     FROM pg_stat_activity WHERE datname IN ('$SOURCE_DB', '$target') AND pid <> pg_backend_pid()")"
@@ -262,6 +502,18 @@ list() {
       "$([ -f "${f%.dump}.verified" ] && sed -n 's/^verified_at /verified /p' "${f%.dump}.verified" || echo 'NOT verified')"
   done
   [ -f "$BACKUP_DIR/last-success" ] && echo "last success: $(cat "$BACKUP_DIR/last-success")" || echo "no successful backup yet"
+  echo
+  echo "point-in-time recovery (base backups; recoverable from 'finished'):"
+  local d any=""
+  for d in $(ls -1d "$BASE_DIR"/base-* 2>/dev/null | sort -r); do
+    any=1
+    printf '%s  %6s  finished %s  %s\n' "$(basename "$d")" "$(du -sh "$d" | cut -f1)" "$(cat "$d/finished_at")" \
+      "$([ -f "$d/.verified" ] && echo "verified $(cat "$d/.verified")" || echo 'NOT verified')"
+  done
+  [ -n "$any" ] || echo "  none yet"
+  if [ -d "$WAL_DIR" ]; then
+    echo "archived WAL: $(find "$WAL_DIR" -maxdepth 1 -name '*.gz' | wc -l) segment(s), newest $(find "$WAL_DIR" -maxdepth 1 -name '*.gz' -printf '%TY-%Tm-%TdT%TH:%TM:%.2TSZ\n' 2>/dev/null | sort | tail -n 1)"
+  fi
 }
 
 command="${1:-schedule}"
@@ -273,5 +525,7 @@ case "$command" in
   restore) restore "${1:-}" ;;
   activate) activate "${1:-}" ;;
   list) list ;;
-  *) echo "usage: backup.sh [schedule|now|verify [FILE]|restore [FILE]|activate DB|list]" >&2; exit 64 ;;
+  pitr) pitr "${1:-}" ;;
+  pitr-check) pitr_check ;;
+  *) echo "usage: backup.sh [schedule|now|verify [FILE]|restore [FILE]|activate DB|list|pitr TIME|pitr-check]" >&2; exit 64 ;;
 esac

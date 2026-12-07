@@ -202,10 +202,24 @@ async function body() {
     }
     h.check('array-form $transaction is refused (it cannot carry the scope)', batch?.name === 'TenantScopeError');
   });
-  await withoutTenantScope('tenant-isolation suite: proving the bypass', async () => {
+  await withoutTenantScope('portfolio calendar across granted properties', async () => {
     const both = await scoped.reservation.count({ where: { id: { in: [stayA.id, stayB.id] } } });
     h.check('withoutTenantScope sees both properties', both === 2, String(both));
   });
+  // MT-08: only a reviewed reason may cross properties.
+  let unlisted = null;
+  try {
+    await withoutTenantScope('just this once', async () => scoped.reservation.count());
+  } catch (error) {
+    unlisted = error;
+  }
+  h.check(
+    'withoutTenantScope refuses a reason that is not in TENANT_BYPASS_REASONS',
+    unlisted?.name === 'TenantScopeError' && /not a permitted reason/.test(unlisted.message),
+    String(unlisted?.message),
+  );
+  const counted = db.tenantBypassCounts().get('portfolio calendar across granted properties') ?? 0;
+  h.check('each bypass is counted under its reason (easeit_tenant_bypass_total)', counted >= 1, String(counted));
   await rawApp.$disconnect();
 
   /* ------------------------------------------------------------------ D */

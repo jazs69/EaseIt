@@ -79,6 +79,7 @@ import { requirePermissionFromGrants } from '../../common/property-scope/require
 import { PropertyTaxService } from '../properties/property-tax.service.js';
 import { PromotionService } from '../rates/promotion.service.js';
 import { RateCalendarService } from '../rates/rate-calendar.service.js';
+import { ClockService } from '../platform/clock.service.js';
 import { OutboxService } from '../platform/outbox/outbox.service.js';
 import { postCheckIn } from './check-in-posting.js';
 import { byRoomNumber, freeRoomWhere } from './free-room.js';
@@ -134,6 +135,7 @@ export class CreateReservationService {
     private readonly rates: RateCalendarService,
     private readonly promotions: PromotionService,
     private readonly outbox: OutboxService,
+    private readonly clock: ClockService,
   ) {}
 
   /**
@@ -718,6 +720,11 @@ export class CreateReservationService {
             guestLastName: booker.lastName,
             guestEmail: booker.email === '' ? null : booker.email,
             guestPhone: booker.phone,
+            // NO-06: recorded only with a phone to send to.
+            messagingConsentAt:
+              command.messagingConsent && booker.phone !== null && booker.phone.trim() !== ''
+                ? this.clock.now()
+                : null,
             govtIdType: booker.govtIdType,
             govtIdNumber: booker.govtIdNumber,
             companyId: command.companyId,
@@ -747,7 +754,7 @@ export class CreateReservationService {
             ...(command.isInstantCheckIn ? { checkedInAt: new Date() } : {}),
             notes: command.notes,
           },
-          select: { id: true },
+          select: { id: true, messagingConsentAt: true },
         });
 
         /**
@@ -1084,6 +1091,19 @@ export class CreateReservationService {
             eventType: 'RESERVATION_CONFIRMATION_EMAIL',
             payload: { reservationId: reservation.id },
             dedupeKey: `reservation-confirmation:${reservation.id}`,
+            dedupeMode: 'UNIQUE_FOREVER',
+          });
+        }
+
+        // NO-06: the same confirmation to the phone, only with the booker's
+        // consent. Whether a provider is configured is the handler's
+        // question, at send time; the promise is made here, atomically.
+        if (status === ReservationStatus.CONFIRMED && reservation.messagingConsentAt !== null) {
+          await this.outbox.enqueue(tx, {
+            propertyId: property.id,
+            eventType: 'RESERVATION_CONFIRMATION_MESSAGE',
+            payload: { reservationId: reservation.id },
+            dedupeKey: `reservation-confirmation-message:${reservation.id}`,
             dedupeMode: 'UNIQUE_FOREVER',
           });
         }

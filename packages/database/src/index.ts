@@ -57,9 +57,12 @@ export {
   PORTFOLIO_GLOBAL_MODELS,
   runInPropertyScope,
   scopeArguments,
+  TENANT_BYPASS_REASONS,
   TENANT_SCOPED_MODELS,
+  tenantBypassCounts,
   TenantScopeError,
   withoutTenantScope,
+  type TenantBypassReason,
   type TenantScope,
 } from './tenancy.js';
 

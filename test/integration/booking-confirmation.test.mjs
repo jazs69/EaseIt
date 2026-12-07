@@ -47,6 +47,8 @@ const { BookingConfirmationHandler, CONFIRMATION_SENT_EVENT } = await load('rese
 const { CaptureMailer } = await load('platform/mail/capture.mailer.js');
 const { OutboxService } = await load('platform/outbox/outbox.service.js');
 const { OutboxPermanentError } = await load('platform/outbox/outbox-handler.registry.js');
+const { BookingConfirmationMessageHandler, CONFIRMATION_MESSAGE_SENT_EVENT } = await load('reservations/booking-confirmation-message.handler.js');
+const { DISABLED_MESSENGER, MessagingPermanentError, MessagingRetryableError } = await load('platform/messaging/guest-messenger.js');
 
 const h = createHarness({ suiteName: SUITE, prefix: 'ZZBCE', slugPrefix: 'zz-bce-', emailDomain: 'bce.invalid', prisma });
 const other = createHarness({ suiteName: `${SUITE} (other property)`, prefix: 'ZZBCX', slugPrefix: 'zz-bcx-', emailDomain: 'bcx.invalid', prisma });
@@ -108,7 +110,7 @@ async function body() {
   const base = `/properties/${fixture.propertyCode}`;
   const clerk = fixture.users.clerk.cookie;
   let cursor = 2;
-  async function book(last, { email = `${last.toLowerCase()}@guest.invalid`, instant = false, roomId = null, category = fixture.categoryA } = {}) {
+  async function book(last, { email = `${last.toLowerCase()}@guest.invalid`, phone = null, consent = false, instant = false, roomId = null, category = fixture.categoryA } = {}) {
     const arrival = instant ? fixture.today : shiftDays(fixture.today, cursor);
     if (!instant) cursor += 2;
     return h.call('POST', `${base}/reservations`, clerk, {
@@ -120,8 +122,9 @@ async function body() {
       children: 1,
       mealPlan: 'CP',
       source: 'WALK_IN',
-      guests: [{ firstName: 'Confirm', lastName: last, email, phone: null, govtIdType: 'PASSPORT', govtIdNumber: 'P1112223' }],
+      guests: [{ firstName: 'Confirm', lastName: last, email, phone, govtIdType: 'PASSPORT', govtIdNumber: 'P1112223' }],
       isInstantCheckIn: instant,
+      messagingConsent: consent,
       payment: { method: 'CASH', amountMinor: 100000, remark: null },
     });
   }
@@ -207,6 +210,62 @@ async function body() {
   h.check('and records no marker, so the retry will send', (await sentMarkers(flaky.payload.id)) === 0);
   const retried = await deliver(fixture.propertyId, { reservationId: flaky.payload.id });
   h.check('the retry sends: SENT, one more message', retried === 'SENT' && captured().length === 2, String(retried));
+
+  /* ------------------------------------------------------------------ 4 */
+  console.log('4. NO-06: the same confirmation by WhatsApp or SMS, only with consent.');
+  const messageRows = (reservationId) =>
+    prisma.outboxEvent.findMany({
+      where: { propertyId: fixture.propertyId, eventType: 'RESERVATION_CONFIRMATION_MESSAGE', payload: { equals: { reservationId } } },
+      select: { payload: true, dedupeKey: true, dedupeMode: true },
+    });
+  const consentOf = async (id) => (await prisma.reservation.findFirst({ where: { id }, select: { messagingConsentAt: true } })).messagingConsentAt;
+  const agreed = await book('Agreed', { phone: '98765 43210', consent: true });
+  const agreedRows = await messageRows(agreed.payload.id);
+  h.check('consent and a phone: one message row, keyed per reservation, UNIQUE_FOREVER, id only', agreed.status === 201 && agreedRows.length === 1 && agreedRows[0].dedupeKey === `reservation-confirmation-message:${agreed.payload.id}` && agreedRows[0].dedupeMode === 'UNIQUE_FOREVER' && JSON.stringify(agreedRows[0].payload) === JSON.stringify({ reservationId: agreed.payload.id }), JSON.stringify(agreedRows));
+  h.check('the consent is recorded with its time', (await consentOf(agreed.payload.id)) instanceof Date);
+  const noPhone = await book('NoPhone', { consent: true });
+  h.check('consent but no phone: no row, no consent recorded', (await messageRows(noPhone.payload.id)).length === 0 && (await consentOf(noPhone.payload.id)) === null);
+  const declined = await book('Declined', { phone: '98765 43211' });
+  h.check('a phone but no consent: no row', (await messageRows(declined.payload.id)).length === 0 && (await consentOf(declined.payload.id)) === null);
+
+  const config = { get: (key) => (key === 'GUEST_MESSAGING_DEFAULT_COUNTRY_CODE' ? '91' : undefined) };
+  const sentMessages = [];
+  let failWith = null;
+  const fakeWhatsApp = {
+    channel: 'whatsapp',
+    sendBookingConfirmation: async (message) => {
+      if (failWith !== null) throw failWith;
+      sentMessages.push(message);
+      return { providerMessageId: `wamid.${String(sentMessages.length)}` };
+    },
+  };
+  const sendMessage = (id, messenger = fakeWhatsApp) =>
+    runInPropertyScope(fixture.propertyId, () =>
+      new BookingConfirmationMessageHandler(prismaStub, messenger, config).deliver({ outboxEventId: '00000000-0000-4000-8000-000000000001', propertyId: fixture.propertyId, payload: { reservationId: id }, attempt: 1 }),
+    );
+  h.check('no provider configured: NOT_CONFIGURED, nothing sent', (await sendMessage(agreed.payload.id, DISABLED_MESSENGER)) === 'NOT_CONFIGURED' && sentMessages.length === 0);
+  const firstSend = await sendMessage(agreed.payload.id);
+  h.check(
+    'SENT, to the number with its country code, with the booking code and the hotel name',
+    firstSend === 'SENT' && sentMessages.length === 1 && sentMessages[0].to === '919876543210' && sentMessages[0].bookingCode === agreed.payload.bookingCode && sentMessages[0].guestName === 'Confirm Agreed',
+    JSON.stringify(sentMessages),
+  );
+  const marker = await prisma.auditLog.findMany({ where: { propertyId: fixture.propertyId, entityId: agreed.payload.id, event: CONFIRMATION_MESSAGE_SENT_EVENT } });
+  h.check('one sent marker, with the channel and provider id and no phone number', marker.length === 1 && marker[0].after.channel === 'whatsapp' && marker[0].after.providerMessageId === 'wamid.1' && !JSON.stringify(marker).includes('9876543210'), JSON.stringify(marker));
+  h.check('delivered again: ALREADY_SENT, not resent', (await sendMessage(agreed.payload.id)) === 'ALREADY_SENT' && sentMessages.length === 1);
+  h.check('no consent: NO_CONSENT', (await sendMessage(declined.payload.id)) === 'NO_CONSENT');
+  const laterCancelled = await book('LaterCancelled', { phone: '98765 43212', consent: true });
+  await h.call('POST', `${base}/reservations/${laterCancelled.payload.id}/cancel`, clerk, { reason: 'Plans changed' });
+  h.check('cancelled before the worker got to it: NOT_CONFIRMABLE', (await sendMessage(laterCancelled.payload.id)) === 'NOT_CONFIRMABLE');
+  const refused = await book('Refused', { phone: '98765 43213', consent: true });
+  failWith = new MessagingPermanentError('WhatsApp refused the message (HTTP 400, code 132001)');
+  const permanent = await outcomeOf(sendMessage(refused.payload.id));
+  h.check('a refusal the provider will repeat is permanent (DEAD, alerted)', permanent.error instanceof OutboxPermanentError, String(permanent.error));
+  failWith = new MessagingRetryableError('WhatsApp could not be reached (timeout or network).');
+  const transient = await outcomeOf(sendMessage(refused.payload.id));
+  h.check('a timeout is retried, with no marker', transient.error !== null && !(transient.error instanceof OutboxPermanentError) && (await prisma.auditLog.count({ where: { entityId: refused.payload.id, event: CONFIRMATION_MESSAGE_SENT_EVENT } })) === 0, String(transient.error));
+  failWith = null;
+  h.check('the retry sends', (await sendMessage(refused.payload.id)) === 'SENT');
 }
 
 await runSuite({

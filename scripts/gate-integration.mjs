@@ -231,6 +231,11 @@ const suites = [
     why: 'enqueue-only requests, 8 ordered steps, no-show roll, nightly charge once, settle, snapshot, date roll, idempotent re-run, racing executors, resume, per-timezone schedule',
   },
   {
+    name: 'guest data requests (SE-05)',
+    script: 'test/integration/guest-privacy.test.mjs',
+    why: "lookup by normalised email/phone (booker vs companion), blockers for live stays, unsettled folios and pending OTA messages, a copy of only the person's rows with the ID masked, erasure under lock that refuses a live or foreign id and changes nothing else, profile deleted, invoices retained, audit rows without the contact, permissions and tenancy",
+  },
+  {
     name: 'tenant isolation (MT-02 .. MT-05, MT-08)',
     script: 'test/integration/tenant-isolation.test.mjs',
     why: 'every tenant table has forced RLS; the app login sees nothing unscoped and only its property scoped; the extension scopes, stamps and refuses; cross-property API calls are 404',

@@ -17,7 +17,7 @@ import {
   type NestInterceptor,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { withoutTenantScope } from '@repo/database';
+import { withoutTenantScope, type TenantBypassReason } from '@repo/database';
 import { Observable } from 'rxjs';
 
 const CROSS_PROPERTY_REASON = 'easeit:cross-property-reason';
@@ -28,9 +28,11 @@ export class CrossPropertyInterceptor implements NestInterceptor {
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const reason =
-      this.reflector.get<string | undefined>(CROSS_PROPERTY_REASON, context.getHandler()) ??
-      this.reflector.get<string | undefined>(CROSS_PROPERTY_REASON, context.getClass()) ??
-      'cross-property route';
+      this.reflector.get<TenantBypassReason | undefined>(CROSS_PROPERTY_REASON, context.getHandler()) ??
+      this.reflector.get<TenantBypassReason | undefined>(CROSS_PROPERTY_REASON, context.getClass());
+    // Only `@CrossProperty(reason)` installs this interceptor, so a reason is
+    // always set; never fall back to an unnamed bypass.
+    if (reason === undefined) throw new Error('CrossPropertyInterceptor used without @CrossProperty(reason).');
     // Subscribing inside the scope runs the handler -- and its whole async
     // chain -- with the bypass bound.
     return new Observable((subscriber) =>
@@ -44,6 +46,6 @@ export class CrossPropertyInterceptor implements NestInterceptor {
   }
 }
 
-export function CrossProperty(reason: string): MethodDecorator & ClassDecorator {
+export function CrossProperty(reason: TenantBypassReason): MethodDecorator & ClassDecorator {
   return applyDecorators(SetMetadata(CROSS_PROPERTY_REASON, reason), UseInterceptors(CrossPropertyInterceptor));
 }

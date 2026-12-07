@@ -31,7 +31,7 @@ import { ConfigService } from '@nestjs/config';
 import { Queue } from 'bullmq';
 
 import type { ClaimedRow } from './outbox-dispatcher.service.js';
-import { outboxPrefixFrom } from './outbox.prefix.js';
+import { outboxPrefixFrom, type OutboxPrefixConfig } from './outbox.prefix.js';
 
 export const OUTBOX_QUEUE_NAME = 'outbox';
 
@@ -70,9 +70,9 @@ export interface OutboxJobData {
  * destructure the same object.
  * ===========================================================================
  */
-export function redisConnectionFrom(config: ConfigService): { url: string; prefix: string } {
-  const url = config.get<string>('REDIS_URL');
-  if (url === undefined || url.trim() === '') {
+export function redisConnectionFrom(config: OutboxPrefixConfig): { url: string; prefix: string } {
+  const url = config.get('REDIS_URL');
+  if (typeof url !== 'string' || url.trim() === '') {
     // `validateEnv` defaults this, so an empty value means someone set it to
     // the empty string deliberately. Failing loudly beats connecting to a
     // guessed localhost in production.

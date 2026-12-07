@@ -97,6 +97,11 @@ export const bookingEnginePropertySchema = z.object({
   checkOutTime: z.string().nullable(),
   /** Whether "Pay now" is offered: the hotel has an active payment gateway. */
   prepayAvailable: z.boolean(),
+  /**
+   * NO-06: how a confirmation can reach the guest's phone, so the form can
+   * offer it by name. Null: not offered.
+   */
+  guestMessaging: z.enum(['whatsapp', 'sms']).nullable(),
   roomTypes: z.array(publicRoomTypeSchema),
   contact: publicPropertyContactSchema,
   policies: z.array(publicPolicySchema),
@@ -225,6 +230,11 @@ export const publicBookRequestSchema = z.object({
   acceptedPolicies: z.literal(true, {
     error: 'Please accept the terms, cancellation policy and privacy notice to book.',
   }),
+  /**
+   * NO-06: "Also send my confirmation by WhatsApp/SMS". Optional, unticked
+   * by default; the time it was given is stored with the booking.
+   */
+  messagingConsent: z.boolean().default(false),
 });
 export type PublicBookRequest = z.infer<typeof publicBookRequestSchema>;
 

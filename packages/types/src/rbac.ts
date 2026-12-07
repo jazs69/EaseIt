@@ -181,6 +181,12 @@ export const Permission = {
    * and every export writes an audit row.
    */
   DATA_EXPORT: 'data:export',
+  /**
+   * SE-05: erase a guest's personal data on request. Irreversible, so it is
+   * its own permission, held only by the administrator templates. Finding and
+   * copying a guest's data for them needs `data:export`.
+   */
+  GUEST_DATA_ERASE: 'guest_data:erase',
 } as const;
 
 export type Permission = (typeof Permission)[keyof typeof Permission];
@@ -468,6 +474,14 @@ export const PERMISSION_DEFINITIONS: readonly PermissionDefinition[] = [
     label: 'Export data',
     description:
       "Download the property's rooms, rates, reservations, folio lines and guest profiles as CSV.",
+    category: C.ADMINISTRATION,
+    sensitive: true,
+  },
+  {
+    key: P.GUEST_DATA_ERASE,
+    label: "Erase a guest's personal data",
+    description:
+      "Answer a guest's erasure request: remove their name, contact and ID details from past stays. Cannot be undone.",
     category: C.ADMINISTRATION,
     sensitive: true,
   },

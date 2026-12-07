@@ -41,6 +41,7 @@ export * from './dto/audit-log.dto.js';
 export * from './dto/daily-snapshot.dto.js';
 export * from './dto/direct-billing.dto.js';
 export * from './dto/guest-profile.dto.js';
+export * from './dto/guest-privacy.dto.js';
 export * from './dto/payments.dto.js';
 export * from './dto/maintenance.dto.js';
 export * from './dto/master-report-columns.js';

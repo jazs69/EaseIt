@@ -57,17 +57,37 @@ x-api-env: &api-env
   # pulls (CHANNEL_SYNC_SCHEDULER defaults to on in production).
   CHANNEX_API_KEY: ${CHANNEX_API_KEY:-}
   CHANNEX_BASE_URL: ${CHANNEX_BASE_URL:-https://app.channex.io}
+  # Optional (NO-06): booking confirmations by WhatsApp or SMS, to bookers who
+  # agreed. none | whatsapp | msg91; each needs its credentials and an approved
+  # template (README section 10). The worker sends; the API only enqueues.
+  GUEST_MESSAGING_PROVIDER: ${GUEST_MESSAGING_PROVIDER:-none}
+  GUEST_MESSAGING_DEFAULT_COUNTRY_CODE: ${GUEST_MESSAGING_DEFAULT_COUNTRY_CODE:-91}
+  WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+  WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN:-}
+  WHATSAPP_TEMPLATE_NAME: ${WHATSAPP_TEMPLATE_NAME:-booking_confirmation}
+  WHATSAPP_TEMPLATE_LANGUAGE: ${WHATSAPP_TEMPLATE_LANGUAGE:-en}
+  MSG91_AUTH_KEY: ${MSG91_AUTH_KEY:-}
+  MSG91_TEMPLATE_ID: ${MSG91_TEMPLATE_ID:-}
 
 services:
   postgres:
     image: postgres:17
     restart: unless-stopped
+    # Point-in-time recovery (BR-04): every WAL segment is archived, gzipped,
+    # into BACKUP_DIR/wal at least every WAL_ARCHIVE_TIMEOUT seconds, and the
+    # backup service may take base backups over replication. See the script.
+    entrypoint: ['bash', '/pitr/postgres-start.sh']
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-easeit}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB:-easeit}
+      WAL_ARCHIVE_TIMEOUT: ${WAL_ARCHIVE_TIMEOUT:-300}
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./postgres-start.sh:/pitr/postgres-start.sh:ro
+      - ./wal-archive.sh:/pitr/wal-archive.sh:ro
+      - ./pg_hba.conf:/pitr/pg_hba.conf:ro
+      - ${BACKUP_DIR:-./backups}/wal:/wal-archive
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
       interval: 5s
@@ -155,9 +175,11 @@ services:
   # web-marketing (the EaseIt product site) is deliberately not deployed: for
   # a single-hotel launch, Caddy redirects MARKETING_DOMAIN to the booking site.
 
-  # Nightly pg_dump with a restore rehearsal after every dump (deploy/backup.sh).
+  # Nightly pg_dump with a restore rehearsal after every dump, and a base
+  # backup for point-in-time recovery, replayed and checked (deploy/backup.sh).
   # Same image as the database, so the client always matches the server.
-  # Unhealthy when no backup has succeeded for 26 hours.
+  # Unhealthy when no backup has succeeded for 26 hours, which includes WAL
+  # archiving failing.
   backup:
     image: postgres:17
     restart: unless-stopped
@@ -171,6 +193,8 @@ services:
       BACKUP_TIME: ${BACKUP_TIME:-22:00}
       BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
       BACKUP_MIN_KEEP: ${BACKUP_MIN_KEEP:-3}
+      # Verified base backups kept; their age is how far back PITR reaches.
+      BASEBACKUP_KEEP: ${BASEBACKUP_KEEP:-7}
     volumes:
       - ./backup.sh:/backup.sh:ro
       - ${BACKUP_DIR:-./backups}:/backups

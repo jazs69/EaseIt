@@ -37,11 +37,14 @@ export function RoomResults({
   slug,
   results,
   prepayAvailable,
+  guestMessaging,
   cancellation,
 }: {
   slug: string;
   results: AvailabilityResponse;
   prepayAvailable: boolean;
+  /** NO-06: offer the confirmation on the guest's phone, by this channel. */
+  guestMessaging: 'whatsapp' | 'sms' | null;
   /** One sentence on the hotel's cancellation terms, shown before "Book". */
   cancellation: string;
 }) {
@@ -117,6 +120,7 @@ export function RoomResults({
         specialRequests: text('specialRequests') === '' ? null : text('specialRequests'),
         paymentChoice: choice,
         acceptedPolicies: true,
+        messagingConsent: guestMessaging !== null && form.get('messagingConsent') === 'on',
       });
       if (!result.ok) {
         setError(result.message);
@@ -284,6 +288,16 @@ export function RoomResults({
                 .
               </span>
             </label>
+            {guestMessaging !== null && (
+              // Optional and unticked: a message to the phone needs a yes.
+              <label className="flex items-start gap-2 text-sm sm:col-span-2">
+                <input type="checkbox" name="messagingConsent" className="mt-1" />
+                <span>
+                  Also send my booking confirmation to my phone by{' '}
+                  {guestMessaging === 'whatsapp' ? 'WhatsApp' : 'SMS'}.
+                </span>
+              </label>
+            )}
             {error !== null && (
               <p role="alert" className="text-sm text-destructive sm:col-span-2">
                 {error}

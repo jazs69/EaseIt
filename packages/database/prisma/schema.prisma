@@ -1723,6 +1723,14 @@ model Reservation {
   /// Which document `govtIdNumber` is. Null when no ID was recorded.
   govtIdType GovtIdType?
 
+  /// SE-05: when the booker's name, contact and ID details on this row were
+  /// erased at their request. Null while they are held.
+  personalDataErasedAt DateTime? @db.Timestamptz(6)
+
+  /// NO-06: when the booker agreed to receive booking messages by WhatsApp or
+  /// SMS on `guestPhone`. Null: nothing is sent to the phone.
+  messagingConsentAt DateTime? @db.Timestamptz(6)
+
   mealPlan MealPlan @default(EP)
 
   /// Integer minor units, paired with its currency (section 3.4). The folio is
@@ -2081,6 +2089,9 @@ model ReservationGuest {
   /// automatically; null for a guest nobody has linked.
   guestProfileId String?       @db.Uuid
   guestProfile   GuestProfile? @relation(fields: [guestProfileId], references: [id], onDelete: SetNull)
+
+  /// SE-05: when this person's details on the row were erased at their request.
+  personalDataErasedAt DateTime? @db.Timestamptz(6)
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
@@ -2797,6 +2808,9 @@ enum OutboxEventType {
   /// NO-04: email the guest their booking confirmation. Enqueued in the
   /// booking's own transaction, once per reservation (UNIQUE_FOREVER).
   RESERVATION_CONFIRMATION_EMAIL
+  /// NO-06: send the same confirmation by WhatsApp or SMS, when the booker
+  /// agreed to it. Enqueued beside the email, once per reservation.
+  RESERVATION_CONFIRMATION_MESSAGE
   /// CM-03: push the pending ARI changes of one channel connection. Enqueued
   /// by the channel scheduler, at most one PENDING or IN_FLIGHT per connection.
   CHANNEL_ARI_PUSH

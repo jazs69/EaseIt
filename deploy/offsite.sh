@@ -10,6 +10,13 @@
 #   list              what the remote holds
 #   fetch STAMP       download easeit-STAMP.* from the remote into BACKUP_DIR,
 #                     ready for `backup restore` (recovery on a new server)
+#   fetch-pitr        download every base backup and the whole WAL archive,
+#                     ready for `backup pitr TIME` on a new server
+#
+# Point-in-time recovery (BR-04) is copied too: each verified base backup
+# (BACKUP_DIR/base/base-*, marked `.offsite` once checked like a dump) and the
+# WAL archive (BACKUP_DIR/wal), incrementally and with --immutable, so a
+# segment already copied can never be replaced by a different one.
 #
 # Encryption is not optional. OFFSITE_REMOTE must name an rclone `crypt`
 # remote (contents and file names encrypted on this server, before upload,
@@ -79,11 +86,41 @@ prune_remote() {
     --stats 0 || log "remote prune failed (copies are kept; will retry next pass)"
 }
 
+upload_pitr() {
+  for verified in $(ls -1 "$BACKUP_DIR"/base/base-*/.verified 2>/dev/null | sort); do
+    dir="$(dirname "$verified")"
+    name="$(basename "$dir")"
+    [ -f "$dir/.offsite" ] && continue
+    log "upload $name"
+    rclone copy "$dir" "$OFFSITE_REMOTE/base/$name" --filter "- .offsite" \
+      --retries 3 --low-level-retries 10 --stats 0
+    rclone check "$dir" "$OFFSITE_REMOTE/base/$name" --filter "- .offsite" \
+      --one-way --download >/dev/null 2>&1 || die "$name: the remote copy does not match the local files"
+    date -u +%Y-%m-%dT%H:%M:%SZ > "$dir/.offsite"
+  done
+  if [ -d "$BACKUP_DIR/wal" ]; then
+    # Finished segments only; a `.partial` is still being written.
+    rclone copy "$BACKUP_DIR/wal" "$OFFSITE_REMOTE/wal" --filter "- *.partial*" --immutable \
+      --retries 3 --low-level-retries 10 --stats 0
+    log "WAL archive copied ($(find "$BACKUP_DIR/wal" -maxdepth 1 -name '*.gz' | wc -l) segment(s) here)"
+  fi
+}
+
+prune_remote_pitr() {
+  # Same rule as the dumps: only while copies are succeeding.
+  [ -n "$(find "$BACKUP_DIR" -maxdepth 1 -name 'easeit-*.offsite' -mtime -2 2>/dev/null | head -n 1)" ] || return 0
+  rclone delete "$OFFSITE_REMOTE/base" --min-age "${OFFSITE_RETENTION_DAYS}d" --stats 0 2>/dev/null || true
+  rclone rmdirs "$OFFSITE_REMOTE/base" --leave-root --stats 0 2>/dev/null || true
+  rclone delete "$OFFSITE_REMOTE/wal" --min-age "${OFFSITE_RETENTION_DAYS}d" --stats 0 2>/dev/null || true
+}
+
 run_once() {
   require_crypt
   mkdir -p "$BACKUP_DIR"
   upload_pending
+  upload_pitr
   prune_remote
+  prune_remote_pitr
   date -u +%Y-%m-%dT%H:%M:%SZ > "$BACKUP_DIR/last-offsite-success"
 }
 
@@ -112,5 +149,11 @@ case "$cmd" in
     [ -f "$BACKUP_DIR/easeit-$stamp.dump" ] || die "no backup easeit-$stamp on the remote"
     log "fetched easeit-$stamp into $BACKUP_DIR; now: docker compose run --rm backup restore $BACKUP_DIR/easeit-$stamp.dump"
     ;;
-  *) echo "usage: offsite.sh [schedule|now|list|fetch STAMP]" >&2; exit 2 ;;
+  fetch-pitr)
+    require_crypt
+    rclone copy "$OFFSITE_REMOTE/base" "$BACKUP_DIR/base" --stats 0
+    rclone copy "$OFFSITE_REMOTE/wal" "$BACKUP_DIR/wal" --stats 0
+    log "fetched base backups and WAL into $BACKUP_DIR; now: docker compose run --rm backup pitr '<time with zone>'"
+    ;;
+  *) echo "usage: offsite.sh [schedule|now|list|fetch STAMP|fetch-pitr]" >&2; exit 2 ;;
 esac

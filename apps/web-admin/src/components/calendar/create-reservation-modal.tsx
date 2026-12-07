@@ -268,6 +268,8 @@ export function CreateReservationModal({
   const [paymentRemark, setPaymentRemark] = useState('');
 
   const [instantCheckIn, setInstantCheckIn] = useState(seed.instantCheckIn ?? false);
+  /** NO-06: the guest said yes to a WhatsApp/SMS confirmation. Never assumed. */
+  const [messagingConsent, setMessagingConsent] = useState(false);
 
   // The last price the server returned. `quote` below is the one that applies
   // to the window currently on screen — a stay of zero nights has no price,
@@ -544,6 +546,7 @@ export function CreateReservationModal({
         ...(effectivePlanId === '' ? {} : { ratePlanId: effectivePlanId }),
         ...(effectivePlanId === '' || promoCode === '' ? {} : { promoCode }),
         isInstantCheckIn: instantCheckIn,
+        messagingConsent,
         payment: collectPayment
           ? {
               method: paymentMethod,
@@ -1319,6 +1322,20 @@ export function CreateReservationModal({
               ) : null}
 
               <div className="flex items-center gap-3">
+                <label
+                  className="flex cursor-pointer items-center gap-2 text-xs text-foreground/80"
+                  title="Only if the guest agreed. Sent when the hotel has WhatsApp or SMS set up."
+                >
+                  <input
+                    type="checkbox"
+                    checked={messagingConsent}
+                    onChange={(event) => {
+                      setMessagingConsent(event.target.checked);
+                    }}
+                    className="size-3.5 accent-primary"
+                  />
+                  Message confirmation to phone
+                </label>
                 <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground/80">
                   <input
                     type="checkbox"

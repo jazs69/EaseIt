@@ -181,6 +181,7 @@ const bookings = new CreateReservationService(
   rateCalendar,
   null,
   outbox,
+  new ClockService(),
 );
 const cancels = new CancelReservationService(prismaStub);
 const ari = new AriPushService(

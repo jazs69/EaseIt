@@ -96,6 +96,8 @@ export class BookingEngineService {
   private readonly logger = new Logger(BookingEngineService.name);
   /** Where Razorpay returns a guest after paying; null means no redirect. */
   private readonly bookingSiteUrl: string | null;
+  /** NO-06: whether the booking form offers a WhatsApp/SMS confirmation. */
+  private readonly guestMessaging: 'whatsapp' | 'sms' | null;
 
   constructor(
     private readonly repository: BookingEngineRepository,
@@ -114,6 +116,9 @@ export class BookingEngineService {
         : config.get<string>('NODE_ENV') === 'production'
           ? null
           : 'http://localhost:3002';
+    const messaging = config.get<string>('GUEST_MESSAGING_PROVIDER');
+    this.guestMessaging =
+      messaging === 'whatsapp' ? 'whatsapp' : messaging === 'msg91' ? 'sms' : null;
   }
 
   /* ------------------------------------------------------------ profile -- */
@@ -134,6 +139,7 @@ export class BookingEngineService {
       checkInTime: ctx.checkInTime,
       checkOutTime: ctx.checkOutTime,
       prepayAvailable: prepay,
+      guestMessaging: this.guestMessaging,
       roomTypes: types.map((t) => ({
         roomTypeId: t.id,
         name: t.name,
@@ -478,6 +484,9 @@ export class BookingEngineService {
       ],
       ...(held.ratePlanId === null ? {} : { ratePlanId: held.ratePlanId }),
       ...(held.promoCode === null ? {} : { promoCode: held.promoCode }),
+      // Only when the form offered it: a ticked box for a channel the hotel
+      // does not use would record a consent to nothing.
+      messagingConsent: this.guestMessaging !== null && request.messagingConsent,
       notes:
         request.specialRequests === null
           ? null

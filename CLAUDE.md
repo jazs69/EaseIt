@@ -422,7 +422,9 @@ inherits all of the above, and specifically:
   non-superuser, non-BYPASSRLS login, so the API and worker connect as `easeit_app`
   (`pnpm db:app-role`), while migrations, seeds and fixtures use the owner login. Cross-property routes
   carry `@CrossProperty(reason)`; background code uses `withoutTenantScope(reason)` or
-  `runInPropertyScope(propertyId)`. Array-form `$transaction([...])` is refused — use the callback form.
+  `runInPropertyScope(propertyId)`. The reason is one of `TENANT_BYPASS_REASONS`
+  (`packages/database/src/tenancy.ts`): a closed list, checked by the type and at runtime, so a
+  new bypass is a reviewed edit there; each entry is counted in `easeit_tenant_bypass_total`. Array-form `$transaction([...])` is refused — use the callback form.
 - **RLS never helps an index** (PF-03, `docs/release/LOAD-AND-QUERY-PROFILE.md`). Its predicate,
   `bypass = 'on' OR "propertyId" = …`, cannot become an index condition, so a query that leaves the
   property to RLS cannot use a `propertyId`-led index and walks it end to end. Prisma relation loads

@@ -11,6 +11,8 @@
   "scripts": {
     "dev": "turbo run dev",
     "worker:dev": "pnpm --filter @repo/api worker:dev",
+    "queue:ui": "pnpm --filter @repo/api queue:ui",
+    "audit:dry-run": "pnpm --filter @repo/api audit:dry-run",
     "build": "turbo run build",
     "lint": "turbo run lint",
     "lint:fix": "turbo run lint:fix",
@@ -43,6 +45,7 @@
     "test:tenancy": "node test/integration/tenant-isolation.test.mjs",
     "test:accounts": "node test/integration/account-lifecycle.test.mjs",
     "test:two-factor": "node test/integration/two-factor.test.mjs",
+    "test:guest-privacy": "node test/integration/guest-privacy.test.mjs",
     "test:housekeeping": "node test/integration/housekeeping.test.mjs",
     "test:alerting": "node test/integration/alerting.test.mjs",
     "test:audit-log": "node test/integration/audit-log.test.mjs",

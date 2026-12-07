@@ -23,7 +23,9 @@
  */
 
 await import(new URL('../../apps/api/node_modules/reflect-metadata/Reflect.js', import.meta.url));
+import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { promisify } from 'node:util';
 
 import {
   createHarness,
@@ -66,6 +68,43 @@ const ok = (res) => res.status === 200 || res.status === 201;
 const show = (res) => `HTTP ${String(res.status)} ${res.payload?.code ?? ''} ${JSON.stringify(res.payload?.details ?? '')}`;
 const CONSUMING = ['CONFIRMED', 'CHECKED_IN', 'CHECKED_OUT'];
 const isoOf = (date) => date.toISOString().slice(0, 10);
+
+/**
+ * NA-08: `pnpm audit:dry-run`, run as an operator would, as a child process
+ * against this suite's database. Run from the repository root, where no .env
+ * exists, with the database named explicitly, so it can never fall back to a
+ * developer's apps/api/.env.
+ */
+const exec = promisify(execFile);
+async function dryRun(propertyId) {
+  const { slug } = await prisma.property.findFirst({ where: { id: propertyId }, select: { slug: true } });
+  try {
+    const { stdout } = await exec(process.execPath, ['apps/api/dist/audit-dry-run.js', `--property=${slug}`, '--json'], {
+      cwd: new URL('../../', import.meta.url),
+      env: { ...process.env, DATABASE_URL: process.env.DATABASE_URL },
+    });
+    return { exit: 0, plan: JSON.parse(stdout) };
+  } catch (error) {
+    if (typeof error.code !== 'number' || error.stdout === '') throw error;
+    return { exit: error.code, plan: JSON.parse(error.stdout) };
+  }
+}
+/** Everything a run writes, for proving a dry run wrote none of it. */
+async function footprint(propertyId) {
+  const where = { propertyId };
+  const [audit, lines, events, steps, snapshots, property, closed, noShows] = await Promise.all([
+    prisma.auditLog.count({ where }),
+    prisma.folioLine.count({ where }),
+    prisma.outboxEvent.count({ where }),
+    prisma.nightAuditStep.count({ where }),
+    prisma.dailySnapshot.count({ where }),
+    prisma.property.findFirst({ where: { id: propertyId }, select: { businessDate: true } }),
+    prisma.folio.count({ where: { propertyId, status: 'CLOSED' } }),
+    prisma.reservation.count({ where: { propertyId, status: 'NO_SHOW' } }),
+  ]);
+  const sold = (await prisma.inventoryDay.aggregate({ where, _sum: { sold: true } }))._sum.sold ?? 0;
+  return JSON.stringify({ audit, lines, events, steps, snapshots, date: isoOf(property.businessDate), closed, noShows, sold });
+}
 
 async function body() {
   console.log('\n════ night audit (NA-01 .. NA-06) ════\n');
@@ -191,6 +230,30 @@ async function body() {
   const crossRead = await h.call('GET', `${base(fy)}/night-audit/runs/${run1.id}`, fy.users.admin.cookie);
   h.check('reading this run through another property: 404', crossRead.status === 404, show(crossRead));
 
+  /* ----------------------------------------------------------------- 1b */
+  console.log('\n1b. The dry run (audit:dry-run) says what the run will do, and writes nothing.');
+  if (process.env.DATABASE_URL === undefined) throw new Error('DATABASE_URL must be set for the dry-run check.');
+  const beforeDry = await footprint(fx.propertyId);
+  const dry = await dryRun(fx.propertyId);
+  const plan = dry.plan;
+  const planned = (n) => plan.steps.find((step) => step.step === n);
+  h.check('it exits 0 and would complete all eight steps', dry.exit === 0 && plan.stopsAt === null && plan.steps.every((s) => s.status === 'WOULD_RUN'), JSON.stringify(plan.steps.map((s) => s.status)));
+  h.check('it closes the business date the run will', plan.businessDate === D && planned(7).effect.from === D && planned(7).effect.to === shiftDays(D, 1));
+  h.check(
+    'step 2: it names the unarrived stay, and only that one',
+    planned(2).effect.wouldRoll === 1 && planned(2).effect.reservations[0].bookingCode === neverArrives.bookingCode,
+    JSON.stringify(planned(2).effect),
+  );
+  h.check('step 3: nothing to post (check-in posted tonight)', planned(3).effect.wouldPost === 0 && planned(3).effect.alreadyPosted === 1, JSON.stringify(planned(3).effect));
+  h.check(
+    'step 5: it flags the cancelled folio in credit',
+    planned(5).effect.exceptions.some((e) => e.bookingCode === credit.bookingCode && e.balanceMinor === -50000),
+    JSON.stringify(planned(5).effect),
+  );
+  const afterDry = await footprint(fx.propertyId);
+  h.check('nothing was written: audit log, ledger, outbox, steps, snapshot, date, folios, stays, counters', afterDry === beforeDry, `${beforeDry} -> ${afterDry}`);
+  h.check('the unarrived stay is still CONFIRMED', (await status(neverArrives)) === 'CONFIRMED');
+
   /* ------------------------------------------------------------------ 2 */
   console.log('\n2. The run executes all eight steps, in order.');
   h.check('execute → COMPLETED', (await runner.execute(run1.id)) === 'COMPLETED');
@@ -214,6 +277,25 @@ async function body() {
   const soldD = (await prisma.inventoryDay.aggregate({ where: { propertyId: fx.propertyId, stayDate: utcMidnight(D) }, _sum: { sold: true, physical: true } }))._sum;
   const revenueD = (await prisma.folioLine.aggregate({ where: { propertyId: fx.propertyId, kind: 'ROOM_CHARGE', chargeDate: utcMidnight(D) }, _sum: { amountMinor: true } }))._sum.amountMinor ?? 0;
   h.check('step 6: one snapshot for the day', snap.length === 1 && isoOf(snap[0].businessDate) === D);
+  const projected = planned(6).effect;
+  h.check(
+    'the dry run predicted the run: no-shows, nights released, charges, folios closed, exceptions',
+    s1[1].outcome.rolled === planned(2).effect.wouldRoll &&
+      s1[1].outcome.nightsReleased === planned(2).effect.nightsReleased &&
+      s1[2].outcome.posted === planned(3).effect.wouldPost &&
+      s1[4].outcome.closed === planned(5).effect.wouldClose &&
+      s1[4].outcome.exceptions.length === planned(5).effect.exceptions.length,
+    JSON.stringify({ run: [s1[1].outcome, s1[4].outcome], plan: [planned(2).effect, planned(5).effect] }),
+  );
+  h.check(
+    "the dry run predicted the snapshot's rooms and revenue",
+    projected.roomsSold === snap[0].roomsSold &&
+      projected.roomsAvailable === snap[0].roomsAvailable &&
+      projected.roomRevenueMinor === snap[0].roomRevenueMinor &&
+      projected.adrMinor === snap[0].adrMinor &&
+      projected.revparMinor === snap[0].revparMinor,
+    JSON.stringify({ projected, snapshot: snap[0] }),
+  );
   h.check('its rooms sold and available match the counters', snap[0].roomsSold === soldD.sold && snap[0].roomsAvailable === soldD.physical, `${String(snap[0].roomsSold)}/${String(snap[0].roomsAvailable)} vs ${String(soldD.sold)}/${String(soldD.physical)}`);
   h.check('its room revenue matches the ledger, ADR and RevPAR derive from it', snap[0].roomRevenueMinor === revenueD && snap[0].adrMinor === Math.round(revenueD / soldD.sold) && snap[0].revparMinor === Math.round(revenueD / soldD.physical), `${String(snap[0].roomRevenueMinor)} vs ${String(revenueD)}`);
   h.check('step 7: the business date advanced one day', (await businessDate(fx)) === shiftDays(D, 1));
@@ -273,6 +355,14 @@ async function body() {
   // The exclusion constraint ignores a null room, so nothing else is disturbed.
   const assignment = await prisma.reservationRoom.findFirst({ where: { reservationId: guest.id }, select: { id: true, roomId: true } });
   await prisma.reservationRoom.update({ where: { id: assignment.id }, data: { roomId: null } });
+  const blockedDry = await dryRun(fy.propertyId);
+  h.check(
+    'the dry run says the run would stop at step 1, naming the stay (exit 2)',
+    blockedDry.exit === 2 && blockedDry.plan.stopsAt === 1 && blockedDry.plan.steps[0].status === 'WOULD_STOP' &&
+      blockedDry.plan.steps[0].effect.unassignedInHouse?.includes(guest.bookingCode) &&
+      blockedDry.plan.steps.slice(1).every((s) => s.status === 'NOT_REACHED'),
+    JSON.stringify(blockedDry.plan.steps.map((s) => s.status)),
+  );
   const blockedStart = await h.call('POST', `${base(fy)}/night-audit/runs`, fyAdmin, {});
   const blockedId = blockedStart.payload?.run?.id;
   let blockedError = null;

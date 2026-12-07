@@ -10,9 +10,20 @@ import { TokenService } from '../../common/auth/token.service.js';
 import { GuestsController } from './guests.controller.js';
 import { GuestsRepository } from './guests.repository.js';
 import { GuestsService } from './guests.service.js';
+import { PrivacyController } from './privacy.controller.js';
+import { PrivacyRepository } from './privacy.repository.js';
+import { PrivacyService } from './privacy.service.js';
 
+/** Also guest data requests (SE-05): lookup, copy and erasure. */
 @Module({
-  controllers: [GuestsController],
-  providers: [GuestsService, GuestsRepository, TokenService, SessionAuthGuard],
+  controllers: [GuestsController, PrivacyController],
+  providers: [
+    GuestsService,
+    GuestsRepository,
+    PrivacyService,
+    PrivacyRepository,
+    TokenService,
+    SessionAuthGuard,
+  ],
 })
 export class GuestsModule {}

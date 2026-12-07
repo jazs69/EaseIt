@@ -502,3 +502,18 @@ export class DeactivationRefusedError extends DomainError {
     super(reason);
   }
 }
+
+/**
+ * SE-05: an erasure that cannot go ahead as asked. Either a chosen booking
+ * is still live (upcoming, in house, unsettled, or with an OTA message not
+ * yet processed), or a chosen id no longer belongs to the person: nothing is
+ * erased, and the details say which and why.
+ */
+export class GuestDataErasureBlockedError extends DomainError {
+  readonly code = ErrorCode.CONFLICT;
+  readonly httpStatus = HttpStatus.CONFLICT;
+
+  constructor(reason: string, details: Record<string, unknown>) {
+    super(reason, details);
+  }
+}

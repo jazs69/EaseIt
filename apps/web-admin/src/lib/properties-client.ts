@@ -224,6 +224,12 @@ import {
   type ExportDataset,
   type ImportRequest,
   type ImportResult,
+  guestDataExportSchema,
+  privacyEraseResultSchema,
+  privacyLookupSchema,
+  type GuestDataExport,
+  type PrivacyEraseResult,
+  type PrivacyLookup,
 } from '@repo/types';
 
 import { z } from 'zod';
@@ -2390,4 +2396,48 @@ export function actOnChannelInbound(
     channelInboundMessageSchema,
     { method: 'POST', body: action === 'resolve' ? { note } : {} },
   );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Guest data requests (SE-05)                                                */
+/* -------------------------------------------------------------------------- */
+
+const guestDataPath = (hotelId: string, action: 'lookup' | 'export' | 'erase') =>
+  `/properties/${encodeURIComponent(hotelId)}/guest-data/${action}`;
+
+/** POST, never a query string: the email and phone stay out of URLs and logs. */
+export function lookupGuestData(
+  hotelId: string,
+  subject: { email: string | null; phone: string | null },
+): Promise<PrivacyLookup> {
+  return apiFetch(guestDataPath(hotelId, 'lookup'), privacyLookupSchema, {
+    method: 'POST',
+    body: subject,
+  });
+}
+
+export function exportGuestData(
+  hotelId: string,
+  subject: { email: string | null; phone: string | null },
+): Promise<GuestDataExport> {
+  return apiFetch(guestDataPath(hotelId, 'export'), guestDataExportSchema, {
+    method: 'POST',
+    body: subject,
+  });
+}
+
+export function eraseGuestData(
+  hotelId: string,
+  command: {
+    email: string | null;
+    phone: string | null;
+    reservationIds: string[];
+    profileIds: string[];
+    reason: string;
+  },
+): Promise<PrivacyEraseResult> {
+  return apiFetch(guestDataPath(hotelId, 'erase'), privacyEraseResultSchema, {
+    method: 'POST',
+    body: command,
+  });
 }

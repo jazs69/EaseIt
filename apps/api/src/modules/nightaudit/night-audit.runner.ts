@@ -38,6 +38,7 @@ import { Prisma } from '@repo/database';
 import { DomainError, NightAuditBlockedError } from '../../common/errors/domain-error.js';
 import { ROW_LOCK_TIMEOUT_MS } from '../../common/errors/sql-state.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { dayFigures, nightCharge, readDayTotals } from './night-audit.figures.js';
 import { ClockService } from '../platform/clock.service.js';
 import { OutboxService } from '../platform/outbox/outbox.service.js';
 import { CancelReservationService } from '../reservations/cancel-reservation.service.js';
@@ -52,25 +53,23 @@ interface RunRef {
   businessDate: BusinessDate;
 }
 
-const DAY_MS = 86_400_000;
-
-function toDate(date: string): Date {
+export function toDate(date: string): Date {
   return new Date(`${date}T00:00:00.000Z`);
 }
 
-function iso(date: Date): BusinessDate {
+export function iso(date: Date): BusinessDate {
   return date.toISOString().slice(0, 10) as BusinessDate;
 }
 
 /** Stays that never arrived and can still be rolled (the no-show sources). */
-const UNARRIVED = [
+export const UNARRIVED = [
   ReservationStatus.CONFIRMED,
   ReservationStatus.TENTATIVE,
   ReservationStatus.ON_HOLD,
 ] as const;
 
 /** Stays whose folio no longer accrues charges (step 5). */
-const ENDED = [
+export const ENDED = [
   ReservationStatus.CHECKED_OUT,
   ReservationStatus.CANCELLED,
   ReservationStatus.NO_SHOW,
@@ -488,24 +487,20 @@ export class NightAuditRunner {
         });
         if (existing !== null) return null;
 
-        /**
-         * The night's price: the `reservation_night` row written when the stay
-         * was booked (F9), corrections included; never today's rate. A stay
-         * booked before per-night pricing has none and takes the same even
-         * split check-in uses for its arrival night, so every night of such a
-         * stay is charged alike.
-         */
+        // The night's price, as the dry run computes it (night-audit.figures).
         const priced = await tx.reservationNight.findFirst({
           where: { propertyId: run.propertyId, reservationId, stayDate: night },
           select: { rateMinor: true, taxMinor: true },
         });
-        const nights = Math.max(
-          1,
-          Math.round((stay.departure_date.getTime() - stay.arrival_date.getTime()) / DAY_MS),
+        const { roomMinor, taxMinor } = nightCharge(
+          {
+            arrivalDate: stay.arrival_date,
+            departureDate: stay.departure_date,
+            totalAmountMinor: stay.total_amount_minor,
+            taxAmountMinor: stay.tax_amount_minor,
+          },
+          priced,
         );
-        const nightTotalMinor = Math.round(stay.total_amount_minor / nights);
-        const taxMinor = priced?.taxMinor ?? Math.round(stay.tax_amount_minor / nights);
-        const roomMinor = priced?.rateMinor ?? nightTotalMinor - taxMinor;
 
         const room = await tx.reservationRoom.findFirst({
           where: { propertyId: run.propertyId, reservationId },
@@ -664,8 +659,8 @@ export class NightAuditRunner {
    *
    * Rooms come from `inventory_day` for the date (sold is what the counters
    * hold after this run's no-shows released theirs). Money comes from the
-   * ledger lines charged to the date: room revenue is room charges plus the
-   * net of corrections to them, the same rule as the master report.
+   * ledger lines charged to the date (night-audit.figures, shared with the
+   * dry run).
    */
   private async snapshot(tx: Tx, run: RunRef): Promise<Outcome> {
     const date = toDate(run.businessDate);
@@ -677,62 +672,7 @@ export class NightAuditRunner {
     });
     if (existing !== null) return { alreadySnapshotted: true, ...existing };
 
-    const rooms = await tx.$queryRaw<{ physical: bigint; blocked: bigint; sold: bigint }[]>`
-      SELECT COALESCE(SUM("physical"), 0) AS physical,
-             COALESCE(SUM("blocked"), 0)  AS blocked,
-             COALESCE(SUM("sold"), 0)     AS sold
-        FROM "inventory_day"
-       WHERE "propertyId" = ${run.propertyId}::uuid AND "stayDate" = ${date}::date`;
-    const money = await tx.$queryRaw<
-      { room: bigint; service: bigint; tax: bigint; payments: bigint; refunds: bigint }[]
-    >`
-      SELECT
-        COALESCE(SUM(CASE WHEN l."kind" = 'ROOM_CHARGE'
-                            OR (l."kind" = 'ADJUSTMENT' AND NOT l."isTaxAdjustment" AND p."kind" = 'ROOM_CHARGE')
-                          THEN l."amountMinor" ELSE 0 END), 0) AS room,
-        COALESCE(SUM(CASE WHEN l."kind" = 'SERVICE_CHARGE'
-                            OR (l."kind" = 'ADJUSTMENT' AND NOT l."isTaxAdjustment" AND p."kind" = 'SERVICE_CHARGE')
-                          THEN l."amountMinor" ELSE 0 END), 0) AS service,
-        COALESCE(SUM(CASE WHEN l."kind" = 'TAX' OR l."isTaxAdjustment"
-                          THEN l."amountMinor" ELSE 0 END), 0) AS tax,
-        -- Money received only: a transfer to the company account (GP-07)
-        -- settles the folio but receives nothing.
-        COALESCE(SUM(CASE WHEN l."kind" = 'PAYMENT'
-                           AND l."paymentMethod" IS DISTINCT FROM 'CITY_LEDGER'
-                          THEN -l."amountMinor" ELSE 0 END), 0) AS payments,
-        COALESCE(SUM(CASE WHEN l."kind" = 'REFUND' THEN l."amountMinor" ELSE 0 END), 0) AS refunds
-        FROM "folio_line" l
-        LEFT JOIN "folio_line" p ON p."id" = l."derivedFromLineId"
-       WHERE l."propertyId" = ${run.propertyId}::uuid AND l."chargeDate" = ${date}::date`;
-    const property = await tx.property.findFirst({
-      where: { id: run.propertyId },
-      select: { currency: true },
-    });
-
-    // Postgres SUM returns bigint; every figure is a room count or minor units
-    // well inside the safe-integer range, so the narrowing is lossless.
-    const physical = Number(rooms[0]?.physical ?? 0);
-    const blocked = Number(rooms[0]?.blocked ?? 0);
-    const sold = Number(rooms[0]?.sold ?? 0);
-    const available = Math.max(0, physical - blocked);
-    const roomRevenue = Number(money[0]?.room ?? 0);
-
-    const figures = {
-      roomsPhysical: physical,
-      roomsBlocked: blocked,
-      roomsAvailable: available,
-      roomsSold: sold,
-      // Integer ratios: basis points and per-room minor units, rounded once.
-      occupancyBp: available === 0 ? 0 : Math.round((sold * 10_000) / available),
-      currency: property?.currency ?? 'INR',
-      roomRevenueMinor: roomRevenue,
-      adrMinor: sold === 0 ? 0 : Math.round(roomRevenue / sold),
-      revparMinor: available === 0 ? 0 : Math.round(roomRevenue / available),
-      serviceRevenueMinor: Number(money[0]?.service ?? 0),
-      taxMinor: Number(money[0]?.tax ?? 0),
-      paymentsMinor: Number(money[0]?.payments ?? 0),
-      refundsMinor: Number(money[0]?.refunds ?? 0),
-    };
+    const figures = dayFigures(await readDayTotals(tx, run.propertyId, date));
 
     await tx.dailySnapshot.createMany({
       data: [{ propertyId: run.propertyId, businessDate: date, runId: run.id, ...figures }],

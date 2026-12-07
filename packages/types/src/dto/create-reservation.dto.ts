@@ -365,6 +365,12 @@ export const createReservationSchema = z.object({
   isInstantCheckIn: z.boolean().default(false),
 
   /**
+   * NO-06: the booker agreed to receive their confirmation by WhatsApp or SMS
+   * on the phone given. Recorded with the time; nothing is sent without it.
+   */
+  messagingConsent: z.boolean().default(false),
+
+  /**
    * Payment taken at the desk.
    *
    * `amountMinor` is accepted because it is a fact about the world — the clerk

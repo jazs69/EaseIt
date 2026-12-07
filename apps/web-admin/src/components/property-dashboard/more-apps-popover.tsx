@@ -42,6 +42,7 @@ import {
   Moon,
   ScrollText,
   Settings,
+  ShieldCheck,
   UsersRound,
   Wallet,
   Wrench,
@@ -87,6 +88,13 @@ const APPS: readonly AppItem[] = [
     icon: UsersRound,
     href: '/guests',
     requiredPermission: Permission.RESERVATIONS_READ,
+  },
+  {
+    id: 'guest-data',
+    name: 'Guest data requests',
+    icon: ShieldCheck,
+    href: '/guest-data',
+    requiredPermission: Permission.DATA_EXPORT,
   },
   {
     id: 'direct-billing',

@@ -183,6 +183,7 @@ export default async function PropertyBookingPage({ params, searchParams }: Para
             slug={propertySlug}
             results={results}
             prepayAvailable={property.prepayAvailable}
+            guestMessaging={property.guestMessaging}
             cancellation={
               cancellationSummary(policiesOf(property, 'CANCELLATION')[0]) ??
               (policiesOf(property, 'CANCELLATION').length > 0

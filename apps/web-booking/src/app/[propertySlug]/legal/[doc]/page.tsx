@@ -281,6 +281,11 @@ function Privacy({ property, tracking }: DocProps & { tracking: TrackingTools })
         <p>
           Razorpay, to process online payments; our email and hosting providers, to send your
           confirmation and run this site;
+          {property.guestMessaging === 'whatsapp'
+            ? ' WhatsApp (Meta), to send your confirmation to your phone if you ask for it when booking;'
+            : property.guestMessaging === 'sms'
+              ? ' our SMS provider (MSG91), to send your confirmation to your phone if you ask for it when booking;'
+              : ''}
           {measuring ? ` ${tools.join(' and ')}, only if you accept cookies (below);` : ''} and
           government authorities where the law requires it. If you booked through an online travel
           agency, it holds your details under its own policy.
